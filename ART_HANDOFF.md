@@ -148,3 +148,12 @@ How the money works now (Warwick and the five farms):
 ## Weather
 - `world/weather.js`: clear, overcast, fog, rain, wind, storm. Fog and rain are drawn over the outdoors after the light pass (`drawFogWash`, `drawRain`); indoors shows nothing.
 - Art and sound wanted: a rain recording and a wind recording (drop MP3s in src/sounds; the game may play them since the weather is really there), puddles/wet-ground tint, and NPC umbrellas or hunched rain walks if anyone wants to draw them.
+
+## All clothing in the new style (Dec 19)
+- **Hats on the new heads** (`tools/art/head/hats.py`, exported into `head-art.js` as `HEAD_ART.hats[view][jaw][kind]`): fedora, wide-brim, bowler, flat cap, beanie, hood, bandana (kerchief), goggles, face wrap. Before this, hats were invisible on the new heads. Hat cloth uses the look's `headC`; the hat hides hair above its band (`c` = cut row).
+- **Eight new tops** (`tools/art/body/outfits.py`): duster (to mid-shin, open lapels, back vent), greatcoat (double-breasted, belt, collar, to the knee), cloak (clasped, open front, to below the knee), poncho (striped blanket with fringe), cardigan (open knit, ribbed hem), sweater (crew neck, knit), undershirt (bare arms), scrap coat (patched chore coat).
+- **Three new bottoms:** riding breeches (thigh flare, tall boots), knickers (banded below the knee, wool socks), ragged trousers (frayed above the ankle, holes).
+- Long coats hang as a separate coat-tail layer that swings with the stride (`coat_tails`, `P['coat']` in walk.py / body3.py).
+- **New body-art format:** instead of one drawing per top+bottom pair, each top and each legs set is its own layer (`BODY_ART[sex][build][view].tops` and `.legs`), joined at run time by `bodySet()` in `characters/appearance.js`. Layers are stored before the walk bob, and the game shifts both by the legs' bob. Overalls and the dress bring their own legs. This keeps the file at about 13 MB for 14 tops x 5 bottoms instead of over 60 MB.
+- Review sheets: `python3 tools/art/body/new_outfits_sheet.py out.png`, `python3 tools/art/head/hats.py out.png`, and in game `node tools/tests/clothes_sheet.js`.
+- Still to judge by eye: whether the breeches flare reads at game size, and whether the poncho's boxy shoulders work.

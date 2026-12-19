@@ -119,8 +119,8 @@ function armRig(x,y,d,a,id,draw,one,pose){const ca=Math.cos(a),sa=Math.sin(a),bo
 // ---- arms for the full-size body when a weapon is in hand: drawn to the same detail as the body art (half-unit pixels), in the outfit's
 // own sleeve: rolled shirt sleeves with a cuff band and a bare forearm, a jacket's full sleeve to the wrist, a dress's elbow sleeve.
 // Each limb is a shaded cylinder: ink edge, dark underside, base, a lit strip toward the light (upper left), then the hand.
-function armStyle(L,skinHex){const hx2=h=>{const n=parseInt(String(h).slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255]},OC=outfitOf(L),t=OC.key.split('|')[0],sl=t==='jacket'||t==='dress'?OC.outer:OC.shirt,gl=L.gloves==='work'?'#5a4028':L.gloves==='fingerless'?'#3a2e24':null;
-  return{sleeve:hx2(sl),skin:hx2(skinHex),glove:gl?hx2(gl):null,full:t==='jacket',roll:t!=='jacket'&&t!=='dress'}}
+function armStyle(L,skinHex){const hx2=h=>{const n=parseInt(String(h).slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255]},OC=outfitOf(L),t=OC.key.split('|')[0],sl=SLEEVED.has(t)||t==='dress'?OC.outer:t==='tank'?skinHex:OC.shirt,gl=L.gloves==='work'?'#5a4028':L.gloves==='fingerless'?'#3a2e24':null;
+  return{sleeve:hx2(sl),skin:hx2(skinHex),glove:gl?hx2(gl):null,full:SLEEVED.has(t),roll:!SLEEVED.has(t)&&t!=='dress'&&t!=='tank'}}
 function drawArmNB(S,H,A){const dx=H[0]-S[0],dy=H[1]-S[1],l=Math.hypot(dx,dy)||1;let px=-dy/l,py=dx/l;if(py<0){px=-px;py=-py}
   const bend=Math.max(0,11-l)*.4+1.2,E=[(S[0]+H[0])/2+px*bend,(S[1]+H[1])/2+py*bend],ux=(H[0]-E[0])/(Math.hypot(H[0]-E[0],H[1]-E[1])||1),uy=(H[1]-E[1])/(Math.hypot(H[0]-E[0],H[1]-E[1])||1);
   const W=[H[0]-ux*1.6,H[1]-uy*1.6],r2=v=>Math.round(v*2)/2,css=(c,k)=>`rgb(${Math.min(255,c[0]*k[0])|0},${Math.min(255,c[1]*k[1])|0},${Math.min(255,c[2]*k[2])|0})`;
@@ -152,7 +152,7 @@ function bodyPalette(L){const hx=h=>{const n=parseInt(String(h).slice(1),16);ret
 function artArms(L,d){
   const V=d===3?'back':d===0?'front':'side',key=[L.sex,L.build,L.top,L.bottom,L.topC,L.shirtC,L.skin,L.bottomC,L._zs||'',V].join('|');let A=ARMC.get(key);if(A)return A;
   if(ARMC.size>400)ARMC.clear();
-  const BV=BODY_ART[L.sex==='f'?'f':'m'][L.build==='sturdy'?'sturdy':'gaunt'][V],SET=BV.c[outfitOf(L).key],R=SET.ia[0],PAL=bodyPalette(L),px=[];
+  const BV=BODY_ART[L.sex==='f'?'f':'m'][L.build==='sturdy'?'sturdy':'gaunt'][V],SET=bodySet(BV,L),R=SET.ia[0],PAL=bodyPalette(L),px=[];
   for(let i=0;i<R.length;i+=3)for(let k=0;k<R[i+2].length;k++){const code=BODY_AL[R[i+2][k]];px.push([R[i],R[i+1]+k,PAL[code>>2][code&3]])}
   const mid=32+BV.ox,groups=V==='side'?[px]:[px.filter(p=>p[1]<mid),px.filter(p=>p[1]>=mid)];
   const piece=list=>{if(!list.length)return null;let r0=1e9,r1=-1,c0=1e9,c1=-1;for(const [r,c] of list){r0=Math.min(r0,r);r1=Math.max(r1,r);c0=Math.min(c0,c);c1=Math.max(c1,c)}

@@ -55,3 +55,14 @@ js = ["// ---------- head art: hand-placed heads at the final sprite size (38x46
       "const HEAD_ART=" + json.dumps({'W': W, 'H': H, 'OX': OX, 'OY': OY, 'faces': faces, 'hair': hair}, separators=(',', ':')) + ";"]
 open(sys.argv[1], 'w').write('\n'.join(js) + '\n')
 print(sys.argv[1], os.path.getsize(sys.argv[1]), 'bytes')
+# ---- hats (hats.py): HEAD_ART.hats[view][jaw][kind] = {r: runs, c: cut row in the cell or -1}; appended to the same file
+import hats as HT
+hats = {v: {} for v in VIEWS}
+for jaw, name in rep.items():
+    P = h3.HEADS[name]
+    for v in VIEWS:
+        hats[v][jaw] = {}
+        for k in HT.KINDS:
+            g, cut = HT.hat(k, v, P); hats[v][jaw][k] = {'r': runs(g), 'c': -1 if cut is None else cut + OY}
+with open(sys.argv[1], 'a') as f: f.write("HEAD_ART.hats=" + json.dumps(hats, separators=(',', ':')) + ";\n")
+print('hats added', os.path.getsize(sys.argv[1]))

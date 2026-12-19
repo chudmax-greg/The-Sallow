@@ -72,10 +72,10 @@ function make(L,d,f,ZX,st){
   const get=(x,y)=>{x=Math.round(x);y=Math.round(y);if(A&&A.mir)x=W2-1-x;const o=(y*W2+x)*4;return[U8[o],U8[o+1],U8[o+2]]};
   if(NB){ // ---- full-size body: stamped like the head, keeping its own banded shading; frame 3 is frame 0 breathing in
     const V=d===3?'back':d===0?'front':'side',BV=BODY_ART[L.sex==='f'?'f':'m'][L.build==='sturdy'?'sturdy':'gaunt'][V],OC=outfitOf(L),mir=d===2;
-    const SET=BV.c[OC.key],[BA,ARM,BOB]=f>=30?[SET.r[(f-30)%6],SET.ra[(f-30)%6],SET.rb[(f-30)%6]]:f>=20?[SET.w[(f-20)%8],SET.wa[(f-20)%8],SET.wb[(f-20)%8]]:f>=10?[SET.i[(f-10)%4],SET.ia[(f-10)%4],SET.ib[(f-10)%4]]:f===3?[SET.i[1],SET.ia[1],SET.ib[1]]:f===1?[SET.w[1],SET.wa[1],SET.wb[1]]:f===2?[SET.w[5],SET.wa[5],SET.wb[5]]:[SET.i[0],SET.ia[0],SET.ib[0]]; // 20-27 walk, 10-13 idle; old 0-3 still mean stand / steps / breath
+    const SET=bodySet(BV,L),[BA,ARM,BOB,OFF]=f>=30?[SET.r[(f-30)%6],SET.ra[(f-30)%6],SET.rb[(f-30)%6],SET.ro[(f-30)%6]]:f>=20?[SET.w[(f-20)%8],SET.wa[(f-20)%8],SET.wb[(f-20)%8],SET.wo[(f-20)%8]]:f>=10?[SET.i[(f-10)%4],SET.ia[(f-10)%4],SET.ib[(f-10)%4],0]:f===3?[SET.i[1],SET.ia[1],SET.ib[1],0]:f===1?[SET.w[1],SET.wa[1],SET.wb[1],SET.wo[1]]:f===2?[SET.w[5],SET.wa[5],SET.wb[5],SET.wo[5]]:[SET.i[0],SET.ia[0],SET.ib[0],0]; // 20-27 walk, 10-13 idle; old 0-3 still mean stand / steps / breath
     NBOB=BOB;NPX=Math.round(((st&&st.pose&&st.pose.bx)||0)*2);NPY=Math.round(((st&&st.pose&&st.pose.by)||0)*2); // an attack's lean moves the upper body and head; the legs stay planted
     const PAL=bodyPalette(ZX?{...L,_zs:ZX.skin}:L); // same palette the posed arms use (draw-weapons.js)
-    const put1=(r,c0,t,lift,up)=>{for(let k=0;k<t.length;k++){const code=BODY_AL[t[k]],col=PAL[code>>2][code&3];let x=12-BV.ox+c0+k;let y=42+r-lift;if(mir)x=W2-1-x;if(up){x+=NPX;y+=NPY}if(x<0||y<0||x>=W2||y>=H2)continue;
+    const put1=(r,c0,t,lift,up)=>{for(let k=0;k<t.length;k++){const code=BODY_AL[t[k]],col=PAL[code>>2][code&3];let x=12-BV.ox+c0+k;let y=42+r-lift+OFF;if(mir)x=W2-1-x;if(up){x+=NPX;y+=NPY}if(x<0||y<0||x>=W2||y>=H2)continue;
       const o=(y*W2+x)*4;U8[o]=col[0];U8[o+1]=col[1];U8[o+2]=col[2];U8[o+3]=255}};
     const lean=NPX||NPY;for(let i=0;i<BA.length;i+=3){const r=BA[i];if(!lean||r>35||r>=33)put1(r,BA[i+1],BA[i+2],0,0);if(lean&&r<=35)put1(r,BA[i+1],BA[i+2],0,1)}
     // holding a weapon (always in the right hand): keep the free arm from the body art, the game poses the rest (draw-weapons.js)
@@ -97,6 +97,9 @@ function make(L,d,f,ZX,st){
     lay(FA[view]);if(ZX)lay(FA[view+'Dead'][((ZX.seed|0)>>>0)%3]);
     const X=FA[view+'X'];if(L.sex!=='f'&&(L.facial==='beard'||L.facial==='mustache'))lay(X[L.facial],1);for(const m of L.marks||[])lay(X[m],1);
     if(hk){const HL=view==='side'?HEAD_ART.hair.side:HEAD_ART.hair[view][FA.jaw];lay(HL&&HL[hk])}
+    {const hat=L.head,HT=hat&&hat!=='none'&&HEAD_ART.hats&&HEAD_ART.hats[view][FA.jaw]&&HEAD_ART.hats[view][FA.jaw][hat];   /* the hat goes on last: hair above its band is hidden under it */
+      if(HT){if(HT.c>=0)for(let r=0;r<HT.c&&r<HEAD_ART.H;r++)for(let q=0;q<HEAD_ART.W;q++)if('abceuvw'.includes(G[r][q]))G[r][q]='.';
+        const hc=hx2(ZX&&ZX.hatC?ZX.hatC:(L.headC||'#3a2e24'));Object.assign(C,{g:sc(hc,.55),h:sc(hc,.8),j:hc,k:mixc(hc,[255,246,230],.2),y:[30,22,18],o:[64,80,86],x:[196,206,200]});lay(HT.r)}}
     const hb=NB?NBOB+NPY:dy*2,x0=NHD.X*2-(NHD.side?10:5)+(NB?NPX*(NHD.mir?-1:1):0),y0=NHD.Y*2-5+hb,cut=(NHD.Y+16)*2+hb; // on the new body the head rises 1 px with the chest when breathing // head cell is 38 x 46 with 6 rows above the skull for hair
     for(let r=0;r<HEAD_ART.H;r++)for(let q=0;q<HEAD_ART.W;q++){const ch=G[r][q];if(ch==='.')continue;
       let x=x0+q;const y=y0+r;if(NHD.mir)x=W2-1-x;if(x<0||y<0||x>=W2||y>=H2)continue;const o=(y*W2+x)*4;if(y>=cut&&U8[o+3])continue; // below the jaw the collar and scarf stay in front

@@ -39,17 +39,30 @@ def over(dst, src, dy=0, dx=0):
         Y, X = y + dy, x + dx
         if 0 <= Y < BH and 0 <= X < BW: dst[0][Y, X] = src[0][y, x]; dst[1][Y, X] = src[1][y, x]
 
+LAYER = None    # None: the whole body; 'legs': only legs (and skirt); 'top': only torso, coat tails and arms
 def parts(view, fem, top, bottom, arms=True):
     braces = top == 'suspenders'
     P = B3.side_parts(fem, braces) if view == 'side' else B3.front_parts(fem, view == 'back', braces)
     if top not in ('overalls', 'dress') and bottom == 'skirt': O.skirt(P, view, fem)
+    if top not in ('overalls', 'dress') and O.BOTTOMS.get(bottom): O.BOTTOMS[bottom](P, view, fem)
     if O.TOPS.get(top): O.TOPS[top](P, view, fem)
     O.wear(P, view, fem)
+    if LAYER == 'legs':
+        P['torso'] = new(); P.pop('coat', None)
+        if view == 'side': P['arm'] = new()
+        else: P['arms'] = [new(), new()]
+    elif LAYER == 'top':
+        for k in (('legs',) if view != 'side' else ('far', 'near')): P[k] = new()
+        if 'skirt' in P: P['skirt'] = new()
     if not arms:                                                                   # the body with its arms left off (the game draws arms that hold weapons)
         if view == 'side': P['arm'] = new()
         else: P['arms'] = [new(), new()]
     return P
 
+NOBOB = False   # True: frames come back before the bob is applied (the game shifts legs and top layers by the same bob)
+def coat_side(out, P, tn):
+    if 'coat' not in P: return
+    sw = -tn * .1; tmp = new(); B3.paste(tmp, P['coat'], shear=lambda y: 0 if y < 50 else int(round(sw * (y - 50) / 30))); over(out, tmp)
 N = 8
 def gait(i, n=N):
     """One leg's pose at step i: thigh angle (forward +), knee bend, how far it is lifted (0..1)."""
@@ -87,13 +100,15 @@ def walk_side(P, i, n=N):
         sk = P['skirt']; sw = -tn * .12
         tmp = new(); B3.paste(tmp, sk, shear=lambda y: 0 if y < 60 else int(round(sw * (y - 60) / 26))); out = new(); over(out, far); over(out, tmp)
     over(out, near)
+    coat_side(out, P, tn)
     over(out, P['torso'])
     arm = P['arm']; a0, w = P['a0'], P['w']; sx = a0 + w / 2
     up = sub(arm, rows=lambda y: y < 25); lo = sub(arm, rows=lambda y: y >= 25)
     aa = -0.8 * tn; bend = 8 + 0.7 * max(0.0, aa)
     e = math.radians(aa); ex = sx - 21 * math.sin(e); ey = 3 + 21 * math.cos(e)
     over(out, turn(up, 3, sx, aa)); over(out, turn(lo, 24, sx, aa + bend, round(ey - 24), round(ex - sx)))
-    final = new(); over(final, out, dy=-bob)                         # bob > 0 lifts the whole body
+    final = out if NOBOB else new()
+    if not NOBOB: over(final, out, dy=-bob)                         # bob > 0 lifts the whole body
     return final, -bob
 
 def walk_front(P, i, view, n=N):
@@ -108,6 +123,7 @@ def walk_front(P, i, view, n=N):
         over(out, sub(leg, rows=lambda y: y < 58), dx=sway)
         over(out, sub(leg, rows=lambda y: y >= 58), dy=d - lift, dx=sway)
     if 'skirt' in P: over(out, P['skirt'], dx=sway + int(round(-fL * 1)))
+    if 'coat' in P: over(out, P['coat'], dx=sway + int(round(-fL * .6)))
     over(out, P['torso'], dx=sway)
     for k, arm in enumerate(P['arms']):
         f = fR if k == 0 else fL                                    # each arm swings with the opposite leg
@@ -115,7 +131,9 @@ def walk_front(P, i, view, n=N):
         over(out, sub(arm, rows=lambda y: y < 22), dx=sway)
         over(out, sub(arm, rows=lambda y: y >= 22), dy=max(-1, d), dx=sway)
     bob = -1 if max(swL, swR) > .7 else 0
-    final = new(); over(final, out, dy=bob); return final, bob
+    final = out if NOBOB else new()
+    if not NOBOB: over(final, out, dy=bob)
+    return final, bob
 
 RN = 6
 def run_gait(i, n=RN):
@@ -138,13 +156,15 @@ def run_side(P, i, n=RN):
         sk = P['skirt']; sw = -tn * .14
         tmp = new(); B3.paste(tmp, sk, shear=lambda y: 0 if y < 60 else int(round(sw * (y - 60) / 26))); out = new(); over(out, far); over(out, tmp)
     over(out, near)
+    coat_side(out, P, tn)
     over(out, P['torso'])
     arm = P['arm']; a0, w = P['a0'], P['w']; sx = a0 + w / 2
     up = sub(arm, rows=lambda y: y < 25); lo = sub(arm, rows=lambda y: y >= 25)
     aa = -1.25 * (tn - 4); bend = 62 + 0.45 * max(0.0, aa)            # pumping arms, bent hard at the elbow
     e = math.radians(aa); ex = sx - 21 * math.sin(e); ey = 3 + 21 * math.cos(e)
     over(out, turn(up, 3, sx, aa)); over(out, turn(lo, 24, sx, aa + bend, round(ey - 24), round(ex - sx)))
-    final = new(); over(final, out, dy=-bob)
+    final = out if NOBOB else new()
+    if not NOBOB: over(final, out, dy=-bob)
     return final, -bob
 
 def run_front(P, i, view, n=RN):
@@ -158,6 +178,7 @@ def run_front(P, i, view, n=RN):
         over(out, sub(leg, rows=lambda y: y < 58), dx=sway)
         over(out, sub(leg, rows=lambda y: y >= 58), dy=d - lift, dx=sway)
     if 'skirt' in P: over(out, P['skirt'], dx=sway + int(round(-fL * 1)))
+    if 'coat' in P: over(out, P['coat'], dx=sway + int(round(-fL * .6)))
     over(out, P['torso'], dx=sway)
     for k, arm in enumerate(P['arms']):
         f = fR if k == 0 else fL
@@ -166,7 +187,9 @@ def run_front(P, i, view, n=RN):
         lo = sub(arm, rows=lambda y: y >= 22)
         over(out, lo, dy=-rise, dx=sway + (1 if k == 0 else -1) * (1 if f > 0 else 0))
     bob = -2 if max(swL, swR) > .6 else -1
-    final = new(); over(final, out, dy=bob); return final, bob
+    final = out if NOBOB else new()
+    if not NOBOB: over(final, out, dy=bob)
+    return final, bob
 
 def run(view, fem, build='gaunt', top='suspenders', bottom='pants', n=RN, arms=True):
     P = parts(view, fem, top, bottom, arms)

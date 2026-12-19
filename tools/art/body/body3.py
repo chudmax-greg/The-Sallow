@@ -122,6 +122,7 @@ def front_frame(parts, f):
         else: paste(out, leg)
     if 'skirt' in parts:                                                        # a skirt doesn't split: its hem sways a pixel toward the stepping leg
         sw = {0: 0, 1: -1, 2: 1}[f]; paste(out, parts['skirt'], shear=lambda y: sw if y >= 70 else 0)
+    if 'coat' in parts: paste(out, parts['coat'])
     paste(out, parts['torso'])
     for i, arm in enumerate(parts['arms']):
         s = 0 if not lift else (1 if (lift == 'L') == (i == 1) else -1)              # the arm opposite the stepping leg comes forward (lower)
@@ -144,6 +145,7 @@ def side_frame(parts, f):
         sw = -s / 3; paste(out, parts['skirt'], shear=lambda y: 0 if y < 56 else int(round(sw * (y - 56) / 30)))
     else:
         leg(parts['far'], -s); leg(parts['near'], s)
+    if 'coat' in parts: paste(out, parts['coat'], shear=lambda y: 0 if y < 50 else int(round(-s / 4 * (y - 50) / 30)))
     paste(out, parts['torso'])
     a = -s * 2 // 3
     paste(out, parts['arm'], shear=lambda y: 0 if y < 4 else int(round(a * (y - 4) / 43)))

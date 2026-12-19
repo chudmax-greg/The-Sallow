@@ -78,6 +78,9 @@ Written 19 December 2026, at the end of a long Claude working session. This docu
 
 ## 5. Systems built in Claude sessions (most recent first)
 
+### 5.0 All clothing in the new style, Dec 19
+Every top (14), bottom (5) and hat (9) in the character creator is now drawn in the new art style. Hats were invisible on the new heads before this. The body art is now stored as separate legs and top layers joined at run time (`bodySet()` in `characters/appearance.js`); see the last section of `ART_HANDOFF.md` for details and how to regenerate (`tools/art/body/export_js.py`, `tools/art/head/export_js.py`).
+
 ### 5.1 Weather (`world/weather.js`), Dec 19
 - Kinds: `clear` (most of the time, 3 to 8 hours), `overcast` (1 to 3 h, the warning before rain), `fog` (1 to 3 h, mostly dawn and night), `rain` (2 to 4 h), `wind` (1 to 3 h), `storm` (rain plus wind, 0.5 to 1 h).
 - Each has target intensities `fog`, `rain`, `wind`, `dark` that ease in over about 25 s.

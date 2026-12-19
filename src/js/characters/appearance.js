@@ -15,8 +15,10 @@ const FACE_PARTS={veteran:['square','hooded','heavy','long','frown'],scarecrow:[
   widow:['oval','normal','arched','small','full'],nurse:['oval','normal','arched','small','full'],drifter:['oval','narrow','arched','long','full'],matron:['oval','hooded','arched','small','full']};
 function headFace(L){const set=L.sex==='f'?FACES_F:FACES_M;return set.includes(L.face)?L.face:set[((L.seed|0)>>>0)%set.length]}
 // which drawn outfit a look wears on the full-size body (characters/body-art.js). Tops not drawn yet borrow the nearest drawn one, in their own colour.
-const OUTFIT_TOP={suspenders:'suspenders',shirt:'shirt',tank:'shirt',sweater:'shirt',vest:'vest',jacket:'jacket',duster:'jacket',greatcoat:'jacket',cloak:'jacket',scrap:'jacket',cardigan:'jacket',poncho:'jacket',overalls:'overalls',dress:'dress'};
-function outfitOf(L){const t=OUTFIT_TOP[L.top]||'suspenders',whole=t==='overalls'||t==='dress',b=whole?'pants':(L.bottom==='skirt'?'skirt':'pants'),under=t==='suspenders'||t==='shirt';
+// every top and bottom has its own drawn layer now (tools/art/body/outfits.py); overalls and the dress bring their own legs
+const OUTFIT_TOPS=new Set(['suspenders','shirt','vest','jacket','overalls','dress','duster','greatcoat','cardigan','sweater','tank','scrap','poncho','cloak']),OUTFIT_LEGS=new Set(['pants','skirt','breeches','knickers','ragged']);
+const SLEEVED=new Set(['jacket','duster','greatcoat','cardigan','sweater','scrap']);   // tops whose own cloth runs down the arms
+function outfitOf(L){const t=OUTFIT_TOPS.has(L.top)?L.top:'suspenders',b=t==='overalls'||t==='dress'?t:(OUTFIT_LEGS.has(L.bottom)?L.bottom:'pants'),under=t==='suspenders'||t==='shirt'||t==='tank';
   return{key:t+'|'+b,shirt:under?(L.topC||'#8a7a62'):(L.shirtC||'#8a7a62'),outer:L.topC||'#6a4a30'}}
 function setFaceParts(L){L.face=headFace(L);const p=FACE_PARTS[L.face];[L.fshape,L.feyes,L.fbrows,L.fnose,L.fmouth]=p;return L}
 const FACIAL=['none','stubble','beard','mustache'];
@@ -45,3 +47,7 @@ function zombieExtras(look){const rot=Math.random()<.18,base=SKINS[look.skin],sk
   return {seed:(Math.random()*1e9)|0,skin,skinD:hex2(skin,-24),ribs:Math.random()<(rot?.3:.08),oneArm:Math.random()<.07,bare:Math.random()<.35,bloody:R(2,5)}}
 const hh=(x,y,k)=>{const s=Math.sin(x*127.1+y*311.7+k*74.7)*43758.5453;return s-Math.floor(s)};
 function vnoise(x,y,sc){const gx=Math.floor(x/sc),gy=Math.floor(y/sc),fx=x/sc-gx,fy=y/sc-gy,a=hh(gx,gy,9),b=hh(gx+1,gy,9),c=hh(gx,gy+1,9),d=hh(gx+1,gy+1,9),sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy);return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy}
+
+// a body outfit = its legs layer under its top layer, joined once and kept (both are stored before the walk bob, see body-art.js)
+function bodySet(BV,L){const OC=outfitOf(L);let S=BV.c[OC.key];if(S)return S;const [t,l]=OC.key.split('|'),T=BV.tops[t]||BV.tops.suspenders,G=BV.legs[l]||BV.legs.pants;
+  const j=(a,b)=>a.map((x,i)=>x.concat(b[i]));S={w:j(G.w,T.w),wa:T.wa,wb:G.wb,wo:G.wb,i:j(G.i,T.i),ia:T.ia,ib:G.ib,io:G.ib.map(()=>0),r:j(G.r,T.r),ra:T.ra,rb:G.rb,ro:G.rb};BV.c[OC.key]=S;return S}
