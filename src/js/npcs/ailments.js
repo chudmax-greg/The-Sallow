@@ -15,8 +15,8 @@ function npcHitWound(n,dmg,dead){if(n.hp<=0)return;
 const docHere=()=>G.find(d=>d.role==='doctor'&&!d.dead);
 function ailDeath(n,how,alt){n.lostMsg=1;const home=n.settlement,nm=n.name;witness(n.x,n.y,`${nm} ${how}.`,620);npcDie(n,0,how);if(home&&!livingAt(home).length){cellPopC.fill(-1);FELL[home]=day}sendNews(home?`${nm} of ${home} ${how}.`:`${nm} ${how}.`,alt,home?R(4,12):0)}
 // h: how many town hours have gone by
-function ailNPC(n,h){if(n.lostId)return;const safe=n.settler||inOutpost(n)||!!n.away&&!nearYou(n.x,n.y,1000),far=!nearYou(n.x,n.y,900);n.thirst=Math.min(2,(n.thirst||0)+h*.08);
-  if(n.thirst>=1){n.inv=n.inv||{};if(safe){if(npcPay(n,1))wellFee(n);n.thirst=0;if(n.scav)n.inv.water=Math.max(2,n.inv.water||0)}else if((n.inv.water||0)>0){n.inv.water--;n.thirst=0}else if(n.thirst>1.25)n.hp-=h*5}
+function ailNPC(n,h){if(n.lostId)return;const safe=n.settler||inOutpost(n)||!!n.away&&!nearYou(n.x,n.y,1000),far=!nearYou(n.x,n.y,900);n.thirst=Math.min(1.25,(n.thirst||0)+h*SURV.thirst);   /* same thirst as the player (SURV in player/survival.js) */
+  if(n.thirst>=1){n.inv=n.inv||{};if(safe){if(npcPay(n,1))wellFee(n);n.thirst=0;if(n.scav)n.inv.water=Math.max(2,n.inv.water||0)}else if((n.inv.water||0)>0){n.inv.water--;n.thirst=0}else n.hp-=h*HOUR*SURV.parch*n.maxHp/100}   /* parched: the same drain as the player, scaled to their health */
   const W0=n.wounds;if(W0&&W0.length){const calm=!(n.threatT>now-6);
     for(let i=W0.length-1;i>=0;i--){const w=W0[i];
       if((w.k==='cut'||w.k==='gash')&&!w.on&&w.clot>0){w.clot-=h*HOUR;n.hp-=h*HOUR*(w.k==='gash'?.5:.22);if(!far&&Math.random()<.5)paintBlood(n.x+R(-5,5),n.y+R(-2,5),2)}

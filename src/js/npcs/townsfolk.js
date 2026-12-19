@@ -128,14 +128,14 @@ function updNPC(n,dt){
   if(n.settler)settlerWatch(n,dt);let key=n.plan(n,(clock-n.jit+24)%24);if(n.watchExec&&now<n.watchExec)key='watch';if(n.meeting&&now<n.meeting)key='square';if(!n.settler&&!n.guard&&(BREACH.on||BREACH.infest||n.alarmT>now))key='home';if(n.settler&&n.alarmT>now&&(!n.settlerGuard||n.hp<n.maxHp*.3))key='home';if(n.threatT<now-15&&n.hp<npcCap(n))n.hp=Math.min(npcCap(n),n.hp+dt*(n.wounds&&n.wounds.length||n.fev?.12:2));if(ailHome(n)&&(n.settler||inOutpost(n))&&key!=='home'&&!BREACH.on)key='home';
   // a scavenger on a run turns for Warwick when the shift ends, and a run can go wrong
   // everyone eats from their own pack; a scavenger caught out without food can starve
-  n.inv=n.inv||{};n.hunger=Math.min(2,(n.hunger||0)+gameH(dt)*.06);
+  n.inv=n.inv||{};n.hunger=Math.min(1.25,(n.hunger||0)+gameH(dt)*SURV.hunger);   /* same hunger as the player */
   if(n.gun&&(n.gunCond==null?100:n.gunCond)<60&&(n.inv.repairkit||0)>0){n.inv.repairkit--;n.gunCond=100;n.kitsUsed=(n.kitsUsed||0)+1}
-  if(n.hunger>=1.6&&!n.settlement&&!n.scav&&inOutpost(n)&&SUP.on){n.hp-=dt*.05;if(n.hp<=0){n.lostMsg=1;SUP.stats.starved++;witness(n.x,n.y,`${n.name} has starved.`,620);npcDie(n,0,'starved in Warwick');return}}
+  const noFood=n.hunger>=1&&!(n.inv.food>0);if(noFood&&!n.scav){n.hp-=dt*SURV.starve*n.maxHp/100;if(n.hp<=0){n.lostMsg=1;SUP.stats.starved++;witness(n.x,n.y,`${n.name} has starved.`,620);npcDie(n,0,inOutpost(n)?'starved in Warwick':'starved');return}}   /* starving: the same drain as the player, if a meal can't be had below */
   if(n.hunger>=1){if((n.inv.food||0)>0){n.inv.food--;n.hunger=0;n.hp=Math.min(n.maxHp,n.hp+6)}
     else if(inOutpost(n)&&!n.settlement&&supMeal(n)){n.hunger=0;n.hp=Math.min(n.maxHp,n.hp+4)}
     else if(SUP.on&&SUP.farms[n.settlement]){}   // farm families eat their own grain (supply.js)
     else if(n.settler&&npcPay(n,6)){n.hunger=0;n.hp=Math.min(n.maxHp,n.hp+4);const boss=G.find(g=>g.settlement===n.settlement&&g.leader);if(boss)boss.cash=(boss.cash||0)+6}
-    else if(n.scav){n.hp-=dt*.4;if(n.hp<=0){n.lostMsg=1;addNews(`${n.name} starved on the road.`,`${n.name} went out and never came back.`,null,(WX0+26)*TS,(WY0+19)*TS,600);witness(n.x,n.y,`${n.name} goes down in the road and does not get up.`);npcDie(n,0,'starved');return}}}
+    else if(n.scav){n.hp-=dt*SURV.starve*n.maxHp/100;if(n.hp<=0){n.lostMsg=1;addNews(`${n.name} starved on the road.`,`${n.name} went out and never came back.`,null,(WX0+26)*TS,(WY0+19)*TS,600);witness(n.x,n.y,`${n.name} goes down in the road and does not get up.`);npcDie(n,0,'starved');return}}}
   // a scavenger works the whole shift: a full pack sends them home on time, a light one keeps them out late
   if(n.scav){const out=!inOutpost(n);
     if(!out){n.runLoad=0;n.lateT=0;n.packCap=0}
