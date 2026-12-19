@@ -110,6 +110,7 @@ function makeNPCs(){const H=wwB('HOME'),bank=wwB('BANK')[0],tav=wwB('TAVERN')[0]
   npcSnap()}
 function guardPlan(n,h){if(n.unpaid>=2&&!BREACH.on&&((day*7+n.id*13)%10)<4)return within(h,18,22)?'tavern':'home';   /* unpaid: skips some days */if(BREACH.on||(BREACH.infest&&!(n.act==='post'&&n.onPost)))return 'defend';if(n.patrolWeek&&h>=6&&h<22)return 'street';const [s0,s1]=n.shift;if(within(h,s0-.5,s1+1)&&!(within(h,s1,s1+1)&&n.partner.onPost))return 'post';
   return s0===6?(within(h,18,21.5)?'tavern':'home'):(within(h,13,17)?(n.id%2?'square':'yard'):'home')}
+const WX_OUTDOOR=new Set(['square','street','yard','garden','stall','graves','hall']);
 const spotOf=(n,key)=>{if(key==='home')return n.home;if(key==='haul')return n.haulGoal||n.home;if(key==='escortc'){const c=supNPC('courier');return c?{x:c.x+20,y:c.y+10}:n.home}if(key==='work')return n.work;if(key==='post')return n.hold?n.post.fall:n.post;if(key==='stall')return n.stall;
   if(key==='watch'&&GALLOWS)return{x:GALLOWS.x+R(-120,120),y:GALLOWS.y+R(95,165)};if(key==='defend'){if(!BREACH.at)BREACH.at={x:(WX0+26)*TS,y:(WY0+20)*TS};let best=null,bd=1e9;for(const z of Z){if(z.dormant||!SAFE[idx(z.x/TS|0,z.y/TS|0)])continue;const d=Math.hypot(z.x-n.x,z.y-n.y);if(d<bd){bd=d;best=z}}const c=best||BREACH.at,a=Math.atan2(n.y-c.y,n.x-c.x);return best?{x:c.x+Math.cos(a)*130,y:c.y+Math.sin(a)*130}:{x:c.x+R(-40,40),y:c.y+R(-40,40)}}
   if(key==='loot'){if(n.scav&&SCAV_RUN.spots.length){const t=pick(SCAV_RUN.spots);return{x:t[0]*TS+16,y:t[1]*TS+16}}
@@ -125,7 +126,7 @@ function updNPC(n,dt){
   tickAil(n,dt);if(n.dead)return;
   if(n.talkT>0){n.talkT-=dt;n.aim=Math.atan2(P.y-n.y,P.x-n.x);return}
   npcMelee(n,dt);if(npcFlee(n,dt))return;
-  if(n.settler)settlerWatch(n,dt);let key=n.plan(n,(clock-n.jit+24)%24);if(n.watchExec&&now<n.watchExec)key='watch';if(n.meeting&&now<n.meeting)key='square';if(!n.settler&&!n.guard&&(BREACH.on||BREACH.infest||n.alarmT>now))key='home';if(n.settler&&n.alarmT>now&&(!n.settlerGuard||n.hp<n.maxHp*.3))key='home';if(n.threatT<now-15&&n.hp<npcCap(n))n.hp=Math.min(npcCap(n),n.hp+dt*(n.wounds&&n.wounds.length||n.fev?.12:2));if(ailHome(n)&&(n.settler||inOutpost(n))&&key!=='home'&&!BREACH.on)key='home';
+  if(n.settler)settlerWatch(n,dt);let key=n.plan(n,(clock-n.jit+24)%24);if(n.watchExec&&now<n.watchExec)key='watch';if(n.meeting&&now<n.meeting)key='square';if(!n.settler&&!n.guard&&(BREACH.on||BREACH.infest||n.alarmT>now))key='home';else if(!n.guard&&!n.settler&&wxWet()&&WX_OUTDOOR.has(key))key=inOutpost(n)?'tavern':key;   /* rain: people get under a roof */if(n.settler&&n.alarmT>now&&(!n.settlerGuard||n.hp<n.maxHp*.3))key='home';if(n.threatT<now-15&&n.hp<npcCap(n))n.hp=Math.min(npcCap(n),n.hp+dt*(n.wounds&&n.wounds.length||n.fev?.12:2));if(ailHome(n)&&(n.settler||inOutpost(n))&&key!=='home'&&!BREACH.on)key='home';
   // a scavenger on a run turns for Warwick when the shift ends, and a run can go wrong
   // everyone eats from their own pack; a scavenger caught out without food can starve
   n.inv=n.inv||{};n.hunger=Math.min(1.25,(n.hunger||0)+gameH(dt)*SURV.hunger);   /* same hunger as the player */

@@ -54,7 +54,7 @@ function atmoTick(dt){if(!AC||MUTED)return;
   ENV.out=clamp(ENV.out+(home?-el/3:lived?-el/8:el/48),lived&&!home?.2:0,1);const cold=ENV.out*ENV.out*(3-2*ENV.out);townLife(el,home,lived,folk,night);leaveTown(home);
   // one wind for everything: the same gust rattles the roof, turns the mill and moans in the chimney
   const gu=ENV.gust=clamp(.42+.3*Math.sin(now*.083)+.2*Math.sin(now*.031+2)+.16*Math.sin(now*.23+1),0,1);
-  layer('wind',P.dead?.02:(inB?.09:.22+.38*gu)*calm,0,1.2);
+  layer('wind',P.dead?.02:(inB?.09+.12*WX.wind:.22+.38*gu+.35*WX.wind+.3*WX.gust)*calm,0,1.2);   /* real wind: louder when the weather brings it */
   // the hum of a bad place. More of it the further out you are, the later it is, and in empty houses
   layer('drone',P.dead||home&&DGR.lv<.1?0:((home?0:.1+.26*dz+.12*night+(inB?.13:0))*cold+.12*dEase(.05,.3))*(1-.5*dEase(.7,1)),0,1.6);
   // always something underneath: warm strings in town, a low drone with a few strings out past the walls

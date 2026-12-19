@@ -21,6 +21,7 @@ audio/atmosphere.js
 core/pathfinding.js
 npcs/npc-combat.js
 economy/supply.js
+world/weather.js
 npcs/townsfolk.js
 npcs/newcomers.js
 npcs/watch-meeting.js

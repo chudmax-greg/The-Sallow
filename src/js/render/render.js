@@ -65,12 +65,12 @@ function render(){sprBudget=performance.now()+4;buildLights();
   // mist (only shows where light reaches it)
   // fog is soft, so it's built at world resolution and laid over the scene in one pass
   if(!fogPat2)fogPat2=fgx.createPattern(fogC,'repeat');fgx.setTransform(1,0,0,1,0,0);fgx.clearRect(0,0,LW,LH);fgx.fillStyle=fogPat2;
-  fgx.globalAlpha=.11;fgx.translate(-((cx+now*9)%256),-((cy+now*4)%256));fgx.fillRect(0,0,LW+512,LH+512);fgx.setTransform(1,0,0,1,0,0);
-  fgx.globalAlpha=.07;fgx.translate(-((cx*1.1-now*6+128)%256+256)%256,-((cy*1.1+now*2)%256+256)%256);fgx.fillRect(0,0,LW+512,LH+512);fgx.setTransform(1,0,0,1,0,0);fgx.globalAlpha=1;
+  fgx.globalAlpha=.11+WX_CFG.fogAlpha*WX.fog;fgx.translate(-((cx+now*9)%256),-((cy+now*4)%256));fgx.fillRect(0,0,LW+512,LH+512);fgx.setTransform(1,0,0,1,0,0);
+  fgx.globalAlpha=.07+WX_CFG.fogAlpha*.7*WX.fog;fgx.translate(-((cx*1.1-now*6+128)%256+256)%256,-((cy*1.1+now*2)%256+256)%256);fgx.fillRect(0,0,LW+512,LH+512);fgx.setTransform(1,0,0,1,0,0);fgx.globalAlpha=1;
 
   drawOcclusion(cx,cy);
   // light: gray overcast days, dim rooms, cold black nights with a warm lantern that is blocked by walls
-  const DL=daylight(),inDoors=pB>=0||!!P.lvl;lx.globalCompositeOperation='source-over';lx.clearRect(0,0,LW,LH);lx.fillStyle=`rgba(${4+14*DL|0},${6+16*DL|0},${12+18*DL|0},${.97-(inDoors?.5:.75)*DL})`;lx.fillRect(0,0,LW,LH);lx.globalCompositeOperation='destination-out';
+  const DL=daylight()*wxLight(),inDoors=pB>=0||!!P.lvl;lx.globalCompositeOperation='source-over';lx.clearRect(0,0,LW,LH);lx.fillStyle=`rgba(${4+14*DL|0},${6+16*DL|0},${12+18*DL|0},${.97-(inDoors?.5:.75)*DL})`;lx.fillRect(0,0,LW,LH);lx.globalCompositeOperation='destination-out';
   const flick=Math.sin(now*7)*5+Math.random()*4,lowF=P.fuel<15?.55+.45*P.fuel/15-(Math.random()<.06?.2:0):1,LR=P.lampOn?(236+flick)*lowF:78;let poly=null;
   const cut=(x,y,rr,a,soft=.55)=>{const g=lx.createRadialGradient(x,y,0,x,y,rr);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(soft,`rgba(0,0,0,${a*.78})`);g.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=g;lx.fillRect(x-rr,y-rr,rr*2,rr*2)};
   if(!P.dead){const [px,py]=scr(P.x,P.y-12);poly=visPoly(P.x,P.y-12,LR);lx.save();lx.beginPath();for(let k=0;k<poly.length;k+=2){const X=poly[k]-cx,Y=poly[k+1]-cy;k?lx.lineTo(X,Y):lx.moveTo(X,Y)}lx.closePath();lx.clip();cut(px,py,LR,P.lampOn?1:.62,.5);lx.restore();cut(px,py,34,.85,.6)}
@@ -78,7 +78,7 @@ function render(){sprBudget=performance.now()+4;buildLights();
   for(const [wx,wy,rr,a] of others){const [x,y]=scr(wx,wy);if(x+rr<0||y+rr<0||x-rr>LW||y-rr>LH)continue;cut(x,y,rr,a)}
   // vignette and film grain ride along in the light mask instead of costing their own full-screen passes
   lx.globalCompositeOperation='destination-out';lx.globalAlpha=.9;lx.drawImage(fogCv,0,0);lx.globalAlpha=1;lx.globalCompositeOperation='source-over';lx.globalAlpha=1-.6*DL;lx.drawImage(vigC,0,0);lx.globalAlpha=1;if(!grainPat2)grainPat2=lx.createPattern(noiseC,'repeat');lx.save();lx.globalAlpha=.06;lx.translate(R(0,95),R(0,95));lx.fillStyle=grainPat2;lx.fillRect(-96,-96,LW+192,LH+192);lx.restore();
-  if(!CHEAT.bright)lc.drawImage(lightC,0,0);
+  if(!CHEAT.bright)lc.drawImage(lightC,0,0);if(!(pB>=0||P.lvl)){drawFogWash(lc,LW,LH);drawRain(lc,LW,LH)}   /* rain falls over everything outdoors, after the light */
   lc.save();lc.globalCompositeOperation='lighter';
   const glow=(x,y,rr,c)=>{const g=lc.createRadialGradient(x,y,0,x,y,rr);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');lc.fillStyle=g;lc.fillRect(x-rr,y-rr,rr*2,rr*2)};
   if(poly&&P.lampOn){const [px,py]=scr(P.x,P.y-12);lc.save();lc.beginPath();for(let k=0;k<poly.length;k+=2){const X=poly[k]-cx,Y=poly[k+1]-cy;k?lc.lineTo(X,Y):lc.moveTo(X,Y)}lc.closePath();lc.clip();glow(px,py,LR*.85,`rgba(120,64,22,${.2*(1-.8*DL)})`);lc.restore()}

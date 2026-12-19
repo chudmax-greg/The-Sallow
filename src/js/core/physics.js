@@ -9,7 +9,7 @@ function los(x1,y1,x2,y2){const d=Math.hypot(x2-x1,y2-y1),n=Math.ceil(d/8);for(l
 const inOutpost=e=>SAFE[idx(clamp(Math.floor(e.x/TS),0,MW-1),clamp(Math.floor(e.y/TS),0,MH-1))]===1;
 // a gunshot rolls a long way over open country
 function gunNoise(n){makeNoise(P.x,P.y,n*2,true);if(!P.shotMsg&&!inOutpost(P)){P.shotMsg=1;msg('That shot carried. Anything within a few hundred yards is turning this way.')}}
-function makeNoise(x,y,rad,ring,src){if(rad>=300&&Math.hypot(x-P.x,y-P.y)<1600)ENV.loud=now;if(ring)rings.push({x,y,r:0,max:rad,l:1});if(rad>=300&&started&&!inOutpost(P)&&Math.hypot(x-P.x,y-P.y)<140)P.heat=(P.heat||0)+rad/180;
+function makeNoise(x,y,rad,ring,src){rad*=wxNoise();   /* rain and gusts swallow sound, for everyone */if(rad>=300&&Math.hypot(x-P.x,y-P.y)<1600)ENV.loud=now;if(ring)rings.push({x,y,r:0,max:rad,l:1});if(rad>=300&&started&&!inOutpost(P)&&Math.hypot(x-P.x,y-P.y)<140)P.heat=(P.heat||0)+rad/180;
   if(rad>=300&&started){packHear(x,y,rad);loudHere(x,y,rad);for(const z of Z)if(!z.dormant&&Math.hypot(z.x-x,z.y-y)<rad)z.loud=now}
   if(src===undefined)src=Math.hypot(x-P.x,y-P.y)<24?P:null;if(src===P)playerNoise(rad);
   for(const z of Z){if(Math.hypot(z.x-x,z.y-y)>rad)continue;

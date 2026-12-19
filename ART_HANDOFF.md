@@ -144,3 +144,7 @@ How the money works now (Warwick and the five farms):
 - HOUR is now 75 s on average (a full day is 30 minutes). Daytime hours (6am–7pm) take 68 s and night hours (7pm–6am) about 83 s, so night is slightly the longer half. Use gameH(dt) to turn real seconds into game hours; don't divide by HOUR for per-hour rates.
 - Hunger and thirst are faster per game hour, so in real time thirst kills in about 39 minutes and hunger in about 54 minutes.
 - Animation and frame timings are unaffected (they run in real seconds).
+
+## Weather
+- `world/weather.js`: clear, overcast, fog, rain, wind, storm. Fog and rain are drawn over the outdoors after the light pass (`drawFogWash`, `drawRain`); indoors shows nothing.
+- Art and sound wanted: a rain recording and a wind recording (drop MP3s in src/sounds; the game may play them since the weather is really there), puddles/wet-ground tint, and NPC umbrellas or hunched rain walks if anyone wants to draw them.

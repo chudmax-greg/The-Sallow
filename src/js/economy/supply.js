@@ -47,7 +47,7 @@ function supDay(){const F=SUP_CFG;
   SUP.log.push({day,coop:SUP.coop.grain,flour:SUP.mill.flourE.n,bflour:SUP.bakery.flour,bread:SUP.bakery.breadE.n,pb:supPrice('bread'),farms:FARMS.map(f=>SUP.farms[f].dead?'x':SUP.farms[f].grainE.n+'/'+SUP.farms[f].seed).join(' '),tre:Math.round(TAX.treasury),inf:BREACH.infest|0,levy:TAX.levy,sales:TAX.sales,
     hungry:G.filter(n=>!n.dead&&!n.settler&&inOutpost(n)&&n.hunger>=1).length,cash:Math.round(G.filter(n=>!n.dead&&!n.settler&&!n.settlement).reduce((a,n)=>a+(n.cash|0)+(n.bank|0),0)),fcash:Math.round(G.filter(n=>!n.dead&&SUP.farms[n.settlement]).reduce((a,n)=>a+(n.cash|0)+(n.bank|0),0)),ocash:Math.round(G.filter(n=>!n.dead&&n.settlement&&!SUP.farms[n.settlement]).reduce((a,n)=>a+(n.cash|0)+(n.bank|0),0)),pc:P.cash|0});if(SUP.log.length>120)SUP.log.shift()}
 // ---- the cart: out to the farm with the most to sell, back to the Co-op, then flour from the mill to the bakery ----
-function supStartRun(){const c=supNPC('courier');if(!c||SUP.run||c.away)return;let best=null,bs=0;
+function supStartRun(){const c=supNPC('courier');if(!c||SUP.run||c.away)return;if(WX.kind==='storm'){SUP.ranDay=-1;return}   /* he waits a storm out and goes when it clears */let best=null,bs=0;
   const co=COOP_AT();for(const f of FARMS){const fm=SUP.farms[f],at=farmAt(f);if(fm.dead||!at)continue;const sell=fm.grainE.n-2,sc=Math.min(sell,SUP_CFG.cartCap)-Math.hypot(at.x-co.x,at.y-co.y)/TS/40;if(sell>=6&&sc>bs){bs=sc;best=f}}
   if(!best){SUP.run={legs:[{to:'mill'},{to:'bakery'}],i:0};}else SUP.run={legs:[{to:'farm',farm:best},{to:'coop'},{to:'mill'},{to:'bakery'}],i:0};
   SUP.run.cart={grain:0,flour:0};c.cart=SUP.run.cart;supGoLeg()}

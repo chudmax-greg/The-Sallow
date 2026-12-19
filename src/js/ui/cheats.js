@@ -18,7 +18,7 @@ function deathLogHTML(){const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;'
 function chRender(){const tg=(k,l)=>`<button data-c="t:${k}" class="${CHEAT[k]?'on':''}">${l}</button>`,b=(c,l)=>`<button data-c="${c}">${l}</button>`;
   const guns=Object.keys(GUNS).filter(k=>GUNS[k].tier).map(k=>`<option value="${k}">${GUNS[k].name} (${GUNS[k].tier})</option>`).join(''),mel=Object.keys(MELEE).filter(k=>MTIER[k]).sort((a,c)=>MELEE[a].name.localeCompare(MELEE[c].name)).map(k=>`<option value="${k}">${MELEE[k].name} (${MTIER[k]})</option>`).join('');
   chBody.innerHTML=`<h4>Toggles</h4><div class="chrow">${tg('god','God mode')}${tg('stam','Endless stamina and oil')}${tg('fast','Run fast')}${tg('ghost','Dead ignore me')}${tg('freeze','Freeze the dead')}${tg('bright','Lights on')}${tg('nofx','Shader pass off')}${tg('nolight','Character lighting off')}${tg('noOcc','Vision: walls block sight OFF')}${tg('nofear','Vision: fear narrows sight OFF')}${tg('nostale','Vision: behind you goes stale OFF')}</div>
-  <h4>Teleport · click the map</h4><canvas id="chMap" width="${MW}" height="${MH_W}"></canvas><small>Yellow is you, red the waking dead, pale the townsfolk.</small>
+  <h4>Weather · now: ${WX.kind}</h4><div class="chrow">${Object.keys(WX_KINDS).map(k=>`<button data-c="w:${k}">${k}</button>`).join('')}</div><h4>Teleport · click the map</h4><canvas id="chMap" width="${MW}" height="${MH_W}"></canvas><small>Yellow is you, red the waking dead, pale the townsfolk.</small>
   <div class="chrow">${CH_PLACES().map((p,i)=>b('tp:'+i,p[0])).join('')}${b('stairs','Nearest stairs')}${b('upstairs','Random upper floor')}</div>
   <h4>Clock</h4><div class="chrow">${b('h:6','6 AM')}${b('h:12','Noon')}${b('h:17.75','5:45 PM (shift change)')}${b('h:20','8 PM')}${b('h:0','Midnight')}${b('h+1','+1 hour')}</div>
   <h4>Give</h4><div class="chrow">${b('cash','$100')}${b('ammo','Ammo of every kind')}${b('med','5 bandages')}${b('scrap','25 scrap')}${b('food','Food and oil')}${b('powder','10 powder')}${b('heal','Full health')}</div>
@@ -30,6 +30,7 @@ function chRender(){const tg=(k,l)=>`<button data-c="t:${k}" class="${CHEAT[k]?'
 function toggleCheat(on){CHEAT.open=on==null?!CHEAT.open:on;chEl.hidden=!CHEAT.open;if(CHEAT.open)chRender()}
 function cheatAct(c){const near=(n)=>{const o=[];for(let i=0;i<n;i++){const z=spawnZombie(false,gpos());if(!z)break;z.dormant=false;o.push(z)}return o};
   if(c==='close')return toggleCheat(false);
+  if(c.startsWith('w:')){const k=c.slice(2);wxSet(k);const t=WX_KINDS[k];for(const f of ['fog','rain','wind','dark'])WX[f]=t[f];msg(`Weather: ${k}`)}
   if(c.startsWith('t:')){const k=c.slice(2);CHEAT[k]=!CHEAT[k];if(k==='god'&&CHEAT.god){P.hp=100;for(const z of [...P.grabs])releaseGrab(z)}msg(`${k}: ${CHEAT[k]?'on':'off'}`)}
   else if(c.startsWith('tp:')){const p=CH_PLACES()[+c.slice(3)];chTeleport(p[1],p[2])}
   else if(c==='stairs'){const s=STAIRS.filter(s=>s.dir==='up'&&!s.lvl).sort((a,b)=>dist(a,gpos())-dist(b,gpos()))[0];if(s){chTeleport(s.x,s.y+30);P.x=s.x;P.y=s.y+30}}

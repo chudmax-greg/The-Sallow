@@ -3,7 +3,7 @@ function zTgtLive(t){if(!t)return false;if(t===P)return !P.dead;if(Z.includes(t)
 function zTargets(){const a=[];if(!P.dead)a.push(P);for(const n of G)if(!n.dead)a.push(n);for(const o of OUTLAWS)if(!o.dead)a.push(o);for(const h of HUNTERS)if(!h.dead)a.push(h);for(const v of VAGRANTS)a.push(v);for(const q of ARRIVE.list)a.push(q);return a}
 function zSeesGeo(z,t,rP){if(!zTgtLive(t)||!t)return false;if(t===P&&CHEAT.ghost)return false;
   const dx=t.x-z.x,dy=t.y-z.y,d=Math.hypot(dx,dy);
-  const nt=1-daylight(),sneak=t===P&&P.crouch&&!(P.lampOn&&nt>.5),range=t===P?rP:(BREACH.on||z.inside?330:220);
+  const nt=1-daylight(),sneak=t===P&&P.crouch&&!(P.lampOn&&nt>.5),range=t===P?rP:(BREACH.on||z.inside?330:220)*wxSight();
   if(d>=range)return false;
   if(inOutpost(t)&&!BREACH.on&&!z.inside)return false;
   if(d>=(t===P?STEALTH_CFG.touch:90)&&Math.abs(angDiff(Math.atan2(dy,dx),z.dir))>=1.25)return false;

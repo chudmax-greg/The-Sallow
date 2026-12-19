@@ -1,0 +1,13 @@
+const {chromium}=require(process.env.PLAYWRIGHT||'playwright');
+const GAME='file://'+require('path').resolve(__dirname,'../../Fifty_Winters.html');
+(async()=>{const b=await chromium.launch({...(process.env.CHROME?{executablePath:process.env.CHROME}:{}),args:['--allow-file-access-from-files']});
+const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.stack.slice(0,300)));await p.goto(GAME);await p.waitForTimeout(2000);
+await p.evaluate(()=>document.getElementById('go').click());await p.waitForTimeout(400);await p.evaluate(()=>document.getElementById('begin').click());await p.waitForTimeout(1500);
+console.log(await p.evaluate(()=>window.__game.ev(`(()=>{CHEAT.god=true;for(let k=0;k<400;k++)update(.05);const r={};
+ const bk=supNPC('baker'),ml=supNPC('miller'),fm=G.find(n=>n.role==='homeFarmer'&&n.settlement==='Haskell Farm'),gr=supNPC('grocer');
+ for(const n of [bk,ml,fm,gr])stockUp(n);
+ r.bakerStock=bk.stock.map(e=>e.k+':'+e.n);r.millerStock=ml.stock.map(e=>e.k+':'+e.n);r.farmStock=fm.stock.filter(e=>e.k==='grain').map(e=>e.k+':'+e.n);r.grocerBread=gr.stock.filter(e=>e.k==='bread').length;
+ r.breadPrice=shopPrice(bk,'bread');r.flourPrice=shopPrice(ml,'flour');r.grainPrice=shopPrice(fm,'grain');
+ const before=SUP.bakery.breadE.n;bk.stock[0].n--;r.sharedStock=SUP.bakery.breadE.n===before-1;bk.stock[0].n++;
+ const save=buildSave();r.saved=JSON.stringify(save.supply).slice(0,160);SUP.coop.grain=999;applySave(save);r.coopAfterLoad=SUP.coop.grain;r.loadOn=SUP.on;
+ return JSON.stringify(r)})()`)));console.log('errors',errs);await b.close()})();

@@ -38,7 +38,7 @@ function zSuspect(z,x,y){if(z.state==='chase'||z.state==='flee')return;
   if(z.state!=='investigate'||!z.target||Math.hypot(z.target.x-x,z.target.y-y)>60){z.state='investigate';z.target={x,y};z.path=[];z.lookT=0;z.triedPath=false;z.hearAt=now+.9}
   if(now-(z.susT||-99)>7){z.susT=now;z.heardT=now;sfx('moan',.32,z.x,z.y)}}
 function zSees(z,t){if(t!==P)return zSeesGeo(z,t);
-  const d=Math.hypot(P.x-z.x,P.y-z.y),nt=1-daylight(),range=P.lampOn&&nt>.5?300+110*nt:STEALTH_CFG.dayRange*(1-nt)+STEALTH_CFG.nightRange*nt;
+  const d=Math.hypot(P.x-z.x,P.y-z.y),nt=1-daylight();let range=P.lampOn&&nt>.5?300+110*nt:STEALTH_CFG.dayRange*(1-nt)+STEALTH_CFG.nightRange*nt;range*=wxSight();   /* fog and rain hide you */
   return zAwareOfP(z,zSeesGeo(z,P,range),d,range)}
 
 // the eye itself: dark when they would not know you are there, filling and brightening the more you stand out
