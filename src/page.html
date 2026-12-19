@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Sallow</title>
+<meta name="description" content="The Sallow is an open-ended survival horror game set in a decaying 1930s-like world, more than fifty years after a catastrophic outbreak.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English&family=Pixelify+Sans:wght@400;600;700&display=swap">
+<style>
+{{text:src/css/base.css}}</style>
+</head>
+<body>
+<style>
+{{text:src/css/game.css}}</style>
+<canvas id="c"></canvas>
+<div id="mainMenu" class="mm">
+  <div class="mmStage">
+    <img class="mmArt" src="data:image/webp;base64,{{base64:Assets/menu_sallow.webp}}" alt="The Sallow. A dim room with a candle on a table and a window that looks out at a farm at dusk.">
+    <div class="mmGlow" aria-hidden="true"></div>
+    <div class="mmFlame" aria-hidden="true"></div>
+    <div class="mmNav">
+      <button id="mmCont" class="mmHot" aria-label="Continue"></button>
+      <button id="mmNew" class="mmHot" aria-label="New Game"></button>
+      <button id="mmSet" class="mmHot" aria-label="Settings"></button>
+      <button id="mmCred" class="mmHot" aria-label="Credits"></button>
+      <button id="mmQuit" class="mmHot" aria-label="Quit"></button>
+    </div>
+    <p class="mmNote" id="mmNote"></p>
+  </div>
+  <div class="mmPanelWrap" id="mmPanelWrap" hidden>
+    <div class="card mmCard" role="dialog" aria-modal="true" aria-labelledby="mmPT">
+      <p class="kick" id="mmPK">The Sallow</p>
+      <h1 class="h2" id="mmPT">Settings</h1>
+      <div id="mmSetBody">
+        <div class="mmOpt"><span>Sound<small><kbd data-kn="mute"></kbd> does it in the game.</small></span><button id="mmMute" class="ghost">Sound: On</button></div>
+        <h3>Controls</h3>
+        <dl class="mmKeys keyList"></dl><p class="note" style="margin:0 0 12px">Click a key to change it.</p>
+        <p class="goal"><b>Open county:</b> You begin in Warwick, but your goals are your own. Take work, trade, travel the county, or leave by the north gate. If you go down, your pack stays where you fell; your equipment, your chest at home and your bank money remain yours.</p>
+      </div>
+      <div id="mmCredBody" hidden>
+        <p class="lede">Fifty-six winters after the fall, Warwick still stands behind its palisade. West of the gate lies a dead farm town. South and east, down the highway, the towns get bigger, the buildings get taller, and the dead get thicker. The infected out there have learned things: they carry blades, they open doors, and they call to each other.</p>
+        <p class="lede">Every pixel is drawn in code. Needs a keyboard and mouse.</p>
+        <p class="note">The Sallow · prototype</p>
+      </div>
+      <div class="mmFoot"><button id="mmClose">Close</button></div>
+    </div>
+  </div>
+</div>
+<div id="ov" class="ov" hidden>
+  <div class="card">
+    <p class="kick">Prototype</p>
+    <h1 id="ttl">The Sallow</h1>
+    <p class="lede" id="lede">Fifty-six winters after the fall, Warwick still stands behind its palisade. West of the gate lies a dead farm town. South and east, down the highway, the towns get bigger, the buildings get taller, and the dead get thicker. The infected out there have learned things: they carry blades, they open doors, and they call to each other.</p>
+    <p class="goal"><b>Open county:</b> You begin in Warwick, but your goals are your own. Take work, trade, travel the county, or leave by the north gate. If you go down, your pack stays where you fell; your equipment, your chest at home and your bank money remain yours.</p>
+    <dl class="keys keyList"></dl>
+    <div class="btns"><button id="btnCont" hidden>Continue</button><button id="go">New game</button><button id="btnSave" class="ghost" hidden>Save game</button><button id="btnSaveAs" class="ghost" hidden>Save to another slot</button><button id="btnMenu" class="ghost" hidden>Quit to main menu</button><button id="relook" class="ghost" hidden>Change your look</button></div>
+    <p class="note" id="menuNote">Needs a keyboard and mouse. Every pixel is drawn in code.</p>
+  </div>
+</div>
+<div id="saves" class="ov savesOv" hidden role="dialog" aria-modal="true" aria-labelledby="svT"><div class="card"><p class="kick">The Sallow</p><h1 class="h2" id="svT"></h1><p class="lede" id="svL"></p><div id="svList" class="svList"></div><div class="mmFoot"><button id="svClose" class="ghost">Back</button></div></div></div>
+<div id="notice" class="dice notice" hidden role="alertdialog" aria-labelledby="nT"><b id="nT"></b><div id="nB"></div><div id="nBtns" class="ob"></div></div>
+<div id="journal" class="dice trade" hidden role="dialog" aria-label="Journal"><div class="dh"><b>Journal</b><button id="jrX" class="ghost">Close <kbd data-kn="inv"></kbd></button></div><div id="jrTabs" class="civtabs"></div><div id="jrB" class="jrB"></div></div>
+<div id="chest" class="dice trade" hidden role="dialog" aria-label="Storage chest"><div class="dh"><b>Storage chest</b><span id="chN"></span></div><p class="tline" id="chLine"></p><div class="tcols"><div><h4>In the chest</h4><div id="chIn" class="ivgrid"></div></div><div><h4>In your pack</h4><div id="chPack" class="ivgrid"></div><div class="textra" style="margin-top:8px"><button data-all="put" id="chPut">Put everything in</button><button data-all="take">Take everything</button></div></div></div><p class="dout" id="chMsg"></p></div>
+<div id="cheat" class="cheat" hidden role="dialog" aria-label="Cheats"><div class="ivh"><b>Cheats</b><span id="chInfo"></span><button data-c="close" aria-label="Close">×</button></div><div id="chBody"></div></div>
+<div id="trade" class="dice trade" hidden role="dialog" aria-label="Trade"><div class="dh"><b id="tN"></b><span id="tT"></span></div><p class="tline" id="tLine"></p><div class="tcash"><span>You carry <b id="tYou"></b></span><span id="tThem"></span></div><div class="tcols"><div><h4 id="tBuyH">They'll buy</h4><div id="tBuy" class="tlist"></div></div><div><h4 id="tSellH">For sale</h4><div id="tSell" class="tlist"></div></div></div><div id="tExtra" class="textra"></div><p class="dout" id="tMsg">Walk away, E or Esc to close.</p></div>
+<div id="civic" class="dice trade" hidden role="dialog" aria-label="Town office"><div class="dh"><b id="civN"></b><span id="civT"></span></div><div id="civTabs" class="civtabs"></div><p class="tline" id="civLine"></p><div id="civBody" class="civbody"></div><div class="tcash"><span>You carry <b id="civYou"></b></span><span id="civThem"></span></div><p class="dout" id="civMsg">Walk away, E or Esc to close.</p></div>
+<div id="market" class="dice trade" hidden role="dialog" aria-label="Market"><div class="dh"><b>Warwick market</b><span id="mSub">stalls by the notice board</span></div><p class="tline" id="mLine">Townsfolk sell what they can spare. Prices here undercut the shops, when there is anything worth buying. Money from your sales goes into your bank account.</p><div class="tcash"><span>You carry <b id="mYou"></b></span><span id="mSellers"></span></div><div class="tcols"><div><h4>Listed for sale</h4><div id="mBuy" class="tlist"></div></div><div><h4>Your goods</h4><div id="mSell" class="tlist"></div></div></div><p class="dout" id="mMsg">Walk away, E or Esc to close.</p></div>
+<div id="bounty" class="dice trade" hidden role="dialog" aria-label="Bounty board"><div class="dh"><b>Bounty board</b><span id="bCash"></span></div><p class="tline">The county board posts armed groups reported near the towns. Take a notice, do the work, and come back here to be paid. Warwick keeps 8% of county work for the wall fund.</p><div id="bList" class="tlist" style="max-height:40vh;overflow:auto"></div><h4 style="margin:8px 0 4px">Other work</h4><div id="jList" class="tlist" style="max-height:32vh;overflow:auto"></div><p class="dout" id="bMsg">Walk away, E or Esc to close.</p></div>
+<div id="bench" class="dice" hidden role="dialog" aria-label="Workbench"><div class="dh"><b>Workbench</b><span id="bS"></span></div><div id="benchList" class="blist"></div><p class="dout">Press 1–8 or click. Walk away or Esc to close.</p></div>
+<div id="offer" class="dice offer" hidden role="dialog" aria-label="Found item"><div class="ofr"><img id="oIc" alt=""><div><b id="oN"></b><p id="oS"></p></div></div>
+  <div class="ob"><button id="oTake">Take <kbd data-kn="interact"></kbd></button><button id="oUse" hidden><span id="oUseT">Use</span> <kbd data-kn="shove"></kbd></button><button id="oLeave" class="ghost">Leave <kbd data-kn="leave"></kbd></button></div></div>
+<div id="wch" class="dice trade" hidden role="dialog" aria-label="Night watch"><div class="dh"><b id="wchT"></b><span>Night watch</span></div><p class="tline" id="wchX"></p><div id="wchB" class="tlist"></div><p class="dout">Press 1–3 or click.</p></div>
+<div id="dice" class="dice" hidden role="dialog" aria-label="Search roll"><div class="dh"><b id="dT"></b><span id="dS"></span></div>
+  <div id="dPick" class="dpick"><button data-n="1"><span class="minid"><i></i></span>Careful<small>1 die · 33% noise · 1×</small></button><button data-n="2"><span class="minid"><i></i><i></i></span>Thorough<small>2 dice · 56% noise · 2.5×</small></button><button data-n="3"><span class="minid"><i></i><i></i><i></i></span>Tear it apart<small>3 dice · 70% noise · 5×</small></button></div>
+  <div id="dRow" class="drow" hidden></div><p id="dOut" class="dout"></p></div>
+<div id="inv" class="inv" hidden role="dialog" aria-label="Inventory">
+  <div class="ivh"><b>Backpack</b><span id="ivc"></span><button id="ivx" aria-label="Close inventory">&times;</button></div>
+  <div class="ivgrid" id="ivg"></div>
+  <p class="ivl2" style="margin:0">Everything in the pack drops where you fall. Keep spare goods in the chest at home and money in the bank.</p>
+  <span class="ivl">Equipped</span><div id="ive" class="ive"></div>
+  <div id="ivd" class="ivd"></div>
+</div>
+<div id="cc" class="ov" hidden>
+  <div class="card wide">
+    <p class="kick">Before you head out</p>
+    <h1 class="h2">Your survivor</h1>
+    <div class="ccg">
+      <div class="pvw"><div class="pvrow"><div class="ppw"><canvas id="pp" width="272" height="320" aria-label="Portrait of your survivor"></canvas><label class="pinj">Preview wounds<input id="pinj" type="range" min="0" max="100" value="0"></label></div><canvas id="pv" width="128" height="172" aria-label="Preview of your survivor"></canvas></div>
+        <div class="turn"><button id="tl" aria-label="Turn left">&#9664;</button><button id="tr" aria-label="Turn right">&#9654;</button></div>
+        <button id="rnd" class="ghost">Randomize</button></div>
+      <div class="opts" id="opts"></div>
+    </div>
+    <div class="ccfoot"><p>Your look is remembered next time you play.</p><label id="hcRow" class="hcopt"><input type="checkbox" id="hardcore"> <b>Hardcore</b>: one life. If you die, this save is deleted.</label><div class="btns"><button id="ccBack" class="ghost" hidden>Back</button><button id="begin">Begin</button></div></div>
+  </div>
+</div>
+<button id="mapBtn" class="hudbtn" hidden aria-label="Open the county map">Map <kbd data-kn="inv"></kbd></button>
+<div id="mtabs" class="mtabs" hidden role="tablist" aria-label="Menu"></div>
+<div id="mapOv" class="mapOv" hidden role="dialog" aria-modal="true" aria-label="County map">
+  <div class="mapCard">
+    <div class="mapHead">
+      <div><p class="kick">Warwick County · north is up</p><h1 class="h2">Map</h1></div>
+      <div class="mapTools">
+        <button id="mapOut" class="ghost" aria-label="Zoom out">−</button>
+        <span id="mapZoom" class="mapZoom" aria-live="polite">1×</span>
+        <button id="mapIn" class="ghost" aria-label="Zoom in">+</button>
+        <button id="mapReset" class="ghost">Whole map</button>
+        <button id="mapClose" class="ghost">Close <kbd data-kn="inv"></kbd></button>
+      </div>
+    </div>
+    <div class="mapWrap"><canvas id="mapCanvas" width="1600" height="774" aria-label="Map of Warwick County. North is up. Towns and points of interest are labeled."></canvas></div>
+    <div class="mapFoot">
+      <div class="mapLegend"><span><i class="lg town"></i>Town</span><span><i class="lg way"></i>Waystation (bed, water, chest)</span><span><i class="lg home"></i>Worked farm</span><span><i class="lg rum">?</i>Rumor</span><span><i class="lg job">J</i>Job</span><span><i class="lg rum">B</i>Bounty</span><span><i class="lg mark"></i>Point of interest</span></div>
+      <span class="mapPos" id="mapHint">Scroll or + / − to zoom · drag to pan</span>
+    </div>
+  </div>
+</div>
+<audio id="menuMusic" loop preload="auto" src="data:audio/wav;base64,{{base64:src/media/menu-music.wav}}"></audio>
+<script>
+{
+{{scripts}}}
+
+</script>
+</body>
+</html>

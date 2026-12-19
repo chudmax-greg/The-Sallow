@@ -1,0 +1,41 @@
+# Rules for AI agents working on this project
+
+- Edit files in `src/`. Never edit `Fifty_Winters.html`: it is generated, and the next build overwrites it.
+- After every change run `node build.js`, then load the game and test what you changed. `node build.js --check` says whether the built file is current.
+- See the file map in `README.md` to find the right file. Read only the files you need, and make small edits rather than rewriting a file.
+- The build joins the scripts, in the order given in `src/load-order.txt`, inside one block in one `<script>` tag. There are no imports or exports. Every top-level name is shared by all files and must be unique.
+- Order matters. A `const` or `let` can't be used by code that runs at load time in an earlier file. Functions can.
+- Do not reorder existing files. The map is built while the scripts load, from one shared random sequence (`rng`, seeded in `core/setup.js`). Adding, removing or reordering `rng()` calls during loading changes the whole map.
+- Saves refer to containers, doors and buildings by their position in lists (`buildSave` and `applySave` in `ui/menu-and-saves.js`). Changing the map breaks existing saves: `MAP_ID` is a fingerprint of the map, and saves from another map show as "Can't be loaded". Raise `SAVE_V` if the save layout changes.
+- `now` restarts at 0 each time the page opens. Any saved time must go through `packObj`/`unpackObj`, which store it as seconds from now.
+- Add the storage chests (`items/chest.js`) and anything like them after the map is generated. Adding to `stations` or `decos` during generation changes the whole map.
+- A new script must be added to `src/load-order.txt`, or the build stops.
+- `window.__game` (end of `core/main.js`) exposes game state for tests.
+- The dead exist as real `Z` entries only near the player. `zombies/county-dead.js` wakes and rests map squares (`CELL`, `cellPop`, `cellKill`) and runs roaming `PACKS` as numbers when nobody is near. Never loop over the county to place zombies; change `cellPop` or `makePack` instead.
+- `dangerAt(x,y)` (0 to 1, by distance from Warwick) drives zombie toughness, numbers and loot luck. Use it for anything that should get harder or better further out.
+- Drawing must not loop over `containers`, `buildings`, `STRUCTS`, `cars` or `STAIRS`. Use the `near...` functions in `render/near.js`.
+- Path-finding covers at most 250 tiles in any direction from the start.
+- `daylight()` is 0 at night and 1 at midday. `render.js` uses it for the light.
+- Never set `P.hp` to 100 or cap it at 100. Wounds lower the ceiling: use `hpCap()`.
+- `SCARCE` in `economy/trade.js` lists goods people hoard (food and water). Shops and the market hold back stock and discounts on them.
+- Gunfire goes through `gunNoise()`, not `makeNoise()` directly.
+- Rumors start from a real event. `makeHap()` puts the thing in the world first (`HAP`), then `postLead()` tells a few people and `updRumors()` spreads it. Anything new people can tell the player about should work the same way.
+- The cause of the outbreak is never confirmed by any text, person or item in the game. Notes (`NOTES` in `ui/journal.js`) may each be sure of a different answer. Anyone who stayed dead needs a reason in the note that does not give the cause away.
+- Write to the player's log through `jot(text)`. Keep entries in the player's own voice and one sentence long.
+- `biteGate` (`updBites`) and the night gates share `gateBlocks()`.
+- Keys: code compares against fixed codes (`KeyE`, `KeyN`...). `kc()` in `ui/keys.js` turns the key the player pressed into one of those. Never write a key letter in text; use `kn('interact')`.
+- Anything said to the player goes in the trade panel or `popup()`. Speech between other people is `bubble(n,text)`. News of something that happened elsewhere is `witness(x,y,text)` plus `addNews()` so people can tell it.
+- The world stops while `worldHeld()` is true (pop-ups, finds, dice). Anything that must keep moving then belongs in `heldTick()`.
+- `P.sick` is illness from dirt and cold. A bite's fever is `P.fev`. Read both through `sickLv()`.
+- NPC weapons change only through `equipNPC()`, which puts the old one in `n.spare`. Weapons on the market carry `dur`.
+- Rule from the designer: anything that can afflict the player (a wound, fever, hunger, thirst...) must be able to afflict townspeople too. Add the player's side in `player/` and theirs in `npcs/ailments.js`, with the same numbers.
+- Jobs: the work sets `workDone(a,line)`; nobody is paid until `payJob()` at the board or `handIn()` at Town Hall. All county pay goes to the bank through `paySummary()`.
+- Failed work goes back on the board through `raisePay()`. Whoever did not come back is an entry in `LOST`. Someone in `LOST` who is alive is also a real person in `G` (`lostId` while waiting to be found, `following` while walking with the player, `away` while out on a job).
+- Rumor wording lives in `STORY` (`npcs/stories.js`). Adding a line to a list is enough to get new versions. Anything a line promises must be handled in `storyLoot()` or `SCENES`.
+- Notes are stored in saves by their position in `NOTES`. Only add to the end.
+- Recordings are MP3s in `src/sounds/`. `build.js` packs them into the game file. Drop a file in, build, and `layer('name', loudness)` or `shot('name', {x, y, v})` in `audio/atmosphere.js` can use it.
+- **The game never fakes a sound.** Anything in `atmosphere.js` must come from something that is really there: a body, a zombie, a person, a roof, a windmill. The only exception is `feverLies`, when the player's fever is above 0.6.
+- Warwick sounds like people. No drone, house noises or voices inside the walls; `ENV.out` brings the dread in over about 48 seconds after leaving.
+- `DGR.lv` (0 to 1) is how much trouble the player is really in. Change `readDanger` to change what counts.
+- Nothing is drawn over a zombie to say it has seen you. That has to come from how it moves and what you hear.
+- After every build, rebuild `The Sallow.exe` as `tools/launcher/README.md` says, so the exe always holds the latest game.

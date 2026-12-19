@@ -1,0 +1,6 @@
+* text=auto eol=lf
+Fifty_Winters.html -text
+*.bat text eol=crlf
+*.wav binary
+*.webp binary
+*.png binary

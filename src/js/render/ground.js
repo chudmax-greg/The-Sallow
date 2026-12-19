@@ -1,0 +1,113 @@
+// noise is sampled straight from the hash: the map is far too big to keep a lattice for every scale in memory
+const FN=(()=>{const field=(cell,k)=>(x,y)=>{const fx=x/cell,fy=y/cell,ix=fx|0,iy=fy|0,tx=fx-ix,ty=fy-iy,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty),a=hh(ix,iy,k),b=hh(ix+1,iy,k),c=hh(ix,iy+1,k),d=hh(ix+1,iy+1,k);return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy};
+  return{n1:field(170,1),n2:field(38,2),n3:field(9,3)}})();
+const floorBase=t=>t===T.DOOR?T.FLOOR:t===T.CAR?T.ROAD:(t===T.TREE||t===T.WALL||t===T.PAL||t===T.FENCE||t===T.STRUCT)?T.GROUND:t===T.CROP?T.FIELD:t;
+// grass, bushes and corn are sprites, not paint. They are worked out one 32x32 tile block at a time, when you get near
+const GBLK=new Map();
+function grassBlock(bx,by){const key=by*4096+bx;let e=GBLK.get(key);if(e)return e;e={g:[],b:[],c:[]};for(let k=0;k<32;k++){e.g.push([]);e.b.push([]);e.c.push([])}
+  for(let r=0;r<32;r++)for(let q=0;q<32;q++){const x=bx*32+q,y=by*32+r;if(x>=MW||y>=MH_W)continue;const t=map[idx(x,y)];
+    if(t===T.CROP){e.c[r].push({x:x*TS+16,y:y*TS+30,v:(x*7+y*13)%6});continue}if(t!==T.GROUND)continue;
+    const h=k=>hh(x,y,60+k),g=vnoise(x,y,5),n=g>.45?1+(h(0)*3|0):(h(0)<.25?1:0);for(let k=0;k<n;k++)e.g[r].push({x:x*TS+4+(h(1+k)*25|0),y:y*TS+6+(h(5+k)*25|0),v:h(9+k)*6|0});
+    if(g>.42&&h(13)<.06)e.b[r].push({x:x*TS+16,y:y*TS+24,v:h(14)*3|0})}
+  if(GBLK.size>60)for(const k of [...GBLK.keys()].slice(0,24))GBLK.delete(k);GBLK.set(key,e);return e}
+function paintChunk(ci,budgetMs){
+  const ch=FCH[ci];if(ch.g&&!ch.job)return;const dl=performance.now()+(budgetMs==null?1e9:budgetMs);PAINTING=true;
+  if(!ch.job){
+    const cx0=(ci%FCX)*FCS,cy0=(ci/FCX|0)*FCS,cw=Math.min(FCS,MW*32-cx0),chh=Math.min(FCS,MH*32-cy0);
+    const cv=document.createElement('canvas');cv.width=cw;cv.height=chh;const g=cv.getContext('2d'),img=g.createImageData(cw,chh);
+    const tab=(cell,k)=>{const ix0=Math.floor(cx0/cell),ix1=Math.floor((cx0+cw-1)/cell)+1,iy0=Math.floor(cy0/cell),iy1=Math.floor((cy0+chh-1)/cell)+1,w=ix1-ix0+1,h=iy1-iy0+1,a=new Float32Array(w*h);for(let iy=iy0;iy<=iy1;iy++)for(let ix=ix0;ix<=ix1;ix++)a[(iy-iy0)*w+(ix-ix0)]=hh(ix,iy,k);return{a,w,ix0,iy0,cell}};
+    const fld=t=>{const a=t.a,w=t.w,ix0=t.ix0,iy0=t.iy0,cell=t.cell;return(x,y)=>{const fx=x/cell,fy=y/cell,ix=fx|0,iy=fy|0,tx=fx-ix,ty=fy-iy,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty),i=(iy-iy0)*w+(ix-ix0),A=a[i],B=a[i+1],C=a[i+w],D=a[i+w+1];return A+(B-A)*sx+(C-A)*sy+(A-B-C+D)*sx*sy}};
+    const ph=(x,y)=>{let h=(x*374761393+y*668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
+    ch.job={cx0,cy0,cw,chh,cv,g,img,D:img.data,n1:fld(tab(170,1)),n2:fld(tab(38,2)),n3:fld(tab(9,3)),ph,tx0:cx0>>5,tx:cx0>>5,ty:cy0>>5};ch.c=cv;
+  }
+  const J=ch.job,cx0=J.cx0,cy0=J.cy0,cw=J.cw,chh=J.chh,g=J.g,img=J.img,D=J.D,{n1,n2,n3,ph}=J,tyEnd=(cy0+chh)>>5,txEnd=(cx0+cw)>>5;
+  for(;J.ty<tyEnd;){
+    for(;J.tx<txEnd;J.tx++){
+      if(performance.now()>dl){const rows=Math.min(chh,Math.max(0,J.ty*32-cy0));if(rows>0)g.putImageData(img,0,0,0,0,cw,rows);PAINTING=false;ch.used=frameNo;return}
+      const ty=J.ty,tx=J.tx;const t=map[idx(tx,ty)],base=COB[idx(tx,ty)]?T.ROAD:t===T.WALL&&bIdx[idx(tx,ty)]>=0?(ty>=MH_W&&!(map[idx(tx,ty+1)]===T.FLOOR&&map[idx(tx,ty-1)]===T.FLOOR)?T.VOID:T.FLOOR):floorBase(t);
+    const rowOff=Math.floor(hh(tx,ty,4)*64);
+    for(let py=ty*32;py<ty*32+32;py++)for(let px=tx*32;px<tx*32+32;px++){const o=((py-cy0)*cw+(px-cx0))*4,h1=ph(px,py);let r,g2,b;
+      if(base===T.GROUND){const gm=clamp((n1(px,py)*.65+n2(px,py)*.35-.36)*3.4,0,1),m=.8+.3*n3(px,py)+(h1-.5)*.14;
+        r=78+(66-78)*gm;g2=72+(82-72)*gm;b=54+(46-54)*gm;
+        if(gm>.45&&h1<.2){r=h1<.1?52:86;g2=h1<.1?64:100;b=h1<.1?38:58}
+        if(h1>.996){r=110;g2=104;b=92}
+        r*=m;g2*=m;b*=m}
+      else if(base===T.ROAD&&COB[idx(tx,ty)]){const m=.86+.18*n2(px,py)+(h1-.5)*.12,cr=py/5|0,off=(cr%2)*4,cs=(px+off)>>3,cu=(px+off)&7,cv=py-cr*5,st=hh(cs,cr,6);if(cu===0||cv===0){r=40;g2=37;b=33}else{const e=cu===1||cv===1?1.12:cu===7||cv===4?.82:1;r=(78+st*30)*m*e;g2=(74+st*26)*m*e;b=(66+st*20)*m*e}}
+      else if(base===T.ROAD){const m=.86+.22*n2(px,py)+(h1-.5)*.16,wear=clamp((n1(px,py)-.55)*3,0,1);r=(62+16*wear)*m;g2=(60+15*wear)*m;b=(57+13*wear)*m;if(h1<.025){r=92;g2=88;b=82}}
+      else if(base===T.DIRT){const m=.84+.24*n2(px,py)+(h1-.5)*.2,lx=(map[idx(tx,ty-1)]===T.DIRT&&map[idx(tx,ty+1)]===T.DIRT)?px&31:py&31,rut=(lx>7&&lx<11)||(lx>21&&lx<25);r=(rut?74:92)*m;g2=(rut?62:76)*m;b=(rut?46:54)*m;if(h1<.03){r=110;g2=98;b=76}}
+      else if(base===T.FIELD){const m=.82+.22*n2(px,py)+(h1-.5)*.18,row=(py%10)<3;r=(row?52:70)*m;g2=(row?42:56)*m;b=(row?30:38)*m;if(!row&&h1<.06){r=120;g2=104;b=60}}
+      else if(base===T.RAIL){const m=.85+.2*n2(px,py)+(h1-.5)*.3;r=72*m;g2=70*m;b=66*m;if(h1<.25){r=96*m;g2=92*m;b=84*m}}
+      else if(base===T.FLOOR){const pr=py>>3,seg=Math.floor((px+rowOff+pr*23)/56),tone=.78+.36*hh(seg,pr,5),grain=Math.sin(px*.35+n3(px,py)*7+pr)*.05;
+        r=94*(tone+grain);g2=70*(tone+grain);b=50*(tone+grain);if((py&7)===7){r=40;g2=29;b=21}else if((px+rowOff+pr*23)%56===0){r=46;g2=33;b=24}
+        if(h1<.003){r*=.6;g2*=.6;b*=.6}const st=clamp((n2(px,py)-.7)*4,0,.4);r*=1-st;g2*=1-st;b*=1-st*.8}
+      else if(base===T.OUT){const m=.84+.26*n2(px,py)+(h1-.5)*.16;r=96*m;g2=80*m;b=56*m;if(h1<.02){r=140;g2=120;b=72}}
+      else if(base===T.VOID){r=5;g2=5;b=6}
+      else{r=g2=b=40}
+      D[o]=r;D[o+1]=g2;D[o+2]=b;D[o+3]=255}}
+    J.tx=J.tx0;J.ty++;
+  }
+  if(!J.decals){g.putImageData(img,0,0);ch.c=J.cv;ch.g=g;J.decals=1;J.dty=cy0>>5;J.dtx=cx0>>5;J.dyEnd=tyEnd;J.dxEnd=txEnd}
+  for(;J.dty<J.dyEnd;){
+    for(;J.dtx<J.dxEnd;J.dtx++){
+      if(performance.now()>dl){PAINTING=false;ch.used=frameNo;return}
+      decalTile(J.dtx,J.dty);
+    }
+    J.dtx=cx0>>5;J.dty++;
+  }
+  for(const [x,y,w,h,col] of ch.pend){g.fillStyle=col;g.fillRect(x-cx0,y-cy0,w,h)}if(ch.pend.length){ch.log=ch.log.concat(ch.pend);if(ch.log.length>4000)ch.log.length=4000;ch.pend=[]}ch.job=null;PAINTING=false;ch.used=frameNo;LIVE.push(ci);
+  if(LIVE.length>72){LIVE.sort((a,b)=>FCH[a].used-FCH[b].used);while(LIVE.length>64){const k=LIVE[0];if(FCH[k].used>=frameNo-1)break;LIVE.shift();const o=FCH[k];o.c=o.g=null;o.job=null;o.pend=o.log;o.log=[]}}
+}
+function decalTile(x,y){const i=idx(x,y),t=map[i],px=x*32,py=y*32,s=shade[i],P2=(x2,y2,w,h,c)=>fr(x2,y2,w,h,c);
+    const base=COB[i]?T.ROAD:floorBase(t);
+    if(base===T.GROUND){const g=vnoise(x,y,5);
+      for(let k=0;k<(g>.5?16:6);k++){const gx=px+R(0,31),gy=py+R(2,31),hgt=R(2,5);P2(gx,gy-hgt,1,hgt,fpick(['#5a6a3a','#3a4628','#6a7a44','#4e5c32']));if(Math.random()<.3)P2(gx+1,gy-hgt+1,1,hgt-1,'#46522e')}
+      if(g>.62&&s>.7)for(let k=0;k<R(3,6);k++){const fx=px+R(2,29),fy=py+R(2,29),fc2=fpick(['#c8c090','#a89ab8','#d0b060','#c87a5a']);P2(fx,fy,2,2,fc2);P2(fx,fy+2,1,2,'#3a4a28')}
+      if(Math.random()<.12)for(let k=0;k<R(1,3);k++)P2(px+R(1,29),py+R(1,29),2,1,fpick(['#6a4a2a','#7a5a2a','#5a3a20','#8a6a30']));
+      if(Math.random()<.08){const sx=px+R(3,26),sy=py+R(3,26);P2(sx,sy,4,3,'#5e5a52');P2(sx,sy,4,1,'#76726a');P2(sx,sy+3,4,1,'#2e2c28')}
+      if(s>.992&&!SAFE[i]){P2(px+10,py+12,7,5,'#b3aa96');P2(px+11,py+13,2,2,'#2a2620');P2(px+14,py+13,2,2,'#2a2620');P2(px+12,py+17,4,2,'#9a917e');for(let k=0;k<3;k++)P2(px+19,py+14+k*2,6,1,'#a89f8a')}}
+    else if(base===T.FIELD){for(let k=0;k<10;k++){const gx=px+R(0,31),gy=py+R(0,9)*3+R(0,2);P2(gx,gy-2,1,2,fpick(['#8a7a48','#6a5a34','#a08a52']))}if(Math.random()<.2)P2(px+R(2,28),py+R(2,28),3,2,'#3a3024')}
+    else if(base===T.RAIL){const horiz=map[idx(x-1,y)]===T.RAIL||map[idx(x+1,y)]===T.RAIL;
+      if(horiz){for(let k=2;k<32;k+=8){P2(px+k,py+6,4,20,'#3a2a1c');P2(px+k,py+6,4,1,'#5a4230')}P2(px,py+10,32,2,'#6a6a6e');P2(px,py+10,32,1,'#9a9a9e');P2(px,py+21,32,2,'#6a6a6e');P2(px,py+21,32,1,'#9a9a9e')}
+      else{for(let k=2;k<32;k+=8){P2(px+6,py+k,20,4,'#3a2a1c');P2(px+6,py+k,20,1,'#5a4230')}P2(px+10,py,2,32,'#6a6a6e');P2(px+21,py,2,32,'#6a6a6e')}
+      if(Math.random()<.4)P2(px+R(0,28),py+R(0,28),R(2,4),1,fpick(['#5a6a3a','#4e5c32']))}
+    else if(base===T.DIRT){if(Math.random()<.5)for(let k=0;k<R(2,6);k++)P2(px+R(0,30),py+R(0,30),R(1,2),1,fpick(['#6a5a40','#5a4a34','#7a6a4a']));
+      for(let q=0;q<4;q++){const nt=tAt(x+DX[q],y+DY[q]);if(nt!==T.GROUND&&nt!==T.TREE)continue;for(let k=0;k<10;k++){const e=R(0,31),dpt=Math.floor(Math.random()**2*6);const gx=q===0?px+31-dpt:q===1?px+dpt:px+e,gy=q===2?py+31-dpt:q===3?py+dpt:py+e;P2(gx,gy,1,1,fpick(['#4e5c32','#5a6a3a','#3a4628']))}}}
+    else if(base===T.ROAD){
+      if(s<.22){let cx=px+R(4,26),cy=py;const len=R(10,18);for(let k=0;k<len;k++){P2(cx,cy,1,2,'#22201d');P2(cx+1,cy,1,1,'#4a4642');if(k%4===2)P2(cx+1,cy,2,1,fpick(['#4e5c32','#5a6a3a']));if(k%7===3){let bx=cx,by=cy;for(let j=0;j<5;j++){bx+=R(0,1)?1:-1;by+=1;P2(bx,by,1,1,'#26241f')}}cx+=R(-1,1);cy+=2}}
+      if(s>.93){const ex=px+R(4,14),ey=py+R(6,16),ew=R(10,16),eh=R(5,8);for(let yy=0;yy<eh;yy++){const w=Math.round(ew*Math.sqrt(1-((yy-eh/2)/(eh/2))**2));P2(ex+(ew-w)/2|0,ey+yy,w,1,'#23272c')}P2(ex+3,ey+2,ew-8,1,'#4a5662');P2(ex+5,ey+3,3,1,'#6a7682')}
+      for(let q=0;q<4;q++){const nt=tAt(x+DX[q],y+DY[q]);if(nt!==T.GROUND&&nt!==T.TREE)continue;for(let k=0;k<14;k++){const e=R(0,31),dpt=Math.floor(Math.random()**2*7);const gx=q===0?px+31-dpt:q===1?px+dpt:px+e,gy=q===2?py+31-dpt:q===3?py+dpt:py+e;P2(gx,gy,1,1,fpick(['#4e5c32','#5a6a3a','#3a4628','#6a7a44']))}}}
+    else if(base===T.FLOOR){if(Math.random()<.25)for(let k=0;k<R(3,8);k++)P2(px+R(1,29),py+R(1,29),R(1,2),1,fpick(['#7a7468','#5a554e','#a8a090','#8aa0a8','#4a3a2a']));
+      if(Math.random()<.18){P2(px+R(4,24),py+R(4,24),R(4,7),R(3,5),'#bcb4a2');}
+      for(let r=0;r<4;r++)if(Math.random()<.5)P2(px+R(2,29),py+r*8+3,1,1,'#2a1e16');
+      if(Math.random()<.025&&t===T.FLOOR){const hx=px+R(4,16),hy=py+R(6,16);P2(hx,hy,12,8,'#0c0907');P2(hx,hy,12,1,'#6a5036');P2(hx+2,hy+7,8,1,'#3a2a1e');P2(hx-1,hy+1,1,6,'#5a4230');P2(hx+12,hy+2,1,5,'#5a4230')}}
+    else if(base===T.OUT){if(Math.random()<.3)for(let k=0;k<4;k++)P2(px+R(1,29),py+R(1,29),R(2,4),1,'#8a7a50')}}
+function paintFloorOnce(){for(const b of buildings){
+    if(b.rug){const ix0=(b.x+1)*32+6,iy0=(b.y+1)*32+6,iw=(b.w-2)*32-12,ih=(b.h-2)*32-12,rw=Math.min(iw,R(48,80)),rh=Math.min(ih,R(32,52)),rx=ix0+R(0,Math.max(0,iw-rw)),ry=iy0+R(0,Math.max(0,ih-rh));
+      const [c1,c2,c3]=pick([['#5a2a22','#6e3a2e','#8a5a3a'],['#2a3448','#3a465a','#7a6a4a'],['#3a3a22','#4e4a2a','#8a6a3a']]);
+      fr(rx,ry,rw,rh,c1);fr(rx+3,ry+3,rw-6,rh-6,c2);fr(rx+5,ry+5,rw-10,1,c3);fr(rx+5,ry+rh-6,rw-10,1,c3);
+      for(let yy=ry+9;yy<ry+rh-9;yy+=6)for(let xx=rx+9+((yy-ry)/6%2)*3;xx<rx+rw-9;xx+=6){fr(xx,yy,2,2,c3);fr(xx+1,yy-1,1,1,c3);fr(xx+1,yy+2,1,1,c3)}
+      for(let xx=rx;xx<rx+rw;xx+=2){fr(xx,ry-2,1,2,'#a89a80');fr(xx,ry+rh,1,2,'#a89a80')}for(let k=0;k<4;k++)fr(rx+R(4,rw-10),ry+R(4,rh-8),R(3,6),R(2,4),'rgba(14,10,8,.7)')}
+    if(b.porch){const d=b.doors.find(d=>d.side===1);if(d){const x0=Math.max(b.x,d.x-2),x1=Math.min(b.x+b.w-1,d.x+2);for(let xx=x0*32;xx<(x1+1)*32;xx+=1){const dark=(xx%6)===0;fr(xx,(d.y+1)*32,1,24,dark?'#3a2c20':'#5a4632')}fr(x0*32,(d.y+1)*32+23,(x1-x0+1)*32,2,'#2a2018')}}
+    for(const d of b.doors)if(d.side===1){const sx=d.x*32+3,sy=(d.y+1)*32;fr(sx,sy,26,7,'#5a5650');fr(sx,sy,26,1,'#7a766e');fr(sx,sy+6,26,1,'#2a2622');fr(sx+12,sy+1,1,5,'#3a3632');for(let k=0;k<5;k++)fr(sx+R(1,24),sy+R(1,5),1,1,'#4a4640')}}
+  for(const r of [22,46,64])for(let x=2*32;x<TOWN_W*32;x+=64)if(map[idx(x>>5,r+1)]===T.ROAD&&Math.random()<.85)fr(x,(r+1)*32+15,26,2,'rgba(170,150,80,.28)');
+  for(const c of [28,54,78])for(let y=0;y<TOWN_H*32;y+=64)if(map[idx(c+1,y>>5)]===T.ROAD&&Math.random()<.85)fr((c+1)*32+15,y,2,26,'rgba(170,150,80,.28)')}
+// paint around the outpost now; the rest fills in while you play
+function chunkAt(wx,wy){return clamp(Math.floor(wy/FCS),0,FCY-1)*FCX+clamp(Math.floor(wx/FCS),0,FCX-1)}
+let floorQueue=null;
+function backgroundPaint(budget){const pcx=Math.floor(P.x/FCS),pcy=Math.floor(P.y/FCS),q=[];for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=pcx+dx,y=pcy+dy;if(x<0||y<0||x>=FCX||y>=FCY)continue;const ci=y*FCX+x;if(!FCH[ci].g||FCH[ci].job)q.push([Math.abs(dx)+Math.abs(dy),ci])}
+  nearStair(P.x-220,P.y-220,P.x+220,P.y+220,st=>{if(Math.abs(st.x-P.x)<220&&Math.abs(st.y-P.y)<220){const t=st.to;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=Math.floor(t.x/FCS)+dx,y=Math.floor(t.y/FCS)+dy;if(x<0||y<0||x>=FCX||y>=FCY)continue;const ci=y*FCX+x;if(!FCH[ci].g||FCH[ci].job)q.push([1.5,ci]);else FCH[ci].used=frameNo}}});
+  q.sort((a,b)=>a[0]-b[0]);const dl=performance.now()+budget;for(const [,ci] of q){const rem=dl-performance.now();if(rem<.4)break;paintChunk(ci,rem);FCH[ci].used=frameNo}}
+function drawFloor(cx,cy){const a0=Math.max(0,Math.floor(cx/FCS)),a1=Math.min(FCX-1,Math.floor((cx+LW)/FCS)),b0=Math.max(0,Math.floor(cy/FCS)),b1=Math.min(FCY-1,Math.floor((cy+LH)/FCS));
+  frameNo++;const dl=performance.now()+2;for(let by=b0;by<=b1;by++)for(let bx=a0;bx<=a1;bx++){const ci=by*FCX+bx,ch=FCH[ci];if(!ch.g||ch.job){const rem=dl-performance.now();if(rem>0)paintChunk(ci,rem)}ch.used=frameNo;if(!ch.c)continue;const ox=bx*FCS,oy=by*FCS,sx=Math.max(0,cx-ox),sy=Math.max(0,cy-oy),ex=Math.min(ch.c.width,cx+LW-ox),ey=Math.min(ch.c.height,cy+LH-oy);
+    if(ex>sx&&ey>sy)lc.drawImage(ch.c,sx,sy,ex-sx,ey-sy,ox+sx-cx,oy+sy-cy,ex-sx,ey-sy)}}
+paintFloorOnce();
+function paintBlood(wx,wy,n){const x=Math.round(wx),y=Math.round(wy),cs=['#4a100c','#5e1610','#3a0c08','#661a12'];const r0=Math.max(2,n*.45);
+  for(let yy=-r0;yy<=r0;yy++){const w=Math.round(r0*1.3*Math.sqrt(Math.max(0,1-(yy/r0)**2)));if(w>0)fr(x-w,y+Math.round(yy*.6),w*2,1,yy<0?cs[2]:cs[0])}
+  for(let k=0;k<n*2;k++){const a=Math.random()*6.28,r=r0+Math.random()*n*1.4;fr(Math.round(x+Math.cos(a)*r),Math.round(y+Math.sin(a)*r*.6),R(1,2),R(1,2),fpick(cs))}}
+function paintCorpse(z){const x=Math.round(z.x),y=Math.round(z.y),f=Math.random()<.5?1:-1;
+  for(let yy=-6;yy<=6;yy++){const w=Math.round(22*Math.sqrt(1-(yy/6)**2));fr(x-w,y+4+yy,w*2,1,yy<0?'#3a0c08':'#4a100c')}
+  const cl=z.look.topC,sk=z.zx.skin,pc=z.look.bottomC,hr=z.look.hair==='bald'?sk:z.look.hairC;
+  fr(x-12,y-4,18,9,cl);fr(x-12,y-4,18,2,hex2(cl,14));fr(x-12,y+4,18,1,hex2(cl,-24));fr(x-6,y-2,3,3,'#4a100c');
+  fr(x-26,y-3,14,4,pc);fr(x-26,y+1,14,3,hex2(pc,-16));fr(x-30,y-3,4,4,'#1e1812');fr(x-30,y+1,4,3,'#1e1812');
+  const hx=x+6;if(!z.decap){fr(hx,y-5,9,9,sk);fr(hx,y-6,9,3,hr);fr(hx+6,y-4,3,7,hr);fr(hx+2,y,2,1,'#2a0806');fr(hx+1,y+2,4,2,'#3a0c08')}else{fr(hx,y-3,4,5,'#5a1410');fr(hx+1,y-2,2,3,'#c8bfa6');const h2x=x+R(22,34)*(Math.random()<.5?1:-1),h2y=y+R(-10,10);paintBlood(h2x+4,h2y+4,6);fr(h2x,h2y,9,9,sk);fr(h2x,h2y,9,3,hr);fr(h2x+2,h2y+4,2,2,'#2a0806');fr(h2x+6,h2y+4,1,1,'#c8c0a8');fr(h2x+3,h2y+7,3,2,'#5a1410')}
+  fr(x-8,y-9,4,6,cl);fr(x-9,y-12,4,4,sk);fr(x-4,y+6,10,3,cl);fr(x+6,y+7,4,3,sk);paintBlood(z.x+R(-6,6),z.y+R(-2,4),6)}

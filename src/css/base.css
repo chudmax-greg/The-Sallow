@@ -1,0 +1,9 @@
+/* VOICE: grim, hushed, oppressive; a frontier that barely holds
+   IDEA: an old RPG Maker horror game: pixel world, lantern light, black menus
+   PICTURE: the live game world fills the whole screen
+   COLOUR and TYPE: black, bone, dried blood, lantern ember; IM Fell English titles, Pixelify Sans HUD
+   LAYOUT: full-bleed canvas, one centred black title box over it */
+:root{color-scheme:dark;--bg:#070606;--ink:#d8cfbd;--dim:#958c7c;--blood:#a8301f;--line:#6b6355}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.5 "Pixelify Sans",ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

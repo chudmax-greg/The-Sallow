@@ -1,0 +1,37 @@
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),ov=document.getElementById('ov'),goBtn=document.getElementById('go');
+const mapEl=document.getElementById('mapOv'),mapCanvas=document.getElementById('mapCanvas'),mapBtn=document.getElementById('mapBtn'),mapClose=document.getElementById('mapClose'),mapWrap=document.querySelector('.mapWrap'),mapIn=document.getElementById('mapIn'),mapOut=document.getElementById('mapOut'),mapReset=document.getElementById('mapReset'),mapZoom=document.getElementById('mapZoom');
+const low=document.createElement('canvas'),lc=low.getContext('2d',{alpha:false}),vigC=document.createElement('canvas'),fogCv=document.createElement('canvas'),fgx=fogCv.getContext('2d'),lightC=document.createElement('canvas'),lx=lightC.getContext('2d');
+low.id='low';cv.parentNode.insertBefore(low,cv);
+let VW=0,VH=0,DPR=1,Sd=2,LW=0,LH=0,EW=0,EH=0,KS=1;const RS=2;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;cv.style.width=VW+'px';cv.style.height=VH+'px';
+  Sd=Math.max(1,Math.round(Math.min(VW*DPR/(760*RS),VH*DPR/(480*RS))));LW=Math.ceil(VW*DPR/Sd/(2*RS))*2;LH=Math.ceil(VH*DPR/Sd/(2*RS))*2;EW=LW/2;EH=LH/2;KS=Sd*RS/DPR;low.width=LW*RS;low.height=LH*RS;lightC.width=LW;lightC.height=LH;fogCv.width=LW;fogCv.height=LH;low.style.width=(LW*RS*Sd/DPR)+'px';low.style.height=(LH*RS*Sd/DPR)+'px';
+  vigC.width=LW;vigC.height=LH;const vx=vigC.getContext('2d'),vgr=vx.createRadialGradient(LW/2,LH/2,Math.min(LW,LH)*.35,LW/2,LH/2,Math.max(LW,LH)*.75);vgr.addColorStop(0,'rgba(0,0,0,0)');vgr.addColorStop(1,'rgba(0,0,0,.7)');vx.fillStyle=vgr;vx.fillRect(0,0,LW,LH)}
+addEventListener('resize',resize);resize();
+
+const TS=32,MW=3520,MH_W=1664,MH=MH_W+160,STRIP_Y0=MH_W+24,TOWN_W=120,TOWN_H=1570,GOAL=60;
+const T={GROUND:0,ROAD:1,FLOOR:2,WALL:3,DOOR:4,OUT:5,PAL:6,CAR:7,TREE:8,DIRT:9,FIELD:10,CROP:11,FENCE:12,RAIL:13,STRUCT:14,VOID:15};
+const DX=[1,-1,0,0,1,1,-1,-1],DY=[0,0,1,-1,1,-1,1,-1];
+let seed=1977;
+function rng(){seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+const ri=(a,b)=>a+Math.floor(rng()*(b-a+1)),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(rng()*a.length)];
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const angDiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d};
+const idx=(x,y)=>y*MW+x;
+const map=new Uint8Array(MW*MH),doorOpen=new Uint8Array(MW*MH),shade=new Float32Array(MW*MH),bIdx=new Int16Array(MW*MH).fill(-1);
+const buildings=[],containers=[],stations=[],items=[],cars=[],torches=[],STRUCTS=[],FARM_MILLS=[],SITES={};
+let CAGE=null,GALLOWS=null;
+// a tile index of what already sits on a tile, so the bigger world does not scan every container for each new one
+const CTILE=new Set(),DTILE=new Set();
+function addCont(o){containers.push(o);CTILE.add(o.ty*MW+o.tx)}
+function addDeco(o){decos.push(o);DTILE.add(o.ty*MW+o.tx)}
+function nearCont(x,y){for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)if(CTILE.has((y+oy)*MW+(x+ox)))return true;return false}
+// Warwick: the walled settlement on the east end. SAFE marks every tile inside the palisade (and its gate mouths); zombies treat it as solid.
+const WX0=56,WY0=1580,WX1=146,WY1=1620,TWX0=WX0-12,TWY0=WY0-14,TWX1=WX1+22,TWY1=WY1,RAIL_Y=WY1+8,HWX=[900,1800,2700,3490],HWY=[320,900,1300,WY0-90],SAFE=new Uint8Array(MW*MH),COB=new Uint8Array(MW*MH),BROKEN=new Set(),WALL_REPAIRS=[],decos=[],PROPS=[],gardenRows=Array.from({length:MH},()=>[]);
+const STAIRS=[],UPZ=[],BREACH={on:false,pt:null,at:null,clearT:0,infest:0},FIRE={x:(WX0+31)*TS+16,y:(WY0+17)*TS+10},nearW=(x,y,w=0,h=0)=>x+w>=TWX0-8&&y+h>=TWY0-9&&y<=WY1+10;
+const tAt=(x,y)=>(x<0||y<0||x>=MW||y>=MH)?T.WALL:map[idx(x,y)];
+const wallish=t=>t===T.WALL||t===T.DOOR||t===T.PAL;
+function solidT(x,y,forZ,sight){const t=tAt(x,y);if(t===T.WALL||t===T.PAL||t===T.CAR||t===T.TREE||t===T.STRUCT||t===T.VOID)return true;if(t===T.FENCE)return !sight;if(t===T.DOOR&&!doorOpen[idx(x,y)])return true;return forZ&&(t===T.OUT||(SAFE[idx(x,y)]===1&&!BREACH.on))}
+const solidPt=(x,y)=>solidT(Math.floor(x/TS),Math.floor(y/TS),false,true);
+function passZ(x,y){if(x<0||y<0||x>=MW||y>=MH)return false;if(SAFE[idx(x,y)]&&!BREACH.on)return false;const t=map[idx(x,y)];return t===T.GROUND||t===T.ROAD||t===T.FLOOR||t===T.DOOR||t===T.DIRT||t===T.FIELD||t===T.CROP||t===T.RAIL}
+

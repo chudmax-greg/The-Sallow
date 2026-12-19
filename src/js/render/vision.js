@@ -1,0 +1,29 @@
+// ---------- what you can actually see ----------
+// A. Walls block sight: anything you have no clear line to is shaded, and the people and dead behind it aren't drawn.
+// B. Fear narrows it: as danger climbs, the edges close in, darken and smear (in the shader).
+// C. What's behind you goes stale: you see the dead behind you as they were when you last looked, fading,
+//    until you turn, they make a sound, they strike, or they're close enough to feel.
+const VISION_CFG={shadeDay:.5,shadeNight:.35,front:1.95,feel:56,memBehind:4,memHidden:2.2,heard:.8};
+const OCC_C=document.createElement('canvas'),OCC=OCC_C.getContext('2d');
+let VPOLY=null;
+function visionFrame(cx,cy){VPOLY=null;if(CHEAT.noOcc||P.dead)return;VPOLY=visPoly(P.x,P.y-12,Math.hypot(LW,LH)*.75)}
+function seesClear(x,y){if(CHEAT.noOcc||P.dead)return true;const d=Math.hypot(x-P.x,y-P.y);return d<44||los(P.x,P.y-12,x,y-12)}
+function inFront(e){if(CHEAT.nostale||P.dead)return true;return Math.abs(angDiff(Math.atan2(e.y-P.y,e.x-P.x),P.aim))<VISION_CFG.front}
+// draw a zombie live, as a fading memory, or not at all
+function drawZombieV(z){const d=Math.hypot(z.x-P.x,z.y-P.y),clear=seesClear(z.x,z.y),
+    sensed=d<VISION_CFG.feel||z.atk>0||z.lunge||z.grabbing||z.flashT>now||now-(z.heardT||-99)<VISION_CFG.heard;
+  z._live=clear&&(inFront(z)||sensed);
+  if(z._live){drawZombie(z);if(z._sil&&z._sil[3]===now){const [X,Y]=scr(z.x,z.y);z._snap={img:z._sil[0],dx:z._sil[1]-X,dy:z._sil[2]-Y,w:z._sil[5]||46,h:z._sil[6]||72,wx:z.x,wy:z.y,t:now}}return}
+  const s=z._snap;if(!s)return;const age=now-s.t,T=clear?VISION_CFG.memBehind:VISION_CFG.memHidden;if(age>T)return;
+  const [X,Y]=scr(s.wx,s.wy);lc.save();lc.globalAlpha=.8*(1-age/T);lc.filter='grayscale(.7) brightness(.55)';lc.drawImage(s.img,X+s.dx,Y+s.dy,s.w,s.h);lc.restore()}
+function drawIfSeen(e,f){if(seesClear(e.x,e.y))f()}
+// the shade over everything you can't see from where you stand
+function drawOcclusion(cx,cy){if(!VPOLY)return;if(OCC_C.width!==LW||OCC_C.height!==LH){OCC_C.width=LW;OCC_C.height=LH}
+  const DL=daylight(),a=VISION_CFG.shadeNight+(VISION_CFG.shadeDay-VISION_CFG.shadeNight)*DL;
+  OCC.globalCompositeOperation='source-over';OCC.clearRect(0,0,LW,LH);OCC.fillStyle=`rgba(8,8,12,${a.toFixed(3)})`;OCC.fillRect(0,0,LW,LH);
+  OCC.globalCompositeOperation='destination-out';OCC.beginPath();const ox=P.x-cx,oy=P.y-12-cy;
+  for(let k=0;k<VPOLY.length;k+=2){let X=VPOLY[k]-cx,Y=VPOLY[k+1]-cy;const dx=X-ox,dy=Y-oy,L=Math.hypot(dx,dy)||1;X+=dx/L*26;Y+=dy/L*26;k?OCC.lineTo(X,Y):OCC.moveTo(X,Y)}
+  OCC.closePath();OCC.fillStyle='#000';OCC.fill();
+  lc.save();lc.setTransform(RS,0,0,RS,0,0);lc.drawImage(OCC_C,0,0);lc.restore()}
+// how frightened the picture should look, 0..1
+const fearLevel=()=>CHEAT.nofear||P.dead?0:clamp(Math.max(DGR.lv*1.1-.12,HB.lv*.9-.1),0,1);
