@@ -71,7 +71,7 @@ window.addEventListener('keydown',e=>{if(e.code==='Space'){space=true;e.preventD
 window.addEventListener('keyup',e=>{if(e.code==='Space')space=false});
 window.addEventListener('resize',draw);
 function boot(){const g=game();if(!g||!g.ev){setTimeout(boot,350);return}try{
-ev("document.getElementById('mainMenu').style.display='none';document.getElementById('ov').style.display='none';running=false;P.dead=true;P.fall=false;P.x=(WX0+40)*TS;P.y=(WY0+20)*TS;captureBase();");
+ev("window.__MAP_EDITOR_MODE=true;document.getElementById('mainMenu').style.display='none';document.getElementById('ov').style.display='none';document.getElementById('mapOv').style.display='none';running=false;started=false;P.dead=false;P.fall=false;P.lampOn=false;P.lvl=null;P.x=(MW/2)*TS;P.y=(MH_W/2)*TS;Z.length=0;G.length=0;OUTLAWS.length=0;HUNTERS.length=0;VAGRANTS.length=0;ARRIVE.list.length=0;PAPERS.length=0;LOST.length=0;CORPSES.length=0;BODIES.length=0;BLEED=null;projectiles.length=0;tracers.length=0;items.length=0;captureBase();");
 ev('window.__editorBase={map:map.slice(),bIdx:bIdx.slice(),doorOpen:doorOpen.slice(),buildings:JSON.parse(JSON.stringify(buildings)),structs:JSON.parse(JSON.stringify(STRUCTS)),containers:JSON.parse(JSON.stringify(containers))};');mapRef=ev('map');MW=ev('MW');MH=ev('MH_W');
 ready=true;sync();buttons();setTool({type:'tile',value:9,label:'Dirt'});draw();note('Connected to the live game renderer. Use the county overview at top right to jump anywhere, then place real game tiles, buildings and structures in the large view.');}catch(err){$('status').textContent='Could not attach: '+err.message}}
 frame.onload=()=>setTimeout(boot,700);setInterval(()=>{if(ready){sync();draw()}},500);
