@@ -20,7 +20,7 @@ label{display:block;color:var(--muted);margin:9px 0 4px}input,select{width:100%}
 <div class="group"><div class="tools" id="tiles"></div><p class="hint">Paint ground tiles directly into the live game map.</p></div>
 <div class="group"><b>Buildings</b><label>Building type</label><select id="kind"></select><div class="row"><div><label>Width (tiles)</label><input id="bw" type="number" min="4" max="24" value="9"></div><div><label>Height</label><input id="bh" type="number" min="4" max="24" value="7"></div></div><button class="wide" id="building" style="width:100%;margin-top:8px">Place building</button></div>
 <div class="group"><b>Structures</b><label>Structure</label><select id="structure"></select><button id="struct" style="width:100%;margin-top:8px">Place structure</button></div>
-<div class="group"><button id="erase" class="wide" style="width:100%">Erase tile</button><p class="hint">Choose a tool, then click the map. Hold Space or middle mouse to pan. Scroll to zoom the view is not yet available; pan around the full county.</p></div>
+<div class="group"><button id="erase" class="wide" style="width:100%">Erase tile</button><p class="hint">Choose a tool, then click the map. Hold Space or middle mouse to pan the county.</p></div>
 </aside>
 <section id="stage"><iframe id="game" src="Fifty_Winters.html"></iframe><canvas id="glass"></canvas><div id="status">Waiting for the game renderer…</div></section>
 <aside class="right"><h3>Map session</h3><div class="group"><b>Active tool</b><p id="active" class="small">Tile: Grass</p><label>Brush size</label><input id="brush" type="number" min="1" max="8" value="1"></div><div class="group"><b>Controls</b><p class="hint">Left click: place<br>Space + drag / middle drag: pan<br>Undo / redo: reverse editor actions<br>Export: save a patch that can be reapplied to the generated county.</p></div><div class="group"><b>Session notes</b><div id="log">Editor runs against the game's own renderer and generated world. No placeholder art is used.</div></div></aside></main>
@@ -38,10 +38,10 @@ function ev(s){const g=game();if(!g||!g.ev)throw Error('Game has not finished st
 function sync(){const g=game();if(!g||!g.ev)return;try{const v=g.view;cam={x:v.cx,y:v.cy,w:v.LW,h:v.LH};$('status').textContent='World view · '+Math.floor(cam.x/32)+', '+Math.floor(cam.y/32)+' tiles · '+actions.length+' edits';}catch(e){}}
 function invalidate(){ev("for(const ch of FCH){ch.g=null;ch.job=null;ch.c=null;ch.pend=[];ch.log=[]}LIVE.length=0;GBLK.clear();")}
 function apply(a){const x=a.x|0,y=a.y|0;if(a.type==='tile'){ev('map[idx('+x+','+y+')]='+a.value+';');}
-else if(a.type==='building'){const w=a.w,h=a.h,k=JSON.stringify(a.kind);ev('addBld('+x+','+y+','+w+','+h+',{kind:'+k+',brick:false,mat:1,paint:"#6e6a5c",paper:"#4e4436",roof:"gable",chim:true,rug:true},[],[],0);');}
+else if(a.type==='building'){const w=a.w,h=a.h,k=JSON.stringify(a.kind);ev('addBld('+x+','+y+','+w+','+h+',{kind:'+k+',brick:false,mat:1,paint:"#6e6a5c",paper:"#4e4436",roof:"gable",chim:true,rug:true,doors:[]},[1],[],0);');}
 else if(a.type==='struct'){const k=JSON.stringify(a.kind);ev('addStruct('+x+','+y+',1,1,'+k+');');}
 invalidate();}
-function replay(){ev('map.set(window.__editorBase.map);bIdx.set(window.__editorBase.bIdx);doorOpen.set(window.__editorBase.doorOpen);buildings.length=window.__editorBase.buildings;STRUCTS.length=window.__editorBase.structs;');for(const a of actions.slice(0,cursor))apply(a);sync();draw();}
+function replay(){ev('map.set(window.__editorBase.map);bIdx.set(window.__editorBase.bIdx);doorOpen.set(window.__editorBase.doorOpen);buildings.splice(0,buildings.length,...JSON.parse(JSON.stringify(window.__editorBase.buildings)));STRUCTS.splice(0,STRUCTS.length,...JSON.parse(JSON.stringify(window.__editorBase.structs)));containers.splice(0,containers.length,...JSON.parse(JSON.stringify(window.__editorBase.containers)));CTILE.clear();for(const c of containers)CTILE.add(c.ty*MW+c.tx);');for(const a of actions.slice(0,cursor))apply(a);sync();draw();}
 function commit(a){actions=actions.slice(0,cursor);actions.push(a);cursor=actions.length;apply(a);sync();draw();buttons();}
 function buttons(){$('undo').disabled=cursor===0;$('redo').disabled=cursor>=actions.length}
 function draw(){const r=glass.getBoundingClientRect(),d=devicePixelRatio||1;if(glass.width!==Math.round(r.width*d)||glass.height!==Math.round(r.height*d)){glass.width=Math.round(r.width*d);glass.height=Math.round(r.height*d)}ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,r.width,r.height);if(lastCell){const x=(lastCell.x*32-cam.x)/cam.w*r.width,y=(lastCell.y*32-cam.y)/cam.h*r.height;ctx.strokeStyle='#f1d28c';ctx.lineWidth=1;ctx.strokeRect(Math.floor(x),Math.floor(y),Math.max(1,32/cam.w*r.width),Math.max(1,32/cam.h*r.height));}}
@@ -67,7 +67,7 @@ window.addEventListener('keyup',e=>{if(e.code==='Space')space=false});
 window.addEventListener('resize',draw);
 function boot(){const g=game();if(!g||!g.ev){setTimeout(boot,350);return}try{
 ev("document.getElementById('mainMenu').style.display='none';document.getElementById('ov').style.display='none';running=false;P.dead=true;P.fall=false;P.x=(WX0+40)*TS;P.y=(WY0+20)*TS;captureBase();");
-ev('window.__editorBase={map:map.slice(),bIdx:bIdx.slice(),doorOpen:doorOpen.slice(),buildings:buildings.length,structs:STRUCTS.length};');
+ev('window.__editorBase={map:map.slice(),bIdx:bIdx.slice(),doorOpen:doorOpen.slice(),buildings:JSON.parse(JSON.stringify(buildings)),structs:JSON.parse(JSON.stringify(STRUCTS)),containers:JSON.parse(JSON.stringify(containers))};');
 ready=true;sync();buttons();setTool({type:'tile',value:9,label:'Dirt'});draw();note('Connected to the live game renderer. The map is generated by the game itself; placed buildings and structures use its real drawing routines.');}catch(err){$('status').textContent='Could not attach: '+err.message}}
 frame.onload=()=>setTimeout(boot,700);setInterval(()=>{if(ready){sync();draw()}},500);
 })();
