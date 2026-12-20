@@ -9,6 +9,7 @@ world/county.js
 world/towns.js
 world/waystations.js
 world/generate.js
+world/map-patch.js
 core/state.js
 ui/talk.js
 render/near.js
