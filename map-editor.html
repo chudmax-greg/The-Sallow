@@ -41,11 +41,11 @@ function apply(a){const x=a.x|0,y=a.y|0;if(a.type==='tile'){ev('map[idx('+x+','+
 else if(a.type==='building'){const w=a.w,h=a.h,k=JSON.stringify(a.kind);ev('addBld('+x+','+y+','+w+','+h+',{kind:'+k+',brick:false,mat:1,paint:"#6e6a5c",paper:"#4e4436",roof:"gable",chim:true,rug:true},[],[],0);');}
 else if(a.type==='struct'){const k=JSON.stringify(a.kind);ev('addStruct('+x+','+y+',1,1,'+k+');');}
 invalidate();}
-function replay(){ev('map.set(baseMap);buildings.length=baseBuildings;STRUCTS.length=baseStructs;');for(const a of actions.slice(0,cursor))apply(a);sync();draw();}
+function replay(){ev('map.set(window.__editorBase.map);bIdx.set(window.__editorBase.bIdx);doorOpen.set(window.__editorBase.doorOpen);buildings.length=window.__editorBase.buildings;STRUCTS.length=window.__editorBase.structs;');for(const a of actions.slice(0,cursor))apply(a);sync();draw();}
 function commit(a){actions=actions.slice(0,cursor);actions.push(a);cursor=actions.length;apply(a);sync();draw();buttons();}
 function buttons(){$('undo').disabled=cursor===0;$('redo').disabled=cursor>=actions.length}
 function draw(){const r=glass.getBoundingClientRect(),d=devicePixelRatio||1;if(glass.width!==Math.round(r.width*d)||glass.height!==Math.round(r.height*d)){glass.width=Math.round(r.width*d);glass.height=Math.round(r.height*d)}ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,r.width,r.height);if(lastCell){const x=(lastCell.x*32-cam.x)/cam.w*r.width,y=(lastCell.y*32-cam.y)/cam.h*r.height;ctx.strokeStyle='#f1d28c';ctx.lineWidth=1;ctx.strokeRect(Math.floor(x),Math.floor(y),Math.max(1,32/cam.w*r.width),Math.max(1,32/cam.h*r.height));}}
-function worldAt(e){const r=glass.getBoundingClientRect();return{x:Math.floor(cam.x+(e.clientX-r.left)/r.width*cam.w),y:Math.floor(cam.y+(e.clientY-r.top)/r.height*cam.h)}}
+function worldAt(e){const r=glass.getBoundingClientRect();return{x:Math.floor((cam.x+(e.clientX-r.left)/r.width*cam.w)/32),y:Math.floor((cam.y+(e.clientY-r.top)/r.height*cam.h)/32)}}
 function setTool(t){tool=t;$('active').textContent=(t.type==='tile'?'Tile: ':t.type==='building'?'Building: ':'Structure: ')+t.label;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t.type+':'+t.value));}
 tileDefs.forEach(([name,value])=>{const b=document.createElement('button');b.textContent=name;b.dataset.tool='tile:'+value;b.onclick=()=>setTool({type:'tile',value,label:name});$('tiles').append(b)});
 kinds.forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;$('kind').append(o)});
@@ -60,14 +60,14 @@ $('save').onclick=()=>{const payload={format:'the-sallow-map-patch',version:1,ba
 $('load').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(data.format!=='the-sallow-map-patch'||!Array.isArray(data.actions))throw Error('Not a Sallow map patch');actions=data.actions;cursor=actions.length;replay();buttons();note('Imported '+actions.length+' actions.')}catch(err){note('Import failed: '+err.message)}e.target.value=''};
 glass.addEventListener('pointerdown',e=>{if(!ready)return;if(e.button===1||space){pan={x:e.clientX,y:e.clientY,px:cam.x,py:cam.y};glass.classList.add('pan');glass.setPointerCapture(e.pointerId);return}const p=worldAt(e);lastCell=p;const brush=Math.max(1,Math.min(8,+$('brush').value||1));for(let yy=0;yy<brush;yy++)for(let xx=0;xx<brush;xx++){const a={type:tool.type,x:p.x+xx,y:p.y+yy,value:tool.value,kind:tool.value,w:+$('bw').value||9,h:+$('bh').value||7};commit(a)}});
-glass.addEventListener('pointermove',e=>{if(pan){const r=glass.getBoundingClientRect();const dx=(e.clientX-pan.x)/r.width*cam.w,dy=(e.clientY-pan.y)/r.height*cam.h;ev('P.x='+Math.round((pan.px+cam.w/2+dx)*32)+';P.y='+Math.round((pan.py+cam.h/2+dy)*32)+';');sync()}else lastCell=worldAt(e);draw()});
+glass.addEventListener('pointermove',e=>{if(pan){const r=glass.getBoundingClientRect();const dx=(e.clientX-pan.x)/r.width*cam.w,dy=(e.clientY-pan.y)/r.height*cam.h;ev('P.x='+Math.round(pan.px+cam.w/2+dx)+';P.y='+Math.round(pan.py+cam.h/2+dy)+';');sync()}else lastCell=worldAt(e);draw()});
 function endPan(){if(pan){pan=null;glass.classList.remove('pan')}}glass.addEventListener('pointerup',endPan);glass.addEventListener('pointercancel',endPan);
 window.addEventListener('keydown',e=>{if(e.code==='Space'){space=true;e.preventDefault()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){$('undo').click()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){$('redo').click()}});
 window.addEventListener('keyup',e=>{if(e.code==='Space')space=false});
 window.addEventListener('resize',draw);
 function boot(){const g=game();if(!g||!g.ev){setTimeout(boot,350);return}try{
 ev("document.getElementById('mainMenu').style.display='none';document.getElementById('ov').style.display='none';running=false;P.dead=true;P.fall=false;P.x=(WX0+40)*TS;P.y=(WY0+20)*TS;captureBase();");
-window.baseMap=ev('map.slice()');window.baseBuildings=ev('buildings.length');window.baseStructs=ev('STRUCTS.length');
+ev('window.__editorBase={map:map.slice(),bIdx:bIdx.slice(),doorOpen:doorOpen.slice(),buildings:buildings.length,structs:STRUCTS.length};');
 ready=true;sync();buttons();setTool({type:'tile',value:9,label:'Dirt'});draw();note('Connected to the live game renderer. The map is generated by the game itself; placed buildings and structures use its real drawing routines.');}catch(err){$('status').textContent='Could not attach: '+err.message}}
 frame.onload=()=>setTimeout(boot,700);setInterval(()=>{if(ready){sync();draw()}},500);
 })();
