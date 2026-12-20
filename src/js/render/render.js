@@ -11,7 +11,7 @@ function render(){sprBudget=performance.now()+4;buildLights();
   const x0=Math.max(0,Math.floor(cx/TS)-2),x1=Math.min(MW-1,Math.floor((cx+vw)/TS)+2),y0=Math.max(0,Math.floor(cy/TS)-1),y1=Math.min(MH-1,Math.floor((cy+vh)/TS)+3);
   const pB=P.dead&&!P.fall?-1:bIdx[idx(P.x/TS|0,P.y/TS|0)];   // keep the roof off while you watch yourself fall
   const rowsE={};const addE=(r,f,y)=>{(rowsE[r]||(rowsE[r]=[])).push([y,f])};visionFrame(cx,cy);
-  if(!P.dead||P.fall)addE(P.y/TS|0,drawPlayer,P.dead?P.y-40:P.y);
+  if(!window.__MAP_EDITOR_MODE&&(!P.dead||P.fall))addE(P.y/TS|0,drawPlayer,P.dead?P.y-40:P.y);
   for(const z of Z)if(z.x>cx-60&&z.x<cx+vw+60&&z.y>cy-60&&z.y<cy+vh+200)addE(z.y/TS|0,()=>drawZombieV(z),z.y);
   fallsTick();for(const c of ZFALL){const z=c.z;if(z.x>cx-90&&z.x<cx+vw+90&&z.y>cy-60&&z.y<cy+vh+120&&(c.done||seesClear(z.x,z.y)))addE(z.y/TS|0,()=>drawFall(c),c.done?z.y-40:z.y)}
   for(const g of G)if(g.x>cx-80&&g.x<cx+vw+80&&g.y>cy-40&&g.y<cy+vh+140)addE(g.y/TS|0,()=>drawIfSeen(g,()=>drawNPC(g)),g.y);
@@ -73,7 +73,7 @@ function render(){sprBudget=performance.now()+4;buildLights();
   const DL=daylight()*wxLight(),inDoors=pB>=0||!!P.lvl;lx.globalCompositeOperation='source-over';lx.clearRect(0,0,LW,LH);lx.fillStyle=`rgba(${4+14*DL|0},${6+16*DL|0},${12+18*DL|0},${.97-(inDoors?.5:.75)*DL})`;lx.fillRect(0,0,LW,LH);lx.globalCompositeOperation='destination-out';
   const flick=Math.sin(now*7)*5+Math.random()*4,lowF=P.fuel<15?.55+.45*P.fuel/15-(Math.random()<.06?.2:0):1,LR=P.lampOn?(236+flick)*lowF:78;let poly=null;
   const cut=(x,y,rr,a,soft=.55)=>{const g=lx.createRadialGradient(x,y,0,x,y,rr);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(soft,`rgba(0,0,0,${a*.78})`);g.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=g;lx.fillRect(x-rr,y-rr,rr*2,rr*2)};
-  if(!P.dead){const [px,py]=scr(P.x,P.y-12);poly=visPoly(P.x,P.y-12,LR);lx.save();lx.beginPath();for(let k=0;k<poly.length;k+=2){const X=poly[k]-cx,Y=poly[k+1]-cy;k?lx.lineTo(X,Y):lx.moveTo(X,Y)}lx.closePath();lx.clip();cut(px,py,LR,P.lampOn?1:.62,.5);lx.restore();cut(px,py,34,.85,.6)}
+  if(!P.dead&&!window.__MAP_EDITOR_MODE){const [px,py]=scr(P.x,P.y-12);poly=visPoly(P.x,P.y-12,LR);lx.save();lx.beginPath();for(let k=0;k<poly.length;k+=2){const X=poly[k]-cx,Y=poly[k+1]-cy;k?lx.lineTo(X,Y):lx.moveTo(X,Y)}lx.closePath();lx.clip();cut(px,py,LR,P.lampOn?1:.62,.5);lx.restore();cut(px,py,34,.85,.6)}
   const others=[[FIRE.x,FIRE.y-10,170+Math.random()*10,1]];for(const t of torches)if(Math.abs(t.x-P.x)<900&&Math.abs(t.y-P.y)<700)others.push(t.lamp?[t.x,t.y-62,135+Math.random()*4,.9]:[t.x,t.y-30,120+Math.random()*10,.92]);for(const f of flashes)others.push([f.x,f.y,330,1]);for(const r of WARM_ROOMS)others.push([r[0],r[1],r[2]+Math.random()*4,.5]);for(const n of G)if(bIdx[idx(n.x/TS|0,n.y/TS|0)]<0&&Math.abs(n.x-P.x)<900&&Math.abs(n.y-P.y)<700)others.push([n.x,n.y-30,92+Math.random()*4,.7]);for(const f of FLARES)others.push([f.x,f.y-8,190+Math.random()*25,Math.min(1,f.t/2)]);
   for(const [wx,wy,rr,a] of others){const [x,y]=scr(wx,wy);if(x+rr<0||y+rr<0||x-rr>LW||y-rr>LH)continue;cut(x,y,rr,a)}
   // vignette and film grain ride along in the light mask instead of costing their own full-screen passes
@@ -105,5 +105,5 @@ function render(){sprBudget=performance.now()+4;buildLights();
     if(z.state==='chase')zEyes(z,x,y)}
   fxPresent();
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=false;
-  drawHUD()}
+  if(!window.__MAP_EDITOR_MODE)drawHUD()}
 
