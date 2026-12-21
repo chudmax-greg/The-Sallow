@@ -9,6 +9,16 @@ function wallBand(f,b,t,interior){const Y=32,H=WEX;
   else if(m===4){f(0,Y,32,H,'#3a1610');for(let bx=0;bx<32;bx+=5){const bc=fpick(['#6a2a1e','#5e261a','#72301f']);f(bx,Y,4,H,bc);f(bx,Y,1,H,hex2(bc,10));f(bx+4,Y,1,H,'#2a100a')}}
   else if(m===6){f(0,Y,32,H,'#3a2e20');for(let r=0;r<H/8;r++){const yy=Y+r*8,off=(r%2)*6;for(let bx=-off;bx<32;bx+=12)f(bx,yy,11,7,fpick(['#4a3a28','#52402c','#443624']))}}
   else{const base=m===5?'#aaa292':m===1?'#57432f':b.paint;for(let yy=Y;yy<Y+H;yy+=6){const bc=hex2(base,R(-6,6));f(0,yy,32,6,bc);f(0,yy,32,1,hex2(base,12));f(0,yy+5,32,1,m===5?'#5a5448':'#2a2018')}}
+  // Fine age, moisture and material grain unify the wall surfaces with the character art.
+  if(!interior){
+    for(let yy=Y+5;yy<Y+H-2;yy+=5)for(let xx=1;xx<31;xx+=4){
+      const h=hh(xx+((b.x||0)*32),yy+((b.y||0)*32),31),v=hh(xx,yy,32);
+      if(h>.91)f(xx,yy,1,1,'rgba(12,9,7,.34)');
+      else if(h<.075)f(xx,yy,2,1,'rgba(210,190,150,.12)');
+      if(v>.965&&yy>Y+8){f(xx,yy,1,Math.min(8,Y+H-yy-1),'rgba(18,14,10,.22)')}
+    }
+    for(let xx=0;xx<32;xx+=2){const moss=hh(xx+(b.x||0)*32,(b.y||0)*32,35);if(moss>.78)f(xx,Y+H-3,2,2,'rgba(54,68,34,.42)')}
+  }
   f(0,Y,32,3,'rgba(10,8,6,.45)')}
 function mk2(w,h,fn){const c=document.createElement('canvas');c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.scale(2,2);fn((x,y,ww,hh,col)=>{g.fillStyle=col;g.fillRect(x,y,ww,hh)},g);c.lw=w;c.lh=h;return c}
 const STRUCT_SPR={
@@ -206,6 +216,12 @@ function roofAlt(f,b,w,h,ox,oy){const horiz=w>=h;
     for(let k=0;k<R(4,8);k++)blob(f,ox+R(6,w-8),oy+R(4,h-6),R(4,10),'#141010',.5);if(w>=h)for(let xx=0;xx<w;xx+=6)if(!inHole(xx,h/2))f(ox+xx,oy+(h>>1)-2,6,4,'#3e3832')}
   else{f(ox-2,oy-2,w+4,h+4,'#120d0a');for(let yy=0,row=0;yy<h;yy+=6,row++){const band=Math.abs(yy-h*.32)<4||Math.abs(yy-h*.68)<4;for(let xx=(row%2)*5-10;xx<w;xx+=10){const x0=Math.max(0,xx),ww=Math.min(10,w-x0,xx+10-x0);if(ww<=0)continue;let tone=fpick(['#4a2a22','#52302a','#5a3a2e','#4e2c24']);if(band)tone=hex2(tone,18);if(Math.random()<.04){f(ox+x0,oy+yy,ww,6,'#100c0a');continue}f(ox+x0,oy+yy,ww,6,tone);f(ox+x0,oy+yy,ww,1,hex2(tone,10));f(ox+x0,oy+yy+5,ww,1,'#1a1210')}}
     if(horiz)f(ox,oy+(h>>1)-2,w,4,'#3a2420');else f(ox+(w>>1)-2,oy,4,h,'#3a2420');for(let k=0;k<R(0,2);k++){const hw=R(14,22),ht=R(10,16),hx=ox+R(4,w-hw-4),hy=oy+R(4,h-ht-4);f(hx,hy,hw,ht,'#0c0907');for(let rx=hx+2;rx<hx+hw;rx+=6)f(rx,hy,2,ht,'#3e2c1e')}}
+  // Roof wear: sun-faded shingle edges, soot, and irregular damp patches.
+  for(let yy=oy+3;yy<oy+h-2;yy+=6)for(let xx=ox+2;xx<ox+w-2;xx+=10){
+    const n=hh((b.x||0)*32+xx,(b.y||0)*32+yy,41);
+    if(n>.9)f(xx,yy,Math.min(5,ox+w-xx),1,'rgba(12,10,9,.42)');
+    else if(n<.06)f(xx+1,yy+1,Math.min(4,ox+w-xx-1),1,'rgba(170,150,120,.16)');
+  }
   for(let k=0;k<R(2,5);k++){const mx=ox+R(6,w-8),my=oy+R(4,h-6),r=R(3,7);blob(f,mx,my,r,'#2a3420',.7);blob(f,mx-1,my-1,Math.max(1,r-2),MOSS[R(0,3)],.75)}
   f(ox,oy+h,w,2,'#4a4440');f(ox,oy+h,w,1,'#6a625a');for(let k=0;k<6;k++)f(ox+R(2,w-3),oy+h+2,1,R(2,5),'#3a2a20')}
 function roofImg(bi){let c=roofCache.get(bi);if(c)return c;if(roofCache.size>500)roofCache.clear();const b=buildings[bi],w=b.w*32,h=(b.h-1)*32,ox=4,oy=26;
