@@ -25,7 +25,7 @@ function genWarwick(){const X0=WX0,Y0=WY0,X1=WX1,Y1=WY1,SG=X0+25,A0=TWX0,B0=TWY0
   for(let y=Y0+2;y<Y1;y++)for(let x=X1+9;x<=X1+10;x++)tile(x,y,T.DIRT);   /* Far Lane, down the new east ward */
   for(let y=Y0+23;y<=Y0+33;y++)for(let x=X0+74;x<=X0+75;x++)tile(x,y,T.DIRT);
   const fenceRing=(x0,y0,x1,y1,gaps)=>{for(let x=x0;x<=x1;x++){tile(x,y0,T.FENCE);tile(x,y1,T.FENCE)}for(let y=y0;y<=y1;y++){tile(x0,y,T.FENCE);tile(x1,y,T.FENCE)}for(const [gx,gy] of gaps)tile(gx,gy,T.GROUND)};
-  const bld=(x,y,w,h,kind,doors,extra)=>{const b=addBld(x,y,w,h,{kind,ww:1,...(extra||{})},doors,['Crate'],-1);if(b.sign){b.signDoor=b.doors.find(d=>d.side===1)||b.doors.find(d=>d.side===0)||b.doors[0];b.signSeed=(rng()*1e9)|0}for(const d of b.doors)doorOpen[idx(d.x,d.y)]=0;return b};
+  const bld=(x,y,w,h,kind,doors,extra)=>{const b=addBld(x,y,w,h,{kind,ww:1,...(extra||{})},doors,['Crate'],-1);if(b.sign){b.signDoor=b.frontDoor||b.doors[0]||null;b.signSeed=(rng()*1e9)|0}for(const d of b.doors)doorOpen[idx(d.x,d.y)]=0;return b};
   // north: gardens, barn, church and graveyard, workshop
   fenceRing(X0+2,Y0+2,X0+11,Y0+9,[[X0+6,Y0+9],[X0+7,Y0+9]]);
   for(let y=Y0+3;y<=Y0+8;y++)for(let x=X0+3;x<=X0+10;x++){tile(x,y,T.FIELD);if(y!==Y0+5)gardenRows[y].push({x:x*TS+16,y:y*TS+26,v:x<X0+7?(y<Y0+5?0:3):(y<Y0+5?1:2),s:ri(0,2),o:ri(-3,3)})}
