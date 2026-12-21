@@ -7,11 +7,16 @@ on:
     branches: ["main"]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-and-map-check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -39,7 +44,20 @@ jobs:
       - name: Test generated town layouts
         run: node tools/tests/town.js
 
-      - name: Upload Windows executable
+      - name: Publish executable into the repository
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "The Sallow.exe"
+          if git diff --cached --quiet; then
+            echo "Executable is already current."
+          else
+            git commit -m "Build The Sallow Windows executable [skip ci]"
+            git push
+          fi
+
+      - name: Upload Windows executable artifact
         uses: actions/upload-artifact@v4
         with:
           name: the-sallow-windows
