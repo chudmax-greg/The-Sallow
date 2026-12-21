@@ -18,6 +18,8 @@
       }
       if(a.type==='struct'&&dims[a.kind]&&a.x+dims[a.kind][0]<MW&&a.y+dims[a.kind][1]<MH_W)addStruct(a.x,a.y,dims[a.kind][0],dims[a.kind][1],a.kind);
     }
+    // Imported buildings and tile edits must obey the same street-access rule as generated towns.
+    enforceStreetFrontage();
     window.__mapPatchApplied=data.actions.length;
   }catch(e){console.warn('The Sallow map patch could not be applied:',e)}
 })();
