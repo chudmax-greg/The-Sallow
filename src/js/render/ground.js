@@ -27,20 +27,23 @@ function paintChunk(ci,budgetMs){
       const ty=J.ty,tx=J.tx;const t=map[idx(tx,ty)],base=COB[idx(tx,ty)]?T.ROAD:t===T.WALL&&bIdx[idx(tx,ty)]>=0?(ty>=MH_W&&!(map[idx(tx,ty+1)]===T.FLOOR&&map[idx(tx,ty-1)]===T.FLOOR)?T.VOID:T.FLOOR):floorBase(t);
     const rowOff=Math.floor(hh(tx,ty,4)*64);
     for(let py=ty*32;py<ty*32+32;py++)for(let px=tx*32;px<tx*32+32;px++){const o=((py-cy0)*cw+(px-cx0))*4,h1=ph(px,py);let r,g2,b;
-      if(base===T.GROUND){const gm=clamp((n1(px,py)*.65+n2(px,py)*.35-.36)*3.4,0,1),m=.8+.3*n3(px,py)+(h1-.5)*.14;
-        r=78+(66-78)*gm;g2=72+(82-72)*gm;b=54+(46-54)*gm;
-        if(gm>.45&&h1<.2){r=h1<.1?52:86;g2=h1<.1?64:100;b=h1<.1?38:58}
-        if(h1>.996){r=110;g2=104;b=92}
+      if(base===T.GROUND){const broad=n1(px,py),patch=n2(px,py),grain=n3(px,py),gm=clamp((broad*.58+patch*.27+grain*.15-.34)*3.6,0,1),m=.76+.34*grain+(h1-.5)*.22;
+        const bare=clamp((patch*.55+grain*.45-.48)*2.2,0,.72),moss=clamp((.48-broad)*1.7,0,.45);
+        r=(68+18*gm+13*bare-10*moss);g2=(64+23*gm+9*bare-5*moss);b=(48+8*gm-5*bare-7*moss);
+        if(h1<.045){r-=13;g2-=11;b-=8}else if(h1>.975){r+=17;g2+=14;b+=9}
+        if(grain>.68&&h1<.3){r-=8;g2+=5;b-=7}
         r*=m;g2*=m;b*=m}
       else if(base===T.ROAD&&COB[idx(tx,ty)]){const m=.86+.18*n2(px,py)+(h1-.5)*.12,cr=py/5|0,off=(cr%2)*4,cs=(px+off)>>3,cu=(px+off)&7,cv=py-cr*5,st=hh(cs,cr,6);if(cu===0||cv===0){r=40;g2=37;b=33}else{const e=cu===1||cv===1?1.12:cu===7||cv===4?.82:1;r=(78+st*30)*m*e;g2=(74+st*26)*m*e;b=(66+st*20)*m*e}}
-      else if(base===T.ROAD){const m=.86+.22*n2(px,py)+(h1-.5)*.16,wear=clamp((n1(px,py)-.55)*3,0,1);r=(62+16*wear)*m;g2=(60+15*wear)*m;b=(57+13*wear)*m;if(h1<.025){r=92;g2=88;b=82}}
-      else if(base===T.DIRT){const m=.84+.24*n2(px,py)+(h1-.5)*.2,lx=(map[idx(tx,ty-1)]===T.DIRT&&map[idx(tx,ty+1)]===T.DIRT)?px&31:py&31,rut=(lx>7&&lx<11)||(lx>21&&lx<25);r=(rut?74:92)*m;g2=(rut?62:76)*m;b=(rut?46:54)*m;if(h1<.03){r=110;g2=98;b=76}}
-      else if(base===T.FIELD){const m=.82+.22*n2(px,py)+(h1-.5)*.18,row=(py%10)<3;r=(row?52:70)*m;g2=(row?42:56)*m;b=(row?30:38)*m;if(!row&&h1<.06){r=120;g2=104;b=60}}
-      else if(base===T.RAIL){const m=.85+.2*n2(px,py)+(h1-.5)*.3;r=72*m;g2=70*m;b=66*m;if(h1<.25){r=96*m;g2=92*m;b=84*m}}
-      else if(base===T.FLOOR){const pr=py>>3,seg=Math.floor((px+rowOff+pr*23)/56),tone=.78+.36*hh(seg,pr,5),grain=Math.sin(px*.35+n3(px,py)*7+pr)*.05;
-        r=94*(tone+grain);g2=70*(tone+grain);b=50*(tone+grain);if((py&7)===7){r=40;g2=29;b=21}else if((px+rowOff+pr*23)%56===0){r=46;g2=33;b=24}
-        if(h1<.003){r*=.6;g2*=.6;b*=.6}const st=clamp((n2(px,py)-.7)*4,0,.4);r*=1-st;g2*=1-st;b*=1-st*.8}
-      else if(base===T.OUT){const m=.84+.26*n2(px,py)+(h1-.5)*.16;r=96*m;g2=80*m;b=56*m;if(h1<.02){r=140;g2=120;b=72}}
+      else if(base===T.ROAD){const broad=n1(px,py),grain=n2(px,py),fine=n3(px,py),wear=clamp((broad*.7+grain*.3-.42)*2.8,0,1),rut=((py&31)>9&&(py&31)<13)||((py&31)>21&&(py&31)<25),m=.78+.25*grain+.12*fine+(h1-.5)*.2;
+        r=(54+19*wear+(rut?-5:0))*m;g2=(52+18*wear+(rut?-5:0))*m;b=(49+17*wear+(rut?-4:0))*m;
+        if(fine>.72&&h1<.35){r+=12;g2+=11;b+=9}if(h1<.018){r=35;g2=33;b=31}else if(h1>.993){r+=17;g2+=16;b+=13}}
+      else if(base===T.DIRT){const m=.76+.28*n2(px,py)+.16*n3(px,py)+(h1-.5)*.22,lx=(map[idx(tx,ty-1)]===T.DIRT&&map[idx(tx,ty+1)]===T.DIRT)?px&31:py&31,rut=(lx>6&&lx<12)||(lx>20&&lx<26),soil=n1(px,py);r=(rut?61:88)+soil*9;g2=(rut?49:69)+soil*8;b=(rut?36:48)+soil*6;if(h1<.035){r-=13;g2-=11;b-=8}else if(h1>.98){r+=18;g2+=15;b+=10}}
+      else if(base===T.FIELD){const m=.78+.26*n2(px,py)+.12*n3(px,py)+(h1-.5)*.2,row=(py%9)<2,furrow=((py+Math.floor(n1(px,py)*5))%18)<2,soil=n1(px,py);r=(row?43:furrow?58:74)+soil*10;g2=(row?36:furrow?47:57)+soil*8;b=(row?26:furrow?32:39)+soil*6;if(!row&&h1<.055){r=112;g2=91;b=48}else if(row&&h1>.96){r+=12;g2+=10;b+=5}r*=m;g2*=m;b*=m}
+      else if(base===T.RAIL){const m=.8+.24*n2(px,py)+(h1-.5)*.28,oxid=n3(px,py);r=(oxid>.72?92:58)*m;g2=(oxid>.72?62:60)*m;b=(oxid>.72?42:59)*m;if(h1<.2){r+=20;g2+=18;b+=15}}
+      else if(base===T.FLOOR){const pr=py>>3,seg=Math.floor((px+rowOff+pr*23)/56),tone=.7+.42*hh(seg,pr,5),grain=(n2(px,py)-.5)*.13+(n3(px,py)-.5)*.1,board=(px+rowOff+pr*23)%56,stain=clamp((n1(px,py)-.72)*2.8,0,.42),knoth=hh(seg,pr,8);
+        r=91*(tone+grain);g2=66*(tone+grain);b=46*(tone+grain);if((py&7)===7){r=29;g2=21;b=16}else if(board===0){r=35;g2=25;b=18}else if(board===1){r+=13;g2+=9;b+=6}
+        if(knoth>.92&&board>15&&board<25&&((py+rowOff)%8)<2){r-=13;g2-=10;b-=7}if(h1<.012){r*=.58;g2*=.58;b*=.58}r*=1-stain;g2*=1-stain;b*=1-stain*.8}
+      else if(base===T.OUT){const m=.76+.28*n2(px,py)+.12*n3(px,py)+(h1-.5)*.2,stone=n1(px,py);r=(76+stone*20)*m;g2=(65+stone*17)*m;b=(48+stone*12)*m;if(h1<.025){r+=22;g2+=19;b+=13}else if(h1>.99){r-=12;g2-=10;b-=8}}
       else if(base===T.VOID){r=5;g2=5;b=6}
       else{r=g2=b=40}
       D[o]=r;D[o+1]=g2;D[o+2]=b;D[o+3]=255}}
