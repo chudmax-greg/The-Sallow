@@ -174,7 +174,7 @@ function frontageFacadeCandidates(b){
 function enforceStreetFrontage(){
   const report={checked:0,connected:0,exempt:0,failed:[]};
   for(let bi=0;bi<buildings.length;bi++){
-    const b=buildings[bi];if(!b||!Number.isInteger(b.x)||!Number.isInteger(b.y)||!b.w||!b.h)continue;
+    const b=buildings[bi];if(!b||b.upper||!Number.isInteger(b.x)||!Number.isInteger(b.y)||!b.w||!b.h)continue;
     const district=frontageUrbanDistrict(b),ruralFarm=!district&&b.farm&&(b.kind==='FARMHOUSE'||b.kind==='BARN');
     if(ruralFarm){b.frontageExempt=true;b.frontAccess=null;report.exempt++;continue}
     report.checked++;
