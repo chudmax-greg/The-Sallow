@@ -1,6 +1,6 @@
 // ---------- Warwick's gates: barred from nine at night until six ----------
 const GATE_SHUT=21,GATE_OPEN=6,gateT=(x,y)=>({x,y,i:idx(x,y)});
-const GATES=[{name:'south',posts:[0,1],tiles:[0,1,2].map(k=>gateT(WX0+25+k,WY1))},{name:'west',posts:[2,3],tiles:[0,1,2].map(k=>gateT(TWX0,WY0+20+k))},{name:'north',posts:[],tiles:[gateT(WX0+20,TWY0)]}];
+const GATES=[{name:'south',posts:[0],tiles:[0,1,2].map(k=>gateT(WX0+25+k,WY1))},{name:'west',posts:[1],tiles:[0,1,2].map(k=>gateT(TWX0,WY0+20+k))},{name:'north',posts:[2],tiles:[0,1,2].map(k=>gateT(WX0+19+k,TWY0))},{name:'east',posts:[3],tiles:[0,1,2].map(k=>gateT(TWX1,WY0+20+k))}];
 const GATE_AT=new Map();for(const g of GATES){g.pass=0;g.ask=0;g.x=g.tiles.reduce((s,t)=>s+t.x*TS+16,0)/g.tiles.length;g.y=g.tiles.reduce((s,t)=>s+t.y*TS+16,0)/g.tiles.length;for(const t of g.tiles)GATE_AT.set(t.i,g)}
 let GSHUT=false,gateTold=0;
 // townsfolk are waved through: the gate swings while one of them stands in it
@@ -13,7 +13,7 @@ const gateBlocks=i=>{if(!GSHUT&&!BITE_GATE)return false;const g=GATE_AT.get(i);r
 const gateFee=()=>clock>=0&&clock<GATE_OPEN?8:5;
 function knockGate(g){sfx('thunk',.8);const nm=`The ${g.name} gate`;if(BITE_GATE===g){const c=companionAtGate();if(c){const l=lostById(c.n.following);if(l)l.askT=0;gateStops(c);return}popup(nm,'"Not with that bite. Cover it up, or go and be sick somewhere else."');return}if(inOutpost(P)){g.pass=now+6;if(g.posts.length)bubble(G.find(n=>n.guard&&!n.dead&&g.posts.includes(n.postIdx)),'Your funeral. I can\'t leave this open.');msg(g.posts.length?'The guard lifts the bar for you.':'You lift the bar and slip out. It drops behind you.');return}
   makeNoise(P.x,P.y,120,false);const who=G.find(n=>n.guard&&!n.dead&&g.posts.includes(n.postIdx)&&n.onPost)||G.find(n=>n.guard&&!n.dead&&g.posts.includes(n.postIdx));
-  if(!g.posts.length){popup(nm,'Nobody answers. The night watch stands at the south and west gates.');return}if(!who){popup(nm,'Nobody answers. There is nobody left to stand this gate.');return}
+  if(!g.posts.length){popup(nm,'Nobody answers. The night watch is not at this gate.');return}if(!who){popup(nm,'Nobody answers. There is nobody left to stand this gate.');return}
   if(Z.some(z=>z.state==='chase'&&z.tgt===P&&Math.hypot(z.x-P.x,z.y-P.y)<520)){bubble(who,'Not with that on your heels! Lose it first!');msg(`${who.first} will not open up with the dead behind you.`);return}
   const op=who.opinion||0,fee=gateFee();if(op<=-25){popup(who.name,'"Not you. Not tonight."');return}if(op>=22){g.pass=now+7;bubble(who,'It\'s you. Quick, get in.');msg(`${who.first} lifts the bar.`);return}
   popup(who.name,`"Gate's shut till six. $${fee} says I didn't see you."`,[[`Pay $${fee}`,()=>{if(P.cash<fee)return;P.cash-=fee;who.cash=(who.cash||0)+fee;g.pass=now+7;sfx('coins');bubble(who,'In. Hurry up.')},P.cash<fee],['Wait for morning']])}
