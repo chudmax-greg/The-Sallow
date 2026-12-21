@@ -86,7 +86,26 @@ function decalTile(x,y){const i=idx(x,y),t=map[i],px=x*32,py=y*32,s=shade[i],P2=
       if(Math.random()<.18){P2(px+R(4,24),py+R(4,24),R(4,7),R(3,5),'#bcb4a2');}
       for(let r=0;r<4;r++)if(Math.random()<.5)P2(px+R(2,29),py+r*8+3,1,1,'#2a1e16');
       if(Math.random()<.025&&t===T.FLOOR){const hx=px+R(4,16),hy=py+R(6,16);P2(hx,hy,12,8,'#0c0907');P2(hx,hy,12,1,'#6a5036');P2(hx+2,hy+7,8,1,'#3a2a1e');P2(hx-1,hy+1,1,6,'#5a4230');P2(hx+12,hy+2,1,5,'#5a4230')}}
-    else if(base===T.OUT){if(Math.random()<.3)for(let k=0;k<4;k++)P2(px+R(1,29),py+R(1,29),R(2,4),1,'#8a7a50')}}
+    else if(base===T.OUT){if(Math.random()<.3)for(let k=0;k<4;k++)P2(px+R(1,29),py+R(1,29),R(2,4),1,'#8a7a50')}
+    // Deterministic material accents keep the world visually consistent when cached chunks are rebuilt.
+    const H=k=>hh(x,y,100+k),spot=(k)=>[px+2+(H(k)*28|0),py+2+(H(k+1)*28|0)];
+    if(base===T.GROUND){
+      for(let k=0;k<7;k++){const [gx,gy]=spot(k*3);if(H(k*3+2)>.34){P2(gx,gy,1,1,H(k*3+3)>.5?'#465333':'#687044');if(H(k*3+4)>.72)P2(gx+1,gy-2,1,2,'#788052')}}
+      if(H(30)>.58){const [sx,sy]=spot(31);P2(sx,sy,3,2,'#4c4b40');P2(sx,sy,2,1,'#777365');P2(sx+1,sy+2,2,1,'#302e28')}
+    }else if(base===T.ROAD){
+      for(let k=0;k<10;k++){const [gx,gy]=spot(40+k*2);const col=H(41+k*2)>.5?'#817c70':'#45433d';P2(gx,gy,H(42+k*2)>.8?2:1,1,col)}
+      if(H(65)>.82){const [sx,sy]=spot(66);P2(sx,sy,7,1,'rgba(22,20,18,.38)');P2(sx+2,sy+1,4,1,'rgba(145,132,110,.2)')}
+    }else if(base===T.DIRT){
+      for(let k=0;k<8;k++){const [gx,gy]=spot(70+k*2);P2(gx,gy,H(71+k*2)>.8?2:1,1,H(72+k*2)>.5?'#6d5940':'#4c3d2d')}
+      if(H(90)>.68){const [sx,sy]=spot(91);P2(sx,sy,4,2,'#5d4933');P2(sx+1,sy,2,1,'#88704c')}
+    }else if(base===T.FIELD){
+      for(let k=0;k<12;k++){const gx=px+2+(H(110+k)*28|0),gy=py+2+(H(130+k)*27|0);if(H(150+k)>.4){P2(gx,gy,1,3,H(170+k)>.5?'#8a7847':'#5f5737');P2(gx+1,gy-1,1,2,'#a18b51')}}
+    }else if(base===T.FLOOR){
+      for(let k=0;k<5;k++){const [sx,sy]=spot(190+k*2);P2(sx,sy,2+(H(191+k*2)*3|0),1,'rgba(20,14,10,.24)')}
+      if(H(205)>.9){const [sx,sy]=spot(206);P2(sx,sy,5,1,'#b1a58e');P2(sx+1,sy+1,3,1,'rgba(12,9,7,.35)')}
+    }else if(base===T.OUT){
+      for(let k=0;k<6;k++){const [sx,sy]=spot(220+k*2);if(H(221+k*2)>.42){P2(sx,sy,2,1,'#8b806b');P2(sx,sy+1,2,1,'#49443a')}}
+    }}
 function paintFloorOnce(){for(const b of buildings){
     if(b.rug){const ix0=(b.x+1)*32+6,iy0=(b.y+1)*32+6,iw=(b.w-2)*32-12,ih=(b.h-2)*32-12,rw=Math.min(iw,R(48,80)),rh=Math.min(ih,R(32,52)),rx=ix0+R(0,Math.max(0,iw-rw)),ry=iy0+R(0,Math.max(0,ih-rh));
       const [c1,c2,c3]=pick([['#5a2a22','#6e3a2e','#8a5a3a'],['#2a3448','#3a465a','#7a6a4a'],['#3a3a22','#4e4a2a','#8a6a3a']]);
