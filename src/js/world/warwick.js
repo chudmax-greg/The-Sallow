@@ -22,7 +22,7 @@ function genWarwick(){const X0=WX0,Y0=WY0,X1=WX1,Y1=WY1,SG=X0+25,A0=TWX0,B0=TWY0
   // east ward streets: East Street, Hall Lane, South Lane and Market Lane
   for(let y=Y0+2;y<Y1;y++)for(let x=X0+52;x<=X0+54;x++)tile(x,y,T.DIRT);
   for(let x=X0+52;x<A1;x++)for(let y=Y0+10;y<=Y0+12;y++)tile(x,y,T.DIRT);
-  for(let x=X0+52;x<A1;x++)for(let y=Y0+32;y<=Y0+34;y++)tile(x,y,T.DIRT);
+  for(let x=X0+52;x<A1;x++)for(let y=Y0+31;y<=Y0+33;y++)tile(x,y,T.DIRT);
   for(let y=Y0+2;y<Y1;y++)for(let x=X1+8;x<=X1+10;x++)tile(x,y,T.DIRT);   /* Far Lane, down the new east ward */
   for(let y=Y0+23;y<=Y0+34;y++)for(let x=X0+74;x<=X0+76;x++)tile(x,y,T.DIRT);
   // the east gate opens onto a road beyond the palisade
