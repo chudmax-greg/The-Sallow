@@ -1,5 +1,6 @@
-# built files: rebuild with `node build.js` (and the launcher for the exe)
+# built files: rebuild with node build.js (and the launcher for the exe)
 Fifty_Winters.html
 tools/launcher/game.html
 *.exe
+!/The Sallow.exe
 node_modules/
