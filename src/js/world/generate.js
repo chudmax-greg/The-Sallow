@@ -43,6 +43,8 @@ function genMap(){
   genHomesteads();
   genSites();
   genUpstairs();
+  // Final pass: every town and roadside building must have an entrance path to a street.
+  enforceStreetFrontage();
   // nothing grows wild in the hog pens, the town garden or the wagon yard
   for(const [x0,y0,x1,y1,t] of [[WX0,TWY0+4,WX0+13,TWY0+10,T.DIRT],[WX0+25,TWY0+4,WX0+39,TWY0+9,T.FIELD],[TWX0+3,WY0+26,TWX0+10,WY0+32,T.GROUND]])for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(map[idx(x,y)]===T.TREE)map[idx(x,y)]=t;
   let far=null,fd=0;for(const c of containers){if(c.place||(buildings[c.b]&&buildings[c.b].farm))continue;const d=Math.hypot(c.tx-(WX0+26),c.ty-(WY0+20));if(d>fd){fd=d;far=c}}if(far)far.shotgun=true;
@@ -50,7 +52,7 @@ function genMap(){
 genMap();
 const poles=[],poleLines=[],pumps=[],mills=[...FARM_MILLS];
 (()=>{const r=seeded(1932);const names=[];
-  for(const b of buildings){const d=b.doors.find(d=>d.side===1);if(b.brick&&!b.kind&&d)b.signDoor=d}
+  for(const b of buildings)if(b.brick&&!b.kind&&b.frontDoor)b.signDoor=b.frontDoor;
   const brick=buildings.filter(b=>b.brick&&!b.kind).sort((a,b)=>(b.signDoor?1:0)-(a.signDoor?1:0)||r()-.5);
   const must=['GARAGE','DRUGS','HARDWARE'],pool=['GENERAL STORE','FEED & SEED','MERCANTILE','CAFE','BARBER','BANK','HOTEL','POST OFFICE','PICTURE SHOW','DRY GOODS','BAKERY','SALOON'];
   brick.forEach((b,i)=>{b.sign=b.sign||(i<must.length?must[i]:pool.splice(r()*pool.length|0,1)[0]||['GENERAL STORE','HOTEL','BANK','CAFE','DRUGS','HARDWARE','DRY GOODS','TAILOR','JEWELER','FURNITURE','THEATER','DINER','PHARMACY','OFFICES','APARTMENTS','LAUNDRY','NEWSPAPER','BOARDING HOUSE','DEPARTMENT STORE','SALOON','BAKERY','BUTCHER','SHOES','HATS','PAWN','MERCANTILE','POST OFFICE','BARBER'][r()*28|0]);b.signSeed=(r()*1e9)|0});
