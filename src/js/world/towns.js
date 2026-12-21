@@ -114,6 +114,93 @@ function placeLots(o){
   }
   return{placed,x0,y0,x1,y1};
 }
+
+/* A town building is only valid when one of its public entrances reaches a street.
+   Short empty-ground connections become dirt walks; walls, fences, trees and other
+   buildings are never crossed. Farmsteads outside settlements are intentionally exempt. */
+let FRONTAGE_REPORT={checked:0,connected:0,exempt:0,failed:[]};
+function frontageWalkable(x,y){
+  if(x<1||y<1||x>=MW-1||y>=MH_W-1)return false;
+  const t=map[idx(x,y)];return t===T.GROUND||t===T.DIRT||t===T.ROAD;
+}
+function frontageRoute(candidates,maxSteps){
+  const queue=[],parent=new Map(),origin=new Map(),depth=new Map(),dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+  for(const c of candidates){
+    if(!frontageWalkable(c.x,c.y))continue;
+    const i=idx(c.x,c.y);if(parent.has(i))continue;
+    parent.set(i,-1);origin.set(i,c);depth.set(i,0);queue.push(i);
+  }
+  for(let head=0;head<queue.length;head++){
+    const i=queue[head],x=i%MW,y=(i/MW)|0,t=map[i],d=depth.get(i);
+    if(t===T.ROAD||t===T.DIRT){
+      const path=[];let p=i;while(p>=0){path.push(p);p=parent.get(p)}path.reverse();
+      return{path,origin:origin.get(i),length:path.length-1};
+    }
+    if(d>=maxSteps)continue;
+    for(const [dx,dy] of dirs){const nx=x+dx,ny=y+dy;if(!frontageWalkable(nx,ny))continue;
+      const ni=idx(nx,ny);if(parent.has(ni))continue;
+      parent.set(ni,i);origin.set(ni,origin.get(i));depth.set(ni,d+1);queue.push(ni);
+    }
+  }
+  return null;
+}
+function frontageUrbanDistrict(b){
+  const cx=b.x+b.w/2,cy=b.y+b.h/2;
+  return DISTRICTS.find(d=>!d.noMap&&(d.name==='Warwick'||(d.tier||0)>0||d.way===1)&&cx>=d.x0&&cx<=d.x1&&cy>=d.y0&&cy<=d.y1)||null;
+}
+function frontageDoorCandidates(b){
+  const doors=(b.doors||[]).filter(d=>d&&Number.isInteger(d.side));
+  const preferred=b.frontDoor||doors.find(d=>d.side===b.front)||doors[0];
+  doors.sort((a,c)=>(a===preferred?-1:c===preferred?1:0));
+  return doors.map(d=>({x:d.x+(d.side===2?-1:d.side===3?1:0),y:d.y+(d.side===0?-1:d.side===1?1:0),door:d,side:d.side,wallX:d.x,wallY:d.y}));
+}
+function frontageFacadeCandidates(b){
+  const preferred=b.frontDoor?.side??b.front??(b.doors&&b.doors[0]?b.doors[0].side:1);
+  const sides=[preferred,0,1,2,3].filter((v,i,a)=>a.indexOf(v)===i),out=[];
+  for(const side of sides){
+    const len=side<2?b.w:b.h,mid=Math.floor((len-1)/2),offsets=[0,-1,1,-2,2,-3,3];
+    for(const off of offsets){const p=mid+off;if(p<1||p>=len-1)continue;
+      let wx,wy,ox,oy;
+      if(side===0){wx=b.x+p;wy=b.y;ox=wx;oy=wy-1}
+      else if(side===1){wx=b.x+p;wy=b.y+b.h-1;ox=wx;oy=wy+1}
+      else if(side===2){wx=b.x;wy=b.y+p;ox=wx-1;oy=wy}
+      else{wx=b.x+b.w-1;wy=b.y+p;ox=wx+1;oy=wy}
+      if(map[idx(wx,wy)]!==T.WALL&&map[idx(wx,wy)]!==T.DOOR)continue;
+      out.push({x:ox,y:oy,door:null,side,wallX:wx,wallY:wy});
+    }
+  }
+  return out;
+}
+function enforceStreetFrontage(){
+  const report={checked:0,connected:0,exempt:0,failed:[]};
+  for(let bi=0;bi<buildings.length;bi++){
+    const b=buildings[bi];if(!b||!Number.isInteger(b.x)||!Number.isInteger(b.y)||!b.w||!b.h)continue;
+    const district=frontageUrbanDistrict(b),ruralFarm=!district&&b.farm&&(b.kind==='FARMHOUSE'||b.kind==='BARN');
+    if(ruralFarm){b.frontageExempt=true;b.frontAccess=null;report.exempt++;continue}
+    report.checked++;
+    let route=frontageRoute(frontageDoorCandidates(b),36),created=false;
+    if(!route){route=frontageRoute(frontageFacadeCandidates(b),48);created=!!route}
+    if(!route){
+      b.frontAccess=false;b.frontageError='No unblocked route to a public street';
+      report.failed.push({name:b.sign||b.propId||b.kind||('Building '+bi),x:b.x,y:b.y});
+      continue;
+    }
+    const c=route.origin;let door=c.door;
+    if(!door){
+      door=(b.doors||[]).find(d=>d.x===c.wallX&&d.y===c.wallY);
+      if(!door){
+        const di=idx(c.wallX,c.wallY);map[di]=T.DOOR;doorOpen[di]=0;
+        door={x:c.wallX,y:c.wallY,side:c.side};b.doors.push(door);
+      }
+    }
+    for(const i of route.path)if(map[i]===T.GROUND)map[i]=T.DIRT;
+    b.front=door.side;b.frontDoor=door;b.frontAccess=true;b.frontageExempt=false;b.frontPathLength=route.length;
+    if(b.sign)b.signDoor=door;
+    report.connected++;
+    if(created)b.frontDoorCreated=true;
+  }
+  FRONTAGE_REPORT=report;return report;
+}
 function placeOrgCars(roads,count){
   let placed=0;
   for(let t=0;t<count*90&&placed<count;t++){
@@ -135,26 +222,6 @@ function placeOrgCars(roads,count){
   return placed;
 }
 const NG_ARM={x:2288,y:335},CAL_ARM={x:2587,y:390};
-function infillTown(o,nodes,need){
-  if(need<=0||!nodes||!nodes.length)return{placed:0,x0:1e9,y0:1e9,x1:-1,y1:-1};
-  const res=o.reserved,pad=o.margin==null?1:o.margin;
-  const wmin=o.wmin==null?6:o.wmin,wmax=o.wmax==null?10:o.wmax,hmin=o.hmin==null?5:o.hmin,hmax=o.hmax==null?8:o.hmax;
-  let placed=0,x0=1e9,y0=1e9,x1=-1,y1=-1,tries=Math.max(400,Math.round(need*(o.fillTries||30)));
-  for(let t=0;t<tries&&placed<need;t++){
-    let nd=nodes[0];
-    if(nodes.length>1&&rng()<.32)nd=nodes[1+((rng()*(nodes.length-1))|0)];
-    const a=rng()*6.283,wob=1+.16*Math.sin(3*a+nd.p1)+.09*Math.sin(5*a+nd.p2)+.06*Math.sin(2*a+nd.p3),f=Math.sqrt(rng())*.86*wob;
-    const w=ri(wmin,wmax),h=ri(hmin,hmax);
-    const x=Math.round(nd.x+Math.cos(a)*nd.rx*f-w/2),y=Math.round(nd.y+Math.sin(a)*nd.ry*f-h/2);
-    if(x<1||y<1||x+w>=MW-1||y+h>=MH_W-1)continue;
-    if(res&&res.size){let bad=false;for(let yy=y-1;yy<=y+h&&!bad;yy++)for(let xx=x-1;xx<=x+w;xx++)if(res.has(yy*MW+xx)){bad=true;break}if(bad)continue}
-    if(!freeFor(x,y,w,h,pad))continue;
-    const sty=townStyle(o,x,y,w,h);
-    townBld(x,y,w,h,sty.brick,{st:sty.st,dist:o.name,front:ri(0,3)});
-    placed++;if(x<x0)x0=x;if(y<y0)y0=y;if(x+w-1>x1)x1=x+w-1;if(y+h-1>y1)y1=y+h-1;
-  }
-  return{placed,x0,y0,x1,y1};
-}
 function genOrganicTown(c){
   const kind=c.kind||'town';
   const d={name:c.name,tier:c.tier||1,x0:Math.round(c.cx-c.rx),y0:Math.round(c.cy-c.ry),x1:Math.round(c.cx+c.rx),y1:Math.round(c.cy+c.ry),u:c.u==null?.5:c.u,walk:c.walk?1:0,noMap:c.noMap?1:0,lx:c.cx,ly:c.cy};
@@ -205,11 +272,11 @@ function genOrganicTown(c){
   }
   const roads=[...cells],margin=c.margin==null?(kind==='city'?1:kind==='town'?1:2):c.margin;
   const opts={name:c.name,cx:c.cx,cy:c.cy,rx:c.rx,ry:c.ry,seed:c.seed,reserved,wmin:c.wmin,wmax:c.wmax,hmin:c.hmin,hmax:c.hmax,brick:c.brick,st2:c.st2,st3:c.st3,margin,fillTries:c.fillTries};
-  const frontGoal=Math.max(12,Math.round((c.target||60)*(c.frontFrac||(kind==='city'?.58:kind==='town'?.62:.68))));
+  // Every town building must be placed against a street frontage; never fill spare space with disconnected infill.
+  const frontGoal=Math.max(1,Math.round(c.target||60));
   const res=placeLots({...opts,roads,target:frontGoal,tries:c.tries||Math.round(frontGoal*(c.tryMul||24))});
   if(res.placed){ext.x0=Math.min(ext.x0,res.x0);ext.x1=Math.max(ext.x1,res.x1);ext.y0=Math.min(ext.y0,res.y0);ext.y1=Math.max(ext.y1,res.y1)}
-  const fill=infillTown(opts,nodes,Math.max(0,(c.target||60)-res.placed));
-  if(fill.placed){ext.x0=Math.min(ext.x0,fill.x0);ext.x1=Math.max(ext.x1,fill.x1);ext.y0=Math.min(ext.y0,fill.y0);ext.y1=Math.max(ext.y1,fill.y1)}
+  d.buildingsPlaced=res.placed;d.requestedBuildings=c.target||60;d.frontageShortfall=Math.max(0,d.requestedBuildings-res.placed);
   for(let f=0,nf=0;nf<(c.fields||0)&&f<(c.fields||0)*80;f++){
     const a=rng()*6.283,fac=.55+rng()*.55,x=Math.round(c.cx+Math.cos(a)*c.rx*fac),y=Math.round(c.cy+Math.sin(a)*c.ry*fac),fw=ri(7,13),fh=ri(5,8);
     if(addCountryField(Math.round(x-fw/2),Math.round(y-fh/2),fw,fh)){nf++;if(x<ext.x0)ext.x0=x;if(x>ext.x1)ext.x1=x;if(y<ext.y0)ext.y0=y;if(y>ext.y1)ext.y1=y}
