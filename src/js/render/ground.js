@@ -33,7 +33,7 @@ function paintChunk(ci,budgetMs){
         if(h1<.045){r-=13;g2-=11;b-=8}else if(h1>.975){r+=17;g2+=14;b+=9}
         if(grain>.68&&h1<.3){r-=8;g2+=5;b-=7}
         r*=m;g2*=m;b*=m}
-      else if(base===T.ROAD&&COB[idx(tx,ty)]){const m=.86+.18*n2(px,py)+(h1-.5)*.12,cr=py/5|0,off=(cr%2)*4,cs=(px+off)>>3,cu=(px+off)&7,cv=py-cr*5,st=hh(cs,cr,6);if(cu===0||cv===0){r=40;g2=37;b=33}else{const e=cu===1||cv===1?1.12:cu===7||cv===4?.82:1;r=(78+st*30)*m*e;g2=(74+st*26)*m*e;b=(66+st*20)*m*e}}
+      else if(base===T.ROAD&&COB[idx(tx,ty)]){const m=.76+.2*n2(px,py)+.12*n3(px,py)+(h1-.5)*.18,cr=py/5|0,off=(cr%2)*4,cs=(px+off)>>3,cu=(px+off)&7,cv=py-cr*5,st=hh(cs,cr,6),wear=hh(cs,cr,9),edge=cu===1||cv===1?1.16:cu===7||cv===4?.78:1;if(cu===0||cv===0){r=28;g2=27;b=25}else{const stone=wear>.82?-.12:wear<.14?.12:0;r=(68+st*28+stone*18)*m*edge;g2=(65+st*25+stone*17)*m*edge;b=(58+st*21+stone*14)*m*edge;if(h1<.025){r-=9;g2-=8;b-=7}}}
       else if(base===T.ROAD){const broad=n1(px,py),grain=n2(px,py),fine=n3(px,py),wear=clamp((broad*.7+grain*.3-.42)*2.8,0,1),rut=((py&31)>9&&(py&31)<13)||((py&31)>21&&(py&31)<25),m=.78+.25*grain+.12*fine+(h1-.5)*.2;
         r=(54+19*wear+(rut?-5:0))*m;g2=(52+18*wear+(rut?-5:0))*m;b=(49+17*wear+(rut?-4:0))*m;
         if(fine>.72&&h1<.35){r+=12;g2+=11;b+=9}if(h1<.018){r=35;g2=33;b=31}else if(h1>.993){r+=17;g2+=16;b+=13}}
