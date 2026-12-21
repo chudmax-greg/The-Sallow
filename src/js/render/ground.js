@@ -73,6 +73,9 @@ function decalTile(x,y){const i=idx(x,y),t=map[i],px=x*32,py=y*32,s=shade[i],P2=
     else if(base===T.DIRT){if(Math.random()<.5)for(let k=0;k<R(2,6);k++)P2(px+R(0,30),py+R(0,30),R(1,2),1,fpick(['#6a5a40','#5a4a34','#7a6a4a']));
       for(let q=0;q<4;q++){const nt=tAt(x+DX[q],y+DY[q]);if(nt!==T.GROUND&&nt!==T.TREE)continue;for(let k=0;k<10;k++){const e=R(0,31),dpt=Math.floor(Math.random()**2*6);const gx=q===0?px+31-dpt:q===1?px+dpt:px+e,gy=q===2?py+31-dpt:q===3?py+dpt:py+e;P2(gx,gy,1,1,fpick(['#4e5c32','#5a6a3a','#3a4628']))}}}
     else if(base===T.ROAD){
+      // Fine gravel and wheel-worn patches break up the broad, dark road surface without making it noisy.
+      for(let k=0;k<R(4,9);k++){const gx=px+R(2,30),gy=py+R(3,29);P2(gx,gy,R(1,2),1,fpick(['#77736a','#625e56','#4a4640','#827b6e']))}
+      if(Math.random()<.16){const wx=px+R(5,20),wy=py+R(5,20),ww=R(5,11);P2(wx,wy,ww,1,'rgba(130,120,104,.16)');P2(wx+2,wy+1,ww-3,1,'rgba(30,28,25,.18)')}
       if(s<.22){let cx=px+R(4,26),cy=py;const len=R(10,18);for(let k=0;k<len;k++){P2(cx,cy,1,2,'#22201d');P2(cx+1,cy,1,1,'#4a4642');if(k%4===2)P2(cx+1,cy,2,1,fpick(['#4e5c32','#5a6a3a']));if(k%7===3){let bx=cx,by=cy;for(let j=0;j<5;j++){bx+=R(0,1)?1:-1;by+=1;P2(bx,by,1,1,'#26241f')}}cx+=R(-1,1);cy+=2}}
       if(s>.93){const ex=px+R(4,14),ey=py+R(6,16),ew=R(10,16),eh=R(5,8);for(let yy=0;yy<eh;yy++){const w=Math.round(ew*Math.sqrt(1-((yy-eh/2)/(eh/2))**2));P2(ex+(ew-w)/2|0,ey+yy,w,1,'#23272c')}P2(ex+3,ey+2,ew-8,1,'#4a5662');P2(ex+5,ey+3,3,1,'#6a7682')}
       for(let q=0;q<4;q++){const nt=tAt(x+DX[q],y+DY[q]);if(nt!==T.GROUND&&nt!==T.TREE)continue;for(let k=0;k<14;k++){const e=R(0,31),dpt=Math.floor(Math.random()**2*7);const gx=q===0?px+31-dpt:q===1?px+dpt:px+e,gy=q===2?py+31-dpt:q===3?py+dpt:py+e;P2(gx,gy,1,1,fpick(['#4e5c32','#5a6a3a','#3a4628','#6a7a44']))}}}
