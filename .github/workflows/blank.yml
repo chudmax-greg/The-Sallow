@@ -12,41 +12,34 @@ permissions:
 
 jobs:
   build-and-map-check:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+          cache: npm
 
       - name: Build the game from source
         run: node build.js
 
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.21.x"
+      - name: Install desktop runtime and test dependencies
+        run: npm install
 
-      - name: Build the single-file Windows game
-        run: |
-          cp Fifty_Winters.html tools/launcher/game.html
-          cd tools/launcher
-          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o "../../The Sallow.exe" .
-
-      - name: Install Playwright
-        run: npm install --no-save playwright
-
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Chromium for map tests
+        run: npx playwright install chromium
 
       - name: Test generated town layouts
         run: node tools/tests/town.js
 
-      - name: Upload Windows executable
+      - name: Package the standalone Windows desktop executable
+        run: npm run build:windows
+
+      - name: Upload the single-file Windows game
         uses: actions/upload-artifact@v4
         with:
           name: the-sallow-windows
-          path: The Sallow.exe
+          path: dist/The Sallow.exe
           if-no-files-found: error
           retention-days: 30
-
