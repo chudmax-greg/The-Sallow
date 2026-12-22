@@ -1,5 +1,5 @@
 const {chromium}=require(process.env.PLAYWRIGHT||'playwright');
-const GAME='file://'+require('path').resolve(__dirname,'../../Fifty_Winters.html');
+const GAME=process.env.GAME||'file://'+require('path').resolve(__dirname,'../../Fifty_Winters.html');
 (async()=>{const b=await chromium.launch({...(process.env.CHROME?{executablePath:process.env.CHROME}:{}),args:['--allow-file-access-from-files']});
 const p=await b.newPage({viewport:{width:1280,height:800}});const errs=[];p.on('pageerror',e=>errs.push(e.stack.slice(0,300)));
 await p.goto(GAME);await p.waitForTimeout(2000);
