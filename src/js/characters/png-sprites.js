@@ -1,6 +1,6 @@
 // ---------- external sprite assets (PNG pipeline, stage 1: manifest and loader) ----------
-// Art lives in ./Assets beside this file. Nothing here draws yet: every renderMode stays
-// 'code', so the game looks exactly as before. A missing file never throws.
+// Standalone character art is stored under src/Assets and embedded by build.js.
+// If an atlas fails to load, the original procedural sprite remains the fallback.
 const ASSETS_DIR='Assets/';
 const ASSET_MANIFEST={
   sheets:{player_01:{files:{normal:PLAYER_ATLAS_DATA}}},
