@@ -25,16 +25,6 @@ jobs:
       - name: Build the game from source
         run: node build.js
 
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.21.x"
-
-      - name: Build the Windows launcher
-        run: |
-          cp Fifty_Winters.html tools/launcher/game.html
-          cd tools/launcher
-          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o "../../The Sallow.exe" .
-
       - name: Install Playwright
         run: npm install --no-save playwright
 
@@ -44,23 +34,25 @@ jobs:
       - name: Test generated town layouts
         run: node tools/tests/town.js
 
-      - name: Publish executable into the repository
+      - name: Publish browser game into the repository
         if: github.event_name != 'pull_request'
         run: |
+          cp Fifty_Winters.html "The Sallow.html"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f "The Sallow.exe"
+          git add -f "The Sallow.html"
+          git rm -f --ignore-unmatch "The Sallow.exe"
           if git diff --cached --quiet; then
-            echo "Executable is already current."
+            echo "Browser build is already current."
           else
-            git commit -m "Build The Sallow Windows executable [skip ci]"
+            git commit -m "Publish The Sallow browser build [skip ci]"
             git push
           fi
 
-      - name: Upload Windows executable artifact
+      - name: Upload browser game artifact
         uses: actions/upload-artifact@v4
         with:
-          name: the-sallow-windows
-          path: The Sallow.exe
+          name: the-sallow-browser-game
+          path: Fifty_Winters.html
           if-no-files-found: error
           retention-days: 30
