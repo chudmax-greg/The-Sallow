@@ -27,20 +27,93 @@ function paintChunk(ci,budgetMs){
       const ty=J.ty,tx=J.tx;const t=map[idx(tx,ty)],base=COB[idx(tx,ty)]?T.ROAD:t===T.WALL&&bIdx[idx(tx,ty)]>=0?(ty>=MH_W&&!(map[idx(tx,ty+1)]===T.FLOOR&&map[idx(tx,ty-1)]===T.FLOOR)?T.VOID:T.FLOOR):floorBase(t);
     const rowOff=Math.floor(hh(tx,ty,4)*64);
     for(let py=ty*32;py<ty*32+32;py++)for(let px=tx*32;px<tx*32+32;px++){const o=((py-cy0)*cw+(px-cx0))*4,h1=ph(px,py);let r,g2,b;
-      if(base===T.GROUND){const broad=n1(px,py),patch=n2(px,py),grain=n3(px,py),micro=n4(px,py),organic=broad*.48+patch*.34+grain*.18,gm=clamp((organic-.28)*2.65,0,1),m=.72+.31*grain+.12*micro+(h1-.5)*.24;
-        const bare=clamp((patch*.62+grain*.38-.43)*2.5,0,.82),moss=clamp((.53-broad)*1.85,0,.55),damp=clamp((.42-grain)*1.7,0,.5),dry=clamp((grain-.62)*1.8,0,.55);
-        r=57+27*gm+20*bare-15*moss-7*damp+8*dry;g2=58+31*gm+13*bare-8*moss-5*damp+4*dry;b=43+13*gm-7*bare-8*moss-4*damp;
-        if(micro>.91&&grain>.55){r-=8;g2-=7;b-=5}else if(micro<.08&&patch>.55){r+=8;g2+=7;b+=5}
-        if(h1<.025){r-=14;g2-=12;b-=9}else if(h1>.985){r+=15;g2+=13;b+=9}
-        if(grain>.72&&h1<.28){r-=7;g2+=4;b-=6}
-        r*=m;g2*=m;b*=m}
-      else if(base===T.ROAD&&COB[idx(tx,ty)]){const m=.76+.2*n2(px,py)+.12*n3(px,py)+(h1-.5)*.18,cr=py/5|0,off=(cr%2)*4,cs=(px+off)>>3,cu=(px+off)&7,cv=py-cr*5,st=hh(cs,cr,6),wear=hh(cs,cr,9),edge=cu===1||cv===1?1.16:cu===7||cv===4?.78:1;if(cu===0||cv===0){r=28;g2=27;b=25}else{const stone=wear>.82?-.12:wear<.14?.12:0;r=(68+st*28+stone*18)*m*edge;g2=(65+st*25+stone*17)*m*edge;b=(58+st*21+stone*14)*m*edge;if(h1<.025){r-=9;g2-=8;b-=7}}}
-      else if(base===T.ROAD){const broad=n1(px,py),grain=n2(px,py),fine=n3(px,py),micro=n4(px,py),wear=clamp((broad*.7+grain*.3-.42)*2.8,0,1),rut=((py&31)>9&&(py&31)<13)||((py&31)>21&&(py&31)<25),m=.74+.24*grain+.12*fine+.08*micro+(h1-.5)*.2;
-        r=(54+19*wear+(rut?-5:0))*m;g2=(52+18*wear+(rut?-5:0))*m;b=(49+17*wear+(rut?-4:0))*m;
-        if(fine>.72&&h1<.35){r+=12;g2+=11;b+=9}if(micro>.94&&fine>.58){r-=10;g2-=9;b-=7}else if(micro<.05&&fine>.4){r+=7;g2+=6;b+=5}if(h1<.018){r=35;g2=33;b=31}else if(h1>.993){r+=17;g2+=16;b+=13}}
-      else if(base===T.DIRT){const m=.74+.26*n2(px,py)+.16*n3(px,py)+.08*n4(px,py)+(h1-.5)*.22,lx=(map[idx(tx,ty-1)]===T.DIRT&&map[idx(tx,ty+1)]===T.DIRT)?px&31:py&31,rut=(lx>6&&lx<12)||(lx>20&&lx<26),soil=n1(px,py);r=(rut?61:88)+soil*9;g2=(rut?49:69)+soil*8;b=(rut?36:48)+soil*6;if(h1<.035){r-=13;g2-=11;b-=8}else if(h1>.98){r+=18;g2+=15;b+=10}}
-      else if(base===T.FIELD){const m=.76+.24*n2(px,py)+.12*n3(px,py)+.08*n4(px,py)+(h1-.5)*.2,row=(py%9)<2,furrow=((py+Math.floor(n1(px,py)*5))%18)<2,soil=n1(px,py);r=(row?43:furrow?58:74)+soil*10;g2=(row?36:furrow?47:57)+soil*8;b=(row?26:furrow?32:39)+soil*6;if(!row&&h1<.055){r=112;g2=91;b=48}else if(row&&h1>.96){r+=12;g2+=10;b+=5}r*=m;g2*=m;b*=m}
-      else if(base===T.RAIL){const m=.8+.24*n2(px,py)+(h1-.5)*.28,oxid=n3(px,py);r=(oxid>.72?92:58)*m;g2=(oxid>.72?62:60)*m;b=(oxid>.72?42:59)*m;if(h1<.2){r+=20;g2+=18;b+=15}}
+      if(base===T.GROUND){
+        // Deep, irregular ground: overlapping earth, dead grass, moss and damp patches.
+        // The large forms are world-space noise, so they read as terrain, not tile speckle.
+        const broad=n1(px,py),patch=n2(px,py),grain=n3(px,py),micro=n4(px,py);
+        const meadow=clamp((broad*.62+patch*.38-.30)*2.2,0,1);
+        const bare=clamp((patch*.58+grain*.42-.48)*2.7,0,1);
+        const moss=clamp((.55-broad)*2.1,0,1),damp=clamp((.44-grain)*1.8,0,1);
+        const m=.78+.2*grain+.1*micro+(h1-.5)*.16;
+        r=42+meadow*19+bare*28-moss*7-damp*8;
+        g2=48+meadow*28+bare*8-moss*9-damp*6;
+        b=34+meadow*9-bare*9-moss*7-damp*5;
+        // Irregular blades, exposed soil and small stones break up broad color fields.
+        if(grain>.68&&patch>.48){r-=8;g2+=7;b-=7}
+        if(micro>.9&&grain>.52){r+=13;g2+=12;b+=8}
+        if(micro<.1&&patch>.58){r-=9;g2-=8;b-=5}
+        if(h1<.025){r-=13;g2-=11;b-=8}else if(h1>.985){r+=13;g2+=12;b+=8}
+        r*=m;g2*=m;b*=m
+      }
+      else 
+      else if(base===T.ROAD&&COB[idx(tx,ty)]){
+        // Uneven old cobbles, each stone has a raised worn face and dark mortar.
+        const m=.82+.16*n2(px,py)+.08*n3(px,py)+(h1-.5)*.1;
+        const cr=Math.floor(py/7),off=(cr&1)*5,xx=((px+off)%10+10)%10,yy=py-cr*7;
+        const st=hh(Math.floor((px+off)/10),cr,6),wear=hh(Math.floor((px+off)/10),cr,9);
+        if(xx<1||yy<1){r=29;g2=27;b=25}
+        else{
+          const mineral=wear>.82?-.12:wear<.14?.14:0;
+          const face=(xx===1||yy===1)?1.13:xx>8||yy>5?.76:1;
+          r=(66+st*29+mineral*24)*m*face;
+          g2=(63+st*27+mineral*22)*m*face;
+          b=(56+st*24+mineral*19)*m*face;
+          if(h1<.018){r-=11;g2-=10;b-=8}
+        }
+      }
+      else 
+      else if(base===T.ROAD){
+        // Broad wheel-worn lanes with paired ruts, compacted center and gravel shoulders.
+        const broad=n1(px,py),grain=n2(px,py),fine=n3(px,py),micro=n4(px,py);
+        const across=py&31,edge=Math.min(across,31-across);
+        const rut=(across>7&&across<12)||(across>20&&across<25);
+        const center=clamp((10-edge)/10,0,1),wear=clamp((broad*.62+grain*.38-.38)*2.4,0,1);
+        const m=.82+.16*grain+.08*fine+(h1-.5)*.12;
+        r=(61+wear*18-center*7+(rut?-8:0))*m;
+        g2=(57+wear*16-center*6+(rut?-7:0))*m;
+        b=(51+wear*14-center*5+(rut?-6:0))*m;
+        if(fine>.7&&micro>.45){r+=15;g2+=13;b+=10}
+        if(micro>.92&&fine>.6){r-=12;g2-=11;b-=8}
+        if(h1<.018){r=34;g2=32;b=29}else if(h1>.992){r+=17;g2+=16;b+=13}
+      }
+      else 
+      else if(base===T.DIRT){
+        // Bare packed soil: clods, darker damp troughs and warm exposed earth.
+        const broad=n1(px,py),grain=n2(px,py),fine=n3(px,py),micro=n4(px,py);
+        const rut=((py&31)>8&&(py&31)<14)||((py&31)>21&&(py&31)<27);
+        const clod=clamp((grain*.6+fine*.4-.45)*2.2,0,1),damp=clamp((.42-broad)*2,0,1);
+        const m=.84+.15*grain+.08*fine+(h1-.5)*.16;
+        r=(rut?57:79)+clod*17-damp*9;
+        g2=(rut?43:58)+clod*12-damp*8;
+        b=(rut?31:39)+clod*7-damp*5;
+        if(micro>.92&&fine>.5){r+=16;g2+=13;b+=8}
+        if(h1<.025){r-=14;g2-=12;b-=9}else if(h1>.98){r+=16;g2+=13;b+=9}
+        r*=m;g2*=m;b*=m
+      }
+      else 
+      else if(base===T.FIELD){
+        // Harvested Midwestern earth with visible furrow bands, stubble and straw.
+        const broad=n1(px,py),grain=n2(px,py),fine=n3(px,py),row=(py%12)<3;
+        const furrow=((py+Math.floor(broad*7))%24)<3,soil=grain*.6+fine*.4;
+        const m=.84+.14*grain+.08*fine+(h1-.5)*.12;
+        r=(row?42:furrow?56:73)+soil*13;
+        g2=(row?34:furrow?43:53)+soil*11;
+        b=(row?25:furrow?30:34)+soil*7;
+        if(!row&&fine>.72&&h1<.36){r+=27;g2+=20;b+=8}
+        if(row&&h1>.94){r+=17;g2+=13;b+=5}
+        r*=m;g2*=m;b*=m
+      }
+      else 
+      else if(base===T.RAIL){
+        // Weathered ballast and oxidized iron sleepers, with coarse gravel.
+        const m=.82+.16*n2(px,py)+(h1-.5)*.18,oxid=n3(px,py),stone=n4(px,py);
+        r=(oxid>.72?104:53)+stone*24;
+        g2=(oxid>.72?65:55)+stone*22;
+        b=(oxid>.72?39:48)+stone*19;
+        if(h1<.2){r+=20;g2+=18;b+=15}
+        r*=m;g2*=m;b*=m
+      }
+      else 
       else if(base===T.FLOOR){
         // Hand-painted plank floor: broad, staggered boards with warm worn edges,
         // dark seams, knots, nail heads and long grain. All variation is world-seeded.
