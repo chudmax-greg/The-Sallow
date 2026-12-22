@@ -2,7 +2,7 @@ name: Build and map checks
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "art/56-years-of-decay"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
