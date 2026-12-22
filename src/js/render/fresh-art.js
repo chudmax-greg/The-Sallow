@@ -122,7 +122,7 @@ function paintChunk(ci,budgetMs){faPaintChunk(ci,budgetMs)}
 
 // New wall language: heavy, individually legible materials with deep joints and chipped edges.
 function wallBand(f,b,t,interior){
-  const Y=32,H=40,m=b.mat||0,seed=(b.x||0)*31+(b.y||0)*17;
+  const Y=32,H=64+WEX,m=b.mat||0,seed=(b.x||0)*31+(b.y||0)*17;
   if(t===T.PAL){f(0,Y,32,H,'#17130f');for(let x=0;x<32;x+=8){f(x,Y,7,H,'#493522');f(x+1,Y,2,H,'#725338');f(x+5,Y,1,H,'#241a12')}return}
   if(interior){const p=b.kind==='BARN'||m===6?'#33291f':b.paper||'#6b6253';f(0,Y,32,H,p);for(let y=Y+4;y<Y+H;y+=8){f(0,y,32,1,'rgba(17,13,10,.55)');f(2+(faHash(seed,y,1)*25|0),y+2,1,4,'rgba(18,13,9,.32)')}return}
   const palettes={
