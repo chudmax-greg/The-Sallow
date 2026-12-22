@@ -27,7 +27,7 @@ jobs:
         with:
           go-version: "1.21.x"
 
-      - name: Build the Windows launcher
+      - name: Build the single-file Windows game
         run: |
           cp Fifty_Winters.html tools/launcher/game.html
           cd tools/launcher
@@ -50,10 +50,3 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Upload browser fallback
-        uses: actions/upload-artifact@v4
-        with:
-          name: the-sallow-browser-game
-          path: Fifty_Winters.html
-          if-no-files-found: error
-          retention-days: 30
