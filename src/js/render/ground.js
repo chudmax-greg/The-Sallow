@@ -45,7 +45,6 @@ function paintChunk(ci,budgetMs){
         if(h1<.025){r-=13;g2-=11;b-=8}else if(h1>.985){r+=13;g2+=12;b+=8}
         r*=m;g2*=m;b*=m
       }
-      else 
       else if(base===T.ROAD&&COB[idx(tx,ty)]){
         // Uneven old cobbles, each stone has a raised worn face and dark mortar.
         const m=.82+.16*n2(px,py)+.08*n3(px,py)+(h1-.5)*.1;
@@ -61,7 +60,6 @@ function paintChunk(ci,budgetMs){
           if(h1<.018){r-=11;g2-=10;b-=8}
         }
       }
-      else 
       else if(base===T.ROAD){
         // Broad wheel-worn lanes with paired ruts, compacted center and gravel shoulders.
         const broad=n1(px,py),grain=n2(px,py),fine=n3(px,py),micro=n4(px,py);
@@ -76,7 +74,6 @@ function paintChunk(ci,budgetMs){
         if(micro>.92&&fine>.6){r-=12;g2-=11;b-=8}
         if(h1<.018){r=34;g2=32;b=29}else if(h1>.992){r+=17;g2+=16;b+=13}
       }
-      else 
       else if(base===T.DIRT){
         // Bare packed soil: clods, darker damp troughs and warm exposed earth.
         const broad=n1(px,py),grain=n2(px,py),fine=n3(px,py),micro=n4(px,py);
@@ -90,7 +87,6 @@ function paintChunk(ci,budgetMs){
         if(h1<.025){r-=14;g2-=12;b-=9}else if(h1>.98){r+=16;g2+=13;b+=9}
         r*=m;g2*=m;b*=m
       }
-      else 
       else if(base===T.FIELD){
         // Harvested Midwestern earth with visible furrow bands, stubble and straw.
         const broad=n1(px,py),grain=n2(px,py),fine=n3(px,py),row=(py%12)<3;
@@ -103,7 +99,6 @@ function paintChunk(ci,budgetMs){
         if(row&&h1>.94){r+=17;g2+=13;b+=5}
         r*=m;g2*=m;b*=m
       }
-      else 
       else if(base===T.RAIL){
         // Weathered ballast and oxidized iron sleepers, with coarse gravel.
         const m=.82+.16*n2(px,py)+(h1-.5)*.18,oxid=n3(px,py),stone=n4(px,py);
@@ -113,7 +108,6 @@ function paintChunk(ci,budgetMs){
         if(h1<.2){r+=20;g2+=18;b+=15}
         r*=m;g2*=m;b*=m
       }
-      else 
       else if(base===T.FLOOR){
         // Hand-painted plank floor: broad, staggered boards with warm worn edges,
         // dark seams, knots, nail heads and long grain. All variation is world-seeded.
