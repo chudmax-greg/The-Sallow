@@ -1,0 +1,38 @@
+{
+  "name": "the-sallow",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The Sallow",
+  "main": "desktop/main.js",
+  "scripts": {
+    "build:windows": "electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "latest",
+    "electron-builder": "latest",
+    "playwright": "latest"
+  },
+  "build": {
+    "appId": "com.thesallow.game",
+    "productName": "The Sallow",
+    "asar": true,
+    "files": [
+      "desktop/**/*",
+      "Fifty_Winters.html"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "The Sallow.exe"
+    }
+  }
+}
