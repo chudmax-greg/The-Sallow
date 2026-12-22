@@ -9,17 +9,29 @@ function wallBand(f,b,t,interior){const Y=32,H=WEX;
   else if(m===4){f(0,Y,32,H,'#3a1610');for(let bx=0;bx<32;bx+=5){const bc=fpick(['#6a2a1e','#5e261a','#72301f']);f(bx,Y,4,H,bc);f(bx,Y,1,H,hex2(bc,10));f(bx+4,Y,1,H,'#2a100a')}}
   else if(m===6){f(0,Y,32,H,'#3a2e20');for(let r=0;r<H/8;r++){const yy=Y+r*8,off=(r%2)*6;for(let bx=-off;bx<32;bx+=12)f(bx,yy,11,7,fpick(['#4a3a28','#52402c','#443624']))}}
   else{const base=m===5?'#aaa292':m===1?'#57432f':b.paint;for(let yy=Y;yy<Y+H;yy+=6){const bc=hex2(base,R(-6,6));f(0,yy,32,6,bc);f(0,yy,32,1,hex2(base,12));f(0,yy+5,32,1,m===5?'#5a5448':'#2a2018')}}
-  // Fine age, moisture and material grain unify the wall surfaces with the character art.
+  // Weathering is tied to the building's world position, so the same wall always keeps its own marks.
   if(!interior){
+    const wx=(b.x||0)*32,wy=(b.y||0)*32;
     for(let yy=Y+5;yy<Y+H-2;yy+=5)for(let xx=1;xx<31;xx+=4){
-      const h=hh(xx+((b.x||0)*32),yy+((b.y||0)*32),31),v=hh(xx,yy,32);
-      if(h>.91)f(xx,yy,1,1,'rgba(12,9,7,.34)');
-      else if(h<.075)f(xx,yy,2,1,'rgba(210,190,150,.12)');
-      if(v>.965&&yy>Y+8){f(xx,yy,1,Math.min(8,Y+H-yy-1),'rgba(18,14,10,.22)')}
+      const h=hh(xx+wx,yy+wy,31),v=hh(xx+wx,yy+wy,32);
+      if(h>.91)f(xx,yy,1,1,'rgba(12,9,7,.38)');
+      else if(h<.075)f(xx,yy,2,1,'rgba(210,190,150,.14)');
+      if(v>.965&&yy>Y+8)f(xx,yy,1,Math.min(8,Y+H-yy-1),'rgba(18,14,10,.25)');
     }
-    for(let xx=0;xx<32;xx+=2){const moss=hh(xx+(b.x||0)*32,(b.y||0)*32,35);if(moss>.78)f(xx,Y+H-3,2,2,'rgba(54,68,34,.42)')}
+    // Long, irregular rain trails give the facade a history instead of an even noise layer.
+    for(let k=0;k<4;k++){const h=hh(wx+k*19,wy+k*31,46);if(h>.34){const xx=2+(hh(wx+k*23,wy,47)*27|0),top=Y+3+(hh(wx,wy+k*13,48)*9|0),len=7+(hh(wx+k*7,wy,49)*22|0);f(xx,top,1,len,'rgba(17,13,10,.22)');if(h>.78)f(xx+1,top+3,1,Math.max(3,len-8),'rgba(12,10,8,.16)')}}
+    // Material-specific chips, grain, mortar breaks and fasteners.
+    for(let k=0;k<14;k++){const h=hh(wx+k*11,wy+k*17,52),xx=1+(hh(wx+k*5,wy,53)*29|0),yy=Y+5+(hh(wx,wy+k*7,54)*(H-12)|0);
+      if(m===0||m===3){if(h>.64){f(xx,yy,1+(h>.91?1:0),1,'rgba(15,11,9,.32)');if(h>.88)f(xx,yy+1,1,1,'rgba(190,166,128,.16)')}}
+      else if(m===4||m===6||m===1||m===2){if(h>.35){f(xx,yy,1,Math.max(2,2+(h*9|0)),'rgba(18,12,8,.2)');if(h>.82)f(xx+1,yy+2,1,1,'rgba(190,160,120,.22)')}if(k%4===0)f(xx,yy+4,1,1,'rgba(10,8,6,.45)')}
+      else if(h>.78)f(xx,yy,2,1,'rgba(35,27,19,.24)');
+    }
+    // Damp, dirty footings and moss gather where the wall meets the ground.
+    f(0,Y+H-4,32,4,'rgba(13,12,9,.16)');
+    for(let xx=0;xx<32;xx+=2){const moss=hh(xx+wx,wy,35),stain=hh(xx+wx,wy+H,55);if(moss>.72)f(xx,Y+H-3,2,2,'rgba(54,68,34,.5)');if(stain>.8)f(xx,Y+H-7,2,3,'rgba(30,22,15,.24)')}
+    if(m===4||m===6||m===1||m===2){for(let xx=3;xx<32;xx+=7){const nail=hh(wx+xx,wy,56);if(nail>.42){f(xx,Y+8,1,1,'rgba(15,12,9,.65)');f(xx,Y+9,1,1,'rgba(180,150,112,.2)')}}}
   }
-  f(0,Y,32,3,'rgba(10,8,6,.45)')}
+  f(0,Y,32,3,'rgba(10,8,6,.48)')}
 function mk2(w,h,fn){const c=document.createElement('canvas');c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.scale(2,2);fn((x,y,ww,hh,col)=>{g.fillStyle=col;g.fillRect(x,y,ww,hh)},g);c.lw=w;c.lh=h;return c}
 const STRUCT_SPR={
   silo:mk2(58,132,f=>{f(3,18,52,112,'#0e0b09');const cols=['#5a564c','#6a665a','#7e786a','#8e8878','#9a9484','#8e8878','#7e786a','#6a665a','#5a564c'];for(let i=0;i<9;i++)f(4+i*5.6,20,5.6,108,cols[i]);for(let yy=26;yy<126;yy+=9)f(4,yy,50,1,'#4a463e');
@@ -219,8 +231,16 @@ function roofAlt(f,b,w,h,ox,oy){const horiz=w>=h;
   // Roof wear: sun-faded shingle edges, soot, and irregular damp patches.
   for(let yy=oy+3;yy<oy+h-2;yy+=6)for(let xx=ox+2;xx<ox+w-2;xx+=10){
     const n=hh((b.x||0)*32+xx,(b.y||0)*32+yy,41);
-    if(n>.9)f(xx,yy,Math.min(5,ox+w-xx),1,'rgba(12,10,9,.42)');
-    else if(n<.06)f(xx+1,yy+1,Math.min(4,ox+w-xx-1),1,'rgba(170,150,120,.16)');
+    if(n>.9)f(xx,yy,Math.min(5,ox+w-xx),1,'rgba(12,10,9,.46)');
+    else if(n<.06)f(xx+1,yy+1,Math.min(4,ox+w-xx-1),1,'rgba(170,150,120,.18)');
+    const edge=hh((b.x||0)*32+xx,(b.y||0)*32+yy,42);
+    if(edge>.86)f(xx,yy+2,Math.min(6,ox+w-xx),1,'rgba(8,7,6,.24)');
+  }
+  // A few readable shingle edges and worn seams add structure at the game's native zoom.
+  for(let yy=oy+8,row=0;yy<oy+h-5;yy+=12,row++)for(let xx=ox+5+(row%2)*5;xx<ox+w-5;xx+=18){
+    const n=hh((b.x||0)*32+xx,(b.y||0)*32+yy,43);
+    if(n>.42)f(xx,yy,Math.min(7,ox+w-xx),1,'rgba(16,12,10,.3)');
+    if(n<.12)f(xx+1,yy+1,Math.min(5,ox+w-xx-1),1,'rgba(190,164,128,.18)');
   }
   for(let k=0;k<R(2,5);k++){const mx=ox+R(6,w-8),my=oy+R(4,h-6),r=R(3,7);blob(f,mx,my,r,'#2a3420',.7);blob(f,mx-1,my-1,Math.max(1,r-2),MOSS[R(0,3)],.75)}
   f(ox,oy+h,w,2,'#4a4440');f(ox,oy+h,w,1,'#6a625a');for(let k=0;k<6;k++)f(ox+R(2,w-3),oy+h+2,1,R(2,5),'#3a2a20')}
