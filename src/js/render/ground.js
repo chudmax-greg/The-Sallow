@@ -41,10 +41,51 @@ function paintChunk(ci,budgetMs){
       else if(base===T.DIRT){const m=.74+.26*n2(px,py)+.16*n3(px,py)+.08*n4(px,py)+(h1-.5)*.22,lx=(map[idx(tx,ty-1)]===T.DIRT&&map[idx(tx,ty+1)]===T.DIRT)?px&31:py&31,rut=(lx>6&&lx<12)||(lx>20&&lx<26),soil=n1(px,py);r=(rut?61:88)+soil*9;g2=(rut?49:69)+soil*8;b=(rut?36:48)+soil*6;if(h1<.035){r-=13;g2-=11;b-=8}else if(h1>.98){r+=18;g2+=15;b+=10}}
       else if(base===T.FIELD){const m=.76+.24*n2(px,py)+.12*n3(px,py)+.08*n4(px,py)+(h1-.5)*.2,row=(py%9)<2,furrow=((py+Math.floor(n1(px,py)*5))%18)<2,soil=n1(px,py);r=(row?43:furrow?58:74)+soil*10;g2=(row?36:furrow?47:57)+soil*8;b=(row?26:furrow?32:39)+soil*6;if(!row&&h1<.055){r=112;g2=91;b=48}else if(row&&h1>.96){r+=12;g2+=10;b+=5}r*=m;g2*=m;b*=m}
       else if(base===T.RAIL){const m=.8+.24*n2(px,py)+(h1-.5)*.28,oxid=n3(px,py);r=(oxid>.72?92:58)*m;g2=(oxid>.72?62:60)*m;b=(oxid>.72?42:59)*m;if(h1<.2){r+=20;g2+=18;b+=15}}
-      else if(base===T.FLOOR){const pr=py>>3,seg=Math.floor((px+rowOff+pr*23)/56),tone=.68+.46*hh(seg,pr,5),grain=(n2(px,py)-.5)*.14+(n3(px,py)-.5)*.11+(n4(px,py)-.5)*.06,board=(px+rowOff+pr*23)%56,stain=clamp((n1(px,py)-.72)*2.8,0,.42),knoth=hh(seg,pr,8);
-        r=91*(tone+grain);g2=66*(tone+grain);b=46*(tone+grain);if((py&7)===7){r=29;g2=21;b=16}else if(board===0){r=35;g2=25;b=18}else if(board===1){r+=13;g2+=9;b+=6}
-        if(knoth>.92&&board>15&&board<25&&((py+rowOff)%8)<2){r-=13;g2-=10;b-=7}if(h1<.012){r*=.58;g2*=.58;b*=.58}r*=1-stain;g2*=1-stain;b*=1-stain*.8}
-      else if(base===T.OUT){const m=.76+.28*n2(px,py)+.12*n3(px,py)+(h1-.5)*.2,stone=n1(px,py);r=(76+stone*20)*m;g2=(65+stone*17)*m;b=(48+stone*12)*m;if(h1<.025){r+=22;g2+=19;b+=13}else if(h1>.99){r-=12;g2-=10;b-=8}}
+      else if(base===T.FLOOR){
+        // Hand-painted plank floor: broad, staggered boards with warm worn edges,
+        // dark seams, knots, nail heads and long grain. All variation is world-seeded.
+        const yy=py+rowOff,boardRow=Math.floor(yy/10),rowY=((yy%10)+10)%10;
+        const stagger=(boardRow&1)?31:0,boardX=((px+stagger)%64+64)%64;
+        const plank=Math.floor((px+stagger)/64),tone=.78+.28*hh(plank,boardRow,5);
+        const grain=n2(px,py)*.12+n3(px,py)*.09+n4(px,py)*.045;
+        const stain=clamp((n1(px,py)-.68)*2.2,0,.48),wear=clamp((n3(px,py)-.52)*1.5,0,.34);
+        const knot=hh(plank,boardRow,8),longGrain=hh(Math.floor((px+stagger)/7),boardRow,12);
+        r=(104+grain*115+longGrain*8)*tone;g2=(73+grain*88+longGrain*5)*tone;b=(49+grain*60+longGrain*3)*tone;
+        // Deep seams and a bevel-lit upper edge give each board a physical lip.
+        if(rowY===0){r*=.48;g2*=.47;b*=.43}
+        else if(rowY===1){r+=12;g2+=8;b+=4}
+        else if(rowY===9){r*=.62;g2*=.59;b*=.53}
+        if(boardX===0){r*=.48;g2*=.45;b*=.4}
+        else if(boardX===1){r+=11;g2+=7;b+=3}
+        // Saw marks and irregular grain streaks run with the plank.
+        if(longGrain>.76&&rowY>2&&rowY<8&&boardX>5&&boardX<59){r-=9;g2-=7;b-=5}
+        if(longGrain<.18&&rowY===4&&boardX>9&&boardX<53){r+=8;g2+=5;b+=2}
+        // Small dark knots and fine checking, not uniform decorative noise.
+        if(knot>.91&&boardX>17&&boardX<43&&rowY>=3&&rowY<=6){r-=28;g2-=22;b-=15}
+        if(hh(plank,boardRow,19)>.88&&boardX>10&&boardX<55&&rowY===7){r*=.62;g2*=.6;b*=.55}
+        if(stain>.05){r*=1-stain*.65;g2*=1-stain*.72;b*=1-stain*.78}
+        if(wear>.08&&rowY===2){r+=wear*18;g2+=wear*13;b+=wear*7}
+        // Old iron nail heads near plank ends.
+        const nailX=boardX===5||boardX===58,nailY=rowY===2||rowY===7;
+        if(nailX&&nailY&&hh(plank,boardRow,25)>.18){r=55;g2=49;b=39}
+        if(h1<.008){r*=.55;g2*=.52;b*=.46}
+      }
+      else if(base===T.OUT){
+        // Worn limestone / slate flags: large staggered slabs, pale bevels,
+        // recessed mortar and cool mineral variation.
+        const row=Math.floor(py/16),rowY=py-row*16,off=(row&1)?16:0;
+        const xx=((px+off)%32+32)%32,yy=rowY,stone=hh(Math.floor((px+off)/32),row,31);
+        const mineral=n1(px,py)*.22+n2(px,py)*.12+n3(px,py)*.07;
+        const face=.84+.22*stone+mineral+(h1-.5)*.08;
+        r=(91+mineral*45)*face;g2=(87+mineral*43)*face;b=(76+mineral*39)*face;
+        // Mortar joints, chipped edges, and a soft top-left worn bevel.
+        if(xx<1||yy<1){r*=.42;g2*=.41;b*=.39}
+        else if(xx===1||yy===1){r+=15;g2+=14;b+=12}
+        if(xx===31||yy===15){r*=.66;g2*=.64;b*=.61}
+        if((xx<3||xx>28)&&(yy<3||yy>12)&&stone>.78){r-=9;g2-=8;b-=7}
+        if(hh(Math.floor((px+off)/32),row,34)>.86&&xx>5&&xx<27&&yy>4&&yy<13){r-=12;g2-=11;b-=9}
+        if(h1<.012){r-=13;g2-=12;b-=10}
+      }
       else if(base===T.VOID){r=5;g2=5;b=6}
       else{r=g2=b=40}
       D[o]=r;D[o+1]=g2;D[o+2]=b;D[o+3]=255}}
@@ -83,10 +124,20 @@ function decalTile(x,y){const i=idx(x,y),t=map[i],px=x*32,py=y*32,s=shade[i],P2=
       if(s<.22){let cx=px+R(4,26),cy=py;const len=R(10,18);for(let k=0;k<len;k++){P2(cx,cy,1,2,'#22201d');P2(cx+1,cy,1,1,'#4a4642');if(k%4===2)P2(cx+1,cy,2,1,fpick(['#4e5c32','#5a6a3a']));if(k%7===3){let bx=cx,by=cy;for(let j=0;j<5;j++){bx+=R(0,1)?1:-1;by+=1;P2(bx,by,1,1,'#26241f')}}cx+=R(-1,1);cy+=2}}
       if(s>.93){const ex=px+R(4,14),ey=py+R(6,16),ew=R(10,16),eh=R(5,8);for(let yy=0;yy<eh;yy++){const w=Math.round(ew*Math.sqrt(1-((yy-eh/2)/(eh/2))**2));P2(ex+(ew-w)/2|0,ey+yy,w,1,'#23272c')}P2(ex+3,ey+2,ew-8,1,'#4a5662');P2(ex+5,ey+3,3,1,'#6a7682')}
       for(let q=0;q<4;q++){const nt=tAt(x+DX[q],y+DY[q]);if(nt!==T.GROUND&&nt!==T.TREE)continue;for(let k=0;k<14;k++){const e=R(0,31),dpt=Math.floor(Math.random()**2*7);const gx=q===0?px+31-dpt:q===1?px+dpt:px+e,gy=q===2?py+31-dpt:q===3?py+dpt:py+e;P2(gx,gy,1,1,fpick(['#4e5c32','#5a6a3a','#3a4628','#6a7a44']))}}}
-    else if(base===T.FLOOR){if(Math.random()<.25)for(let k=0;k<R(3,8);k++)P2(px+R(1,29),py+R(1,29),R(1,2),1,fpick(['#7a7468','#5a554e','#a8a090','#8aa0a8','#4a3a2a']));
-      if(Math.random()<.18){P2(px+R(4,24),py+R(4,24),R(4,7),R(3,5),'#bcb4a2');}
-      for(let r=0;r<4;r++)if(Math.random()<.5)P2(px+R(2,29),py+r*8+3,1,1,'#2a1e16');
-      if(Math.random()<.025&&t===T.FLOOR){const hx=px+R(4,16),hy=py+R(6,16);P2(hx,hy,12,8,'#0c0907');P2(hx,hy,12,1,'#6a5036');P2(hx+2,hy+7,8,1,'#3a2a1e');P2(hx-1,hy+1,1,6,'#5a4230');P2(hx+12,hy+2,1,5,'#5a4230')}}
+    else if(base===T.FLOOR){
+      // Sparse, tile-seeded scuffs, split checks and old spills. These sit
+      // inside the plank structure rather than reading as random confetti.
+      const Hf=k=>hh(x,y,500+k),fx=px+3+(Hf(1)*25|0),fy=py+3+(Hf(2)*25|0);
+      if(Hf(3)>.38){const len=5+(Hf(4)*12|0);P2(fx,fy,len,1,'rgba(28,17,10,.32)');P2(fx+1,fy-1,Math.max(2,len-4),1,'rgba(204,157,103,.18)')}
+      if(Hf(5)>.82){P2(fx,fy,3,1,'#39271b');P2(fx+1,fy+1,2,1,'#765438')}
+      if(Hf(6)>.91){P2(fx,fy,5,3,'rgba(24,20,16,.35)');P2(fx+1,fy,3,1,'rgba(166,135,100,.22)')}
+      if(Hf(7)>.94){P2(fx,fy,1,3,'#241910');P2(fx+1,fy+1,1,2,'#241910')}
+    }else if(base===T.OUT){
+      const Hs=k=>hh(x,y,540+k),sx=px+3+(Hs(1)*25|0),sy=py+3+(Hs(2)*25|0);
+      if(Hs(3)>.42){P2(sx,sy,3,1,'rgba(34,31,26,.3)');P2(sx+1,sy-1,2,1,'rgba(190,182,164,.28)')}
+      if(Hs(4)>.88){P2(sx,sy,4,2,'#55534b');P2(sx+1,sy,2,1,'#a49d8d')}
+      if(Hs(5)>.93){P2(sx,sy,2,2,'#4b473f');P2(sx+1,sy-1,1,1,'#c0b8a6')}
+    }
     else if(base===T.OUT){if(Math.random()<.3)for(let k=0;k<4;k++)P2(px+R(1,29),py+R(1,29),R(2,4),1,'#8a7a50')}
     // Deterministic material accents keep the world visually consistent when cached chunks are rebuilt.
     const H=k=>hh(x,y,100+k),spot=(k)=>[px+2+(H(k)*28|0),py+2+(H(k+1)*28|0)];
