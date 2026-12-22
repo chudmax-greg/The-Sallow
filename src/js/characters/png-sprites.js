@@ -3,7 +3,7 @@
 // If an atlas fails to load, the original procedural sprite remains the fallback.
 const ASSETS_DIR='Assets/';
 const ASSET_MANIFEST={
-  sheets:{player_01:{files:{normal:PLAYER_ATLAS_DATA}}},
+  sheets:{player_01:{files:{normal:PLAYER_ATLAS_DATA}},items_01:{files:{normal:ITEM_ATLAS_DATA}}},
   groups:{
     body:'body/',legs:'legs/',boots:'boots/',shirt:'shirt/',top:'top/',
     hair:'hair/',head:'head/',face:'face/',detail:'detail/',scarf:'scarf/',pack:'pack/'
