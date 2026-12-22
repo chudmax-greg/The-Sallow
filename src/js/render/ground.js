@@ -10,7 +10,7 @@ function grassBlock(bx,by){const key=by*4096+bx;let e=GBLK.get(key);if(e)return 
     const h=k=>hh(x,y,60+k),g=vnoise(x,y,5),n=g>.45?1+(h(0)*3|0):(h(0)<.25?1:0);for(let k=0;k<n;k++)e.g[r].push({x:x*TS+4+(h(1+k)*25|0),y:y*TS+6+(h(5+k)*25|0),v:h(9+k)*6|0});
     if(g>.42&&h(13)<.06)e.b[r].push({x:x*TS+16,y:y*TS+24,v:h(14)*3|0})}
   if(GBLK.size>60)for(const k of [...GBLK.keys()].slice(0,24))GBLK.delete(k);GBLK.set(key,e);return e}
-function paintChunk(ci,budgetMs){
+function paintChunkLegacy(ci,budgetMs){
   const ch=FCH[ci];if(ch.g&&!ch.job)return;const dl=performance.now()+(budgetMs==null?1e9:budgetMs);PAINTING=true;
   if(!ch.job){
     const cx0=(ci%FCX)*FCS,cy0=(ci/FCX|0)*FCS,cw=Math.min(FCS,MW*32-cx0),chh=Math.min(FCS,MH*32-cy0);
@@ -27,26 +27,120 @@ function paintChunk(ci,budgetMs){
       const ty=J.ty,tx=J.tx;const t=map[idx(tx,ty)],base=COB[idx(tx,ty)]?T.ROAD:t===T.WALL&&bIdx[idx(tx,ty)]>=0?(ty>=MH_W&&!(map[idx(tx,ty+1)]===T.FLOOR&&map[idx(tx,ty-1)]===T.FLOOR)?T.VOID:T.FLOOR):floorBase(t);
     const rowOff=Math.floor(hh(tx,ty,4)*64);
     for(let py=ty*32;py<ty*32+32;py++)for(let px=tx*32;px<tx*32+32;px++){const o=((py-cy0)*cw+(px-cx0))*4,h1=ph(px,py);let r,g2,b;
-      if(base===T.GROUND){const broad=n1(px,py),patch=n2(px,py),grain=n3(px,py),micro=n4(px,py),organic=broad*.48+patch*.34+grain*.18,gm=clamp((organic-.28)*2.65,0,1),m=.72+.31*grain+.12*micro+(h1-.5)*.24;
-        const bare=clamp((patch*.62+grain*.38-.43)*2.5,0,.82),moss=clamp((.53-broad)*1.85,0,.55),damp=clamp((.42-grain)*1.7,0,.5),dry=clamp((grain-.62)*1.8,0,.55);
-        r=57+27*gm+20*bare-15*moss-7*damp+8*dry;g2=58+31*gm+13*bare-8*moss-5*damp+4*dry;b=43+13*gm-7*bare-8*moss-4*damp;
-        if(micro>.91&&grain>.55){r-=8;g2-=7;b-=5}else if(micro<.08&&patch>.55){r+=8;g2+=7;b+=5}
-        if(h1<.025){r-=14;g2-=12;b-=9}else if(h1>.985){r+=15;g2+=13;b+=9}
-        if(grain>.72&&h1<.28){r-=7;g2+=4;b-=6}
-        r*=m;g2*=m;b*=m}
-      else if(base===T.ROAD&&COB[idx(tx,ty)]){const m=.76+.2*n2(px,py)+.12*n3(px,py)+(h1-.5)*.18,cr=py/5|0,off=(cr%2)*4,cs=(px+off)>>3,cu=(px+off)&7,cv=py-cr*5,st=hh(cs,cr,6),wear=hh(cs,cr,9),edge=cu===1||cv===1?1.16:cu===7||cv===4?.78:1;if(cu===0||cv===0){r=28;g2=27;b=25}else{const stone=wear>.82?-.12:wear<.14?.12:0;r=(68+st*28+stone*18)*m*edge;g2=(65+st*25+stone*17)*m*edge;b=(58+st*21+stone*14)*m*edge;if(h1<.025){r-=9;g2-=8;b-=7}}}
-      else if(base===T.ROAD){const broad=n1(px,py),grain=n2(px,py),fine=n3(px,py),micro=n4(px,py),wear=clamp((broad*.7+grain*.3-.42)*2.8,0,1),rut=((py&31)>9&&(py&31)<13)||((py&31)>21&&(py&31)<25),m=.74+.24*grain+.12*fine+.08*micro+(h1-.5)*.2;
-        r=(54+19*wear+(rut?-5:0))*m;g2=(52+18*wear+(rut?-5:0))*m;b=(49+17*wear+(rut?-4:0))*m;
-        if(fine>.72&&h1<.35){r+=12;g2+=11;b+=9}if(micro>.94&&fine>.58){r-=10;g2-=9;b-=7}else if(micro<.05&&fine>.4){r+=7;g2+=6;b+=5}if(h1<.018){r=35;g2=33;b=31}else if(h1>.993){r+=17;g2+=16;b+=13}}
-      else if(base===T.DIRT){const m=.74+.26*n2(px,py)+.16*n3(px,py)+.08*n4(px,py)+(h1-.5)*.22,lx=(map[idx(tx,ty-1)]===T.DIRT&&map[idx(tx,ty+1)]===T.DIRT)?px&31:py&31,rut=(lx>6&&lx<12)||(lx>20&&lx<26),soil=n1(px,py);r=(rut?61:88)+soil*9;g2=(rut?49:69)+soil*8;b=(rut?36:48)+soil*6;if(h1<.035){r-=13;g2-=11;b-=8}else if(h1>.98){r+=18;g2+=15;b+=10}}
-      else if(base===T.FIELD){const m=.76+.24*n2(px,py)+.12*n3(px,py)+.08*n4(px,py)+(h1-.5)*.2,row=(py%9)<2,furrow=((py+Math.floor(n1(px,py)*5))%18)<2,soil=n1(px,py);r=(row?43:furrow?58:74)+soil*10;g2=(row?36:furrow?47:57)+soil*8;b=(row?26:furrow?32:39)+soil*6;if(!row&&h1<.055){r=112;g2=91;b=48}else if(row&&h1>.96){r+=12;g2+=10;b+=5}r*=m;g2*=m;b*=m}
-      else if(base===T.RAIL){const m=.8+.24*n2(px,py)+(h1-.5)*.28,oxid=n3(px,py);r=(oxid>.72?92:58)*m;g2=(oxid>.72?62:60)*m;b=(oxid>.72?42:59)*m;if(h1<.2){r+=20;g2+=18;b+=15}}
-      else if(base===T.FLOOR){const pr=py>>3,seg=Math.floor((px+rowOff+pr*23)/56),tone=.68+.46*hh(seg,pr,5),grain=(n2(px,py)-.5)*.14+(n3(px,py)-.5)*.11+(n4(px,py)-.5)*.06,board=(px+rowOff+pr*23)%56,stain=clamp((n1(px,py)-.72)*2.8,0,.42),knoth=hh(seg,pr,8);
-        r=91*(tone+grain);g2=66*(tone+grain);b=46*(tone+grain);if((py&7)===7){r=29;g2=21;b=16}else if(board===0){r=35;g2=25;b=18}else if(board===1){r+=13;g2+=9;b+=6}
-        if(knoth>.92&&board>15&&board<25&&((py+rowOff)%8)<2){r-=13;g2-=10;b-=7}if(h1<.012){r*=.58;g2*=.58;b*=.58}r*=1-stain;g2*=1-stain;b*=1-stain*.8}
-      else if(base===T.OUT){const m=.76+.28*n2(px,py)+.12*n3(px,py)+(h1-.5)*.2,stone=n1(px,py);r=(76+stone*20)*m;g2=(65+stone*17)*m;b=(48+stone*12)*m;if(h1<.025){r+=22;g2+=19;b+=13}else if(h1>.99){r-=12;g2-=10;b-=8}}
-      else if(base===T.VOID){r=5;g2=5;b=6}
-      else{r=g2=b=40}
+      if(base===T.GROUND){
+        // Deep, irregular ground: overlapping earth, dead grass, moss and damp patches.
+        // The large forms are world-space noise, so they read as terrain, not tile speckle.
+        const broad=n1(px,py),patch=n2(px,py),grain=n3(px,py),micro=n4(px,py);
+        const meadow=clamp((broad*.62+patch*.38-.30)*2.2,0,1);
+        const bare=clamp((patch*.58+grain*.42-.48)*2.7,0,1);
+        const moss=clamp((.55-broad)*2.1,0,1),damp=clamp((.44-grain)*1.8,0,1);
+        const m=.78+.2*grain+.1*micro+(h1-.5)*.16;
+        r=42+meadow*19+bare*28-moss*7-damp*8;
+        g2=48+meadow*28+bare*8-moss*9-damp*6;
+        b=34+meadow*9-bare*9-moss*7-damp*5;
+        // Irregular blades, exposed soil and small stones break up broad color fields.
+        if(grain>.68&&patch>.48){r-=8;g2+=7;b-=7}
+        if(micro>.9&&grain>.52){r+=13;g2+=12;b+=8}
+        if(micro<.1&&patch>.58){r-=9;g2-=8;b-=5}
+        if(h1<.025){r-=13;g2-=11;b-=8}else if(h1>.985){r+=13;g2+=12;b+=8}
+        r*=m;g2*=m;b*=m
+      } else if(base===T.ROAD&&COB[idx(tx,ty)]){
+        // Uneven old cobbles, each stone has a raised worn face and dark mortar.
+        const m=.82+.16*n2(px,py)+.08*n3(px,py)+(h1-.5)*.1;
+        const cr=Math.floor(py/7),off=(cr&1)*5,xx=((px+off)%10+10)%10,yy=py-cr*7;
+        const st=hh(Math.floor((px+off)/10),cr,6),wear=hh(Math.floor((px+off)/10),cr,9);
+        if(xx<1||yy<1){r=29;g2=27;b=25} else{
+          const mineral=wear>.82?-.12:wear<.14?.14:0;
+          const face=(xx===1||yy===1)?1.13:xx>8||yy>5?.76:1;
+          r=(66+st*29+mineral*24)*m*face;
+          g2=(63+st*27+mineral*22)*m*face;
+          b=(56+st*24+mineral*19)*m*face;
+          if(h1<.018){r-=11;g2-=10;b-=8}
+        }
+      } else if(base===T.ROAD){
+        // Broad wheel-worn lanes with paired ruts, compacted center and gravel shoulders.
+        const broad=n1(px,py),grain=n2(px,py),fine=n3(px,py),micro=n4(px,py);
+        const across=py&31,edge=Math.min(across,31-across);
+        const rut=(across>7&&across<12)||(across>20&&across<25);
+        const center=clamp((10-edge)/10,0,1),wear=clamp((broad*.62+grain*.38-.38)*2.4,0,1);
+        const m=.82+.16*grain+.08*fine+(h1-.5)*.12;
+        r=(61+wear*18-center*7+(rut?-8:0))*m;
+        g2=(57+wear*16-center*6+(rut?-7:0))*m;
+        b=(51+wear*14-center*5+(rut?-6:0))*m;
+        if(fine>.7&&micro>.45){r+=15;g2+=13;b+=10}
+        if(micro>.92&&fine>.6){r-=12;g2-=11;b-=8}
+        if(h1<.018){r=34;g2=32;b=29}else if(h1>.992){r+=17;g2+=16;b+=13}
+      } else if(base===T.DIRT){
+        // Bare packed soil: clods, darker damp troughs and warm exposed earth.
+        const broad=n1(px,py),grain=n2(px,py),fine=n3(px,py),micro=n4(px,py);
+        const rut=((py&31)>8&&(py&31)<14)||((py&31)>21&&(py&31)<27);
+        const clod=clamp((grain*.6+fine*.4-.45)*2.2,0,1),damp=clamp((.42-broad)*2,0,1);
+        const m=.84+.15*grain+.08*fine+(h1-.5)*.16;
+        r=(rut?57:79)+clod*17-damp*9;
+        g2=(rut?43:58)+clod*12-damp*8;
+        b=(rut?31:39)+clod*7-damp*5;
+        if(micro>.92&&fine>.5){r+=16;g2+=13;b+=8}
+        if(h1<.025){r-=14;g2-=12;b-=9}else if(h1>.98){r+=16;g2+=13;b+=9}
+        r*=m;g2*=m;b*=m
+      } else if(base===T.FIELD){
+        // Harvested Midwestern earth with visible furrow bands, stubble and straw.
+        const broad=n1(px,py),grain=n2(px,py),fine=n3(px,py),row=(py%12)<3;
+        const furrow=((py+Math.floor(broad*7))%24)<3,soil=grain*.6+fine*.4;
+        const m=.84+.14*grain+.08*fine+(h1-.5)*.12;
+        r=(row?42:furrow?56:73)+soil*13;
+        g2=(row?34:furrow?43:53)+soil*11;
+        b=(row?25:furrow?30:34)+soil*7;
+        if(!row&&fine>.72&&h1<.36){r+=27;g2+=20;b+=8}
+        if(row&&h1>.94){r+=17;g2+=13;b+=5}
+        r*=m;g2*=m;b*=m
+      } else if(base===T.RAIL){
+        // Weathered ballast and oxidized iron sleepers, with coarse gravel.
+        const m=.82+.16*n2(px,py)+(h1-.5)*.18,oxid=n3(px,py),stone=n4(px,py);
+        r=(oxid>.72?104:53)+stone*24;
+        g2=(oxid>.72?65:55)+stone*22;
+        b=(oxid>.72?39:48)+stone*19;
+        if(h1<.2){r+=20;g2+=18;b+=15}
+        r*=m;g2*=m;b*=m
+      } else if(base===T.FLOOR){
+        // Hand-painted plank floor: broad, staggered boards with warm worn edges,
+        // dark seams, knots, nail heads and long grain. All variation is world-seeded.
+        const yy=py+rowOff,boardRow=Math.floor(yy/10),rowY=((yy%10)+10)%10;
+        const stagger=(boardRow&1)?31:0,boardX=((px+stagger)%64+64)%64;
+        const plank=Math.floor((px+stagger)/64),tone=.78+.28*hh(plank,boardRow,5);
+        const grain=n2(px,py)*.12+n3(px,py)*.09+n4(px,py)*.045;
+        const stain=clamp((n1(px,py)-.68)*2.2,0,.48),wear=clamp((n3(px,py)-.52)*1.5,0,.34);
+        const knot=hh(plank,boardRow,8),longGrain=hh(Math.floor((px+stagger)/7),boardRow,12);
+        r=(104+grain*115+longGrain*8)*tone;g2=(73+grain*88+longGrain*5)*tone;b=(49+grain*60+longGrain*3)*tone;
+        // Deep seams and a bevel-lit upper edge give each board a physical lip.
+        if(rowY===0){r*=.48;g2*=.47;b*=.43} else if(rowY===1){r+=12;g2+=8;b+=4} else if(rowY===9){r*=.62;g2*=.59;b*=.53}
+        if(boardX===0){r*=.48;g2*=.45;b*=.4} else if(boardX===1){r+=11;g2+=7;b+=3}
+        // Saw marks and irregular grain streaks run with the plank.
+        if(longGrain>.76&&rowY>2&&rowY<8&&boardX>5&&boardX<59){r-=9;g2-=7;b-=5}
+        if(longGrain<.18&&rowY===4&&boardX>9&&boardX<53){r+=8;g2+=5;b+=2}
+        // Small dark knots and fine checking, not uniform decorative noise.
+        if(knot>.91&&boardX>17&&boardX<43&&rowY>=3&&rowY<=6){r-=28;g2-=22;b-=15}
+        if(hh(plank,boardRow,19)>.88&&boardX>10&&boardX<55&&rowY===7){r*=.62;g2*=.6;b*=.55}
+        if(stain>.05){r*=1-stain*.65;g2*=1-stain*.72;b*=1-stain*.78}
+        if(wear>.08&&rowY===2){r+=wear*18;g2+=wear*13;b+=wear*7}
+        // Old iron nail heads near plank ends.
+        const nailX=boardX===5||boardX===58,nailY=rowY===2||rowY===7;
+        if(nailX&&nailY&&hh(plank,boardRow,25)>.18){r=55;g2=49;b=39}
+        if(h1<.008){r*=.55;g2*=.52;b*=.46}
+      } else if(base===T.OUT){
+        // Worn limestone / slate flags: large staggered slabs, pale bevels,
+        // recessed mortar and cool mineral variation.
+        const row=Math.floor(py/16),rowY=py-row*16,off=(row&1)?16:0;
+        const xx=((px+off)%32+32)%32,yy=rowY,stone=hh(Math.floor((px+off)/32),row,31);
+        const mineral=n1(px,py)*.22+n2(px,py)*.12+n3(px,py)*.07;
+        const face=.84+.22*stone+mineral+(h1-.5)*.08;
+        r=(91+mineral*45)*face;g2=(87+mineral*43)*face;b=(76+mineral*39)*face;
+        // Mortar joints, chipped edges, and a soft top-left worn bevel.
+        if(xx<1||yy<1){r*=.42;g2*=.41;b*=.39} else if(xx===1||yy===1){r+=15;g2+=14;b+=12}
+        if(xx===31||yy===15){r*=.66;g2*=.64;b*=.61}
+        if((xx<3||xx>28)&&(yy<3||yy>12)&&stone>.78){r-=9;g2-=8;b-=7}
+        if(hh(Math.floor((px+off)/32),row,34)>.86&&xx>5&&xx<27&&yy>4&&yy<13){r-=12;g2-=11;b-=9}
+        if(h1<.012){r-=13;g2-=12;b-=10}
+      } else if(base===T.VOID){r=5;g2=5;b=6} else{r=g2=b=40}
       D[o]=r;D[o+1]=g2;D[o+2]=b;D[o+3]=255}}
     J.tx=J.tx0;J.ty++;
   }
@@ -59,7 +153,7 @@ function paintChunk(ci,budgetMs){
     J.dtx=cx0>>5;J.dty++;
   }
   for(const [x,y,w,h,col] of ch.pend){g.fillStyle=col;g.fillRect(x-cx0,y-cy0,w,h)}if(ch.pend.length){ch.log=ch.log.concat(ch.pend);if(ch.log.length>4000)ch.log.length=4000;ch.pend=[]}ch.job=null;PAINTING=false;ch.used=frameNo;LIVE.push(ci);
-  if(LIVE.length>72){LIVE.sort((a,b)=>FCH[a].used-FCH[b].used);while(LIVE.length>64){const k=LIVE[0];if(FCH[k].used>=frameNo-1)break;LIVE.shift();const o=FCH[k];o.c=o.g=null;o.job=null;o.pend=o.log;o.log=[]}}
+  if(LIVE.length>72){LIVE.sort((a,b)=>FCH[a].used-FCH[b].used);while(LIVE.length>64){const k=LIVE[0];if(FCH[k].used>=frameNo-1)break;LIVE.shift();const o=FCH[k];o.c=o.g=null;o.job=null;o.freshRebuilt=false;o.pend=o.log;o.log=[]}}
 }
 function decalTile(x,y){const i=idx(x,y),t=map[i],px=x*32,py=y*32,s=shade[i],P2=(x2,y2,w,h,c)=>fr(x2,y2,w,h,c);
     const base=COB[i]?T.ROAD:floorBase(t);
@@ -68,26 +162,29 @@ function decalTile(x,y){const i=idx(x,y),t=map[i],px=x*32,py=y*32,s=shade[i],P2=
       if(g>.62&&s>.7)for(let k=0;k<R(3,6);k++){const fx=px+R(2,29),fy=py+R(2,29),fc2=fpick(['#c8c090','#a89ab8','#d0b060','#c87a5a']);P2(fx,fy,2,2,fc2);P2(fx,fy+2,1,2,'#3a4a28')}
       if(Math.random()<.12)for(let k=0;k<R(1,3);k++)P2(px+R(1,29),py+R(1,29),2,1,fpick(['#6a4a2a','#7a5a2a','#5a3a20','#8a6a30']));
       if(Math.random()<.08){const sx=px+R(3,26),sy=py+R(3,26);P2(sx,sy,4,3,'#5e5a52');P2(sx,sy,4,1,'#76726a');P2(sx,sy+3,4,1,'#2e2c28')}
-      if(s>.992&&!SAFE[i]){P2(px+10,py+12,7,5,'#b3aa96');P2(px+11,py+13,2,2,'#2a2620');P2(px+14,py+13,2,2,'#2a2620');P2(px+12,py+17,4,2,'#9a917e');for(let k=0;k<3;k++)P2(px+19,py+14+k*2,6,1,'#a89f8a')}}
-    else if(base===T.FIELD){for(let k=0;k<10;k++){const gx=px+R(0,31),gy=py+R(0,9)*3+R(0,2);P2(gx,gy-2,1,2,fpick(['#8a7a48','#6a5a34','#a08a52']))}if(Math.random()<.2)P2(px+R(2,28),py+R(2,28),3,2,'#3a3024')}
-    else if(base===T.RAIL){const horiz=map[idx(x-1,y)]===T.RAIL||map[idx(x+1,y)]===T.RAIL;
-      if(horiz){for(let k=2;k<32;k+=8){P2(px+k,py+6,4,20,'#3a2a1c');P2(px+k,py+6,4,1,'#5a4230')}P2(px,py+10,32,2,'#6a6a6e');P2(px,py+10,32,1,'#9a9a9e');P2(px,py+21,32,2,'#6a6a6e');P2(px,py+21,32,1,'#9a9a9e')}
-      else{for(let k=2;k<32;k+=8){P2(px+6,py+k,20,4,'#3a2a1c');P2(px+6,py+k,20,1,'#5a4230')}P2(px+10,py,2,32,'#6a6a6e');P2(px+21,py,2,32,'#6a6a6e')}
-      if(Math.random()<.4)P2(px+R(0,28),py+R(0,28),R(2,4),1,fpick(['#5a6a3a','#4e5c32']))}
-    else if(base===T.DIRT){if(Math.random()<.5)for(let k=0;k<R(2,6);k++)P2(px+R(0,30),py+R(0,30),R(1,2),1,fpick(['#6a5a40','#5a4a34','#7a6a4a']));
-      for(let q=0;q<4;q++){const nt=tAt(x+DX[q],y+DY[q]);if(nt!==T.GROUND&&nt!==T.TREE)continue;for(let k=0;k<10;k++){const e=R(0,31),dpt=Math.floor(Math.random()**2*6);const gx=q===0?px+31-dpt:q===1?px+dpt:px+e,gy=q===2?py+31-dpt:q===3?py+dpt:py+e;P2(gx,gy,1,1,fpick(['#4e5c32','#5a6a3a','#3a4628']))}}}
-    else if(base===T.ROAD){
+      if(s>.992&&!SAFE[i]){P2(px+10,py+12,7,5,'#b3aa96');P2(px+11,py+13,2,2,'#2a2620');P2(px+14,py+13,2,2,'#2a2620');P2(px+12,py+17,4,2,'#9a917e');for(let k=0;k<3;k++)P2(px+19,py+14+k*2,6,1,'#a89f8a')}} else if(base===T.FIELD){for(let k=0;k<10;k++){const gx=px+R(0,31),gy=py+R(0,9)*3+R(0,2);P2(gx,gy-2,1,2,fpick(['#8a7a48','#6a5a34','#a08a52']))}if(Math.random()<.2)P2(px+R(2,28),py+R(2,28),3,2,'#3a3024')} else if(base===T.RAIL){const horiz=map[idx(x-1,y)]===T.RAIL||map[idx(x+1,y)]===T.RAIL;
+      if(horiz){for(let k=2;k<32;k+=8){P2(px+k,py+6,4,20,'#3a2a1c');P2(px+k,py+6,4,1,'#5a4230')}P2(px,py+10,32,2,'#6a6a6e');P2(px,py+10,32,1,'#9a9a9e');P2(px,py+21,32,2,'#6a6a6e');P2(px,py+21,32,1,'#9a9a9e')} else{for(let k=2;k<32;k+=8){P2(px+6,py+k,20,4,'#3a2a1c');P2(px+6,py+k,20,1,'#5a4230')}P2(px+10,py,2,32,'#6a6a6e');P2(px+21,py,2,32,'#6a6a6e')}
+      if(Math.random()<.4)P2(px+R(0,28),py+R(0,28),R(2,4),1,fpick(['#5a6a3a','#4e5c32']))} else if(base===T.DIRT){if(Math.random()<.5)for(let k=0;k<R(2,6);k++)P2(px+R(0,30),py+R(0,30),R(1,2),1,fpick(['#6a5a40','#5a4a34','#7a6a4a']));
+      for(let q=0;q<4;q++){const nt=tAt(x+DX[q],y+DY[q]);if(nt!==T.GROUND&&nt!==T.TREE)continue;for(let k=0;k<10;k++){const e=R(0,31),dpt=Math.floor(Math.random()**2*6);const gx=q===0?px+31-dpt:q===1?px+dpt:px+e,gy=q===2?py+31-dpt:q===3?py+dpt:py+e;P2(gx,gy,1,1,fpick(['#4e5c32','#5a6a3a','#3a4628']))}}} else if(base===T.ROAD){
       // Fine gravel and wheel-worn patches break up the broad, dark road surface without making it noisy.
       for(let k=0;k<R(4,9);k++){const gx=px+R(2,30),gy=py+R(3,29);P2(gx,gy,R(1,2),1,fpick(['#77736a','#625e56','#4a4640','#827b6e']))}
       if(Math.random()<.16){const wx=px+R(5,20),wy=py+R(5,20),ww=R(5,11);P2(wx,wy,ww,1,'rgba(130,120,104,.16)');P2(wx+2,wy+1,ww-3,1,'rgba(30,28,25,.18)')}
       if(s<.22){let cx=px+R(4,26),cy=py;const len=R(10,18);for(let k=0;k<len;k++){P2(cx,cy,1,2,'#22201d');P2(cx+1,cy,1,1,'#4a4642');if(k%4===2)P2(cx+1,cy,2,1,fpick(['#4e5c32','#5a6a3a']));if(k%7===3){let bx=cx,by=cy;for(let j=0;j<5;j++){bx+=R(0,1)?1:-1;by+=1;P2(bx,by,1,1,'#26241f')}}cx+=R(-1,1);cy+=2}}
       if(s>.93){const ex=px+R(4,14),ey=py+R(6,16),ew=R(10,16),eh=R(5,8);for(let yy=0;yy<eh;yy++){const w=Math.round(ew*Math.sqrt(1-((yy-eh/2)/(eh/2))**2));P2(ex+(ew-w)/2|0,ey+yy,w,1,'#23272c')}P2(ex+3,ey+2,ew-8,1,'#4a5662');P2(ex+5,ey+3,3,1,'#6a7682')}
-      for(let q=0;q<4;q++){const nt=tAt(x+DX[q],y+DY[q]);if(nt!==T.GROUND&&nt!==T.TREE)continue;for(let k=0;k<14;k++){const e=R(0,31),dpt=Math.floor(Math.random()**2*7);const gx=q===0?px+31-dpt:q===1?px+dpt:px+e,gy=q===2?py+31-dpt:q===3?py+dpt:py+e;P2(gx,gy,1,1,fpick(['#4e5c32','#5a6a3a','#3a4628','#6a7a44']))}}}
-    else if(base===T.FLOOR){if(Math.random()<.25)for(let k=0;k<R(3,8);k++)P2(px+R(1,29),py+R(1,29),R(1,2),1,fpick(['#7a7468','#5a554e','#a8a090','#8aa0a8','#4a3a2a']));
-      if(Math.random()<.18){P2(px+R(4,24),py+R(4,24),R(4,7),R(3,5),'#bcb4a2');}
-      for(let r=0;r<4;r++)if(Math.random()<.5)P2(px+R(2,29),py+r*8+3,1,1,'#2a1e16');
-      if(Math.random()<.025&&t===T.FLOOR){const hx=px+R(4,16),hy=py+R(6,16);P2(hx,hy,12,8,'#0c0907');P2(hx,hy,12,1,'#6a5036');P2(hx+2,hy+7,8,1,'#3a2a1e');P2(hx-1,hy+1,1,6,'#5a4230');P2(hx+12,hy+2,1,5,'#5a4230')}}
-    else if(base===T.OUT){if(Math.random()<.3)for(let k=0;k<4;k++)P2(px+R(1,29),py+R(1,29),R(2,4),1,'#8a7a50')}
+      for(let q=0;q<4;q++){const nt=tAt(x+DX[q],y+DY[q]);if(nt!==T.GROUND&&nt!==T.TREE)continue;for(let k=0;k<14;k++){const e=R(0,31),dpt=Math.floor(Math.random()**2*7);const gx=q===0?px+31-dpt:q===1?px+dpt:px+e,gy=q===2?py+31-dpt:q===3?py+dpt:py+e;P2(gx,gy,1,1,fpick(['#4e5c32','#5a6a3a','#3a4628','#6a7a44']))}}} else if(base===T.FLOOR){
+      // Sparse, tile-seeded scuffs, split checks and old spills. These sit
+      // inside the plank structure rather than reading as random confetti.
+      const Hf=k=>hh(x,y,500+k),fx=px+3+(Hf(1)*25|0),fy=py+3+(Hf(2)*25|0);
+      if(Hf(3)>.38){const len=5+(Hf(4)*12|0);P2(fx,fy,len,1,'rgba(28,17,10,.32)');P2(fx+1,fy-1,Math.max(2,len-4),1,'rgba(204,157,103,.18)')}
+      if(Hf(5)>.82){P2(fx,fy,3,1,'#39271b');P2(fx+1,fy+1,2,1,'#765438')}
+      if(Hf(6)>.91){P2(fx,fy,5,3,'rgba(24,20,16,.35)');P2(fx+1,fy,3,1,'rgba(166,135,100,.22)')}
+      if(Hf(7)>.94){P2(fx,fy,1,3,'#241910');P2(fx+1,fy+1,1,2,'#241910')}
+    }else if(base===T.OUT){
+      const Hs=k=>hh(x,y,540+k),sx=px+3+(Hs(1)*25|0),sy=py+3+(Hs(2)*25|0);
+      if(Hs(3)>.42){P2(sx,sy,3,1,'rgba(34,31,26,.3)');P2(sx+1,sy-1,2,1,'rgba(190,182,164,.28)')}
+      if(Hs(4)>.88){P2(sx,sy,4,2,'#55534b');P2(sx+1,sy,2,1,'#a49d8d')}
+      if(Hs(5)>.93){P2(sx,sy,2,2,'#4b473f');P2(sx+1,sy-1,1,1,'#c0b8a6')}
+    } else if(base===T.OUT){if(Math.random()<.3)for(let k=0;k<4;k++)P2(px+R(1,29),py+R(1,29),R(2,4),1,'#8a7a50')}
     // Deterministic material accents keep the world visually consistent when cached chunks are rebuilt.
     const H=k=>hh(x,y,100+k),spot=(k)=>[px+2+(H(k)*28|0),py+2+(H(k+1)*28|0)];
     if(base===T.GROUND){
@@ -110,8 +207,7 @@ function decalTile(x,y){const i=idx(x,y),t=map[i],px=x*32,py=y*32,s=shade[i],P2=
     // Larger, readable surface marks break the repeating 32px tile pattern at normal play zoom.
     if(base===T.GROUND){
       for(let k=0;k<3;k++){const h=H(260+k*7),gx=px+3+(H(261+k*7)*24|0),gy=py+4+(H(262+k*7)*23|0),ww=3+(H(263+k*7)*6|0),hh2=2+(H(264+k*7)*4|0);
-        if(h>.56){P2(gx,gy,ww,hh2,'rgba(45,36,24,.28)');P2(gx+1,gy+1,Math.max(1,ww-2),Math.max(1,hh2-2),'rgba(112,91,59,.22)')}
-        else if(h<.22){for(let q=0;q<4;q++){const bx=gx+(H(265+k*7+q)*ww|0),by=gy+(H(269+k*7+q)*hh2|0),ht=2+(H(273+k*7+q)*4|0);P2(bx,by-ht,1,ht,H(277+k*7+q)>.5?'#687448':'#465332');if(q===0)P2(bx+1,by-ht+1,1,Math.max(1,ht-1),'#89905a')}}
+        if(h>.56){P2(gx,gy,ww,hh2,'rgba(45,36,24,.28)');P2(gx+1,gy+1,Math.max(1,ww-2),Math.max(1,hh2-2),'rgba(112,91,59,.22)')} else if(h<.22){for(let q=0;q<4;q++){const bx=gx+(H(265+k*7+q)*ww|0),by=gy+(H(269+k*7+q)*hh2|0),ht=2+(H(273+k*7+q)*4|0);P2(bx,by-ht,1,ht,H(277+k*7+q)>.5?'#687448':'#465332');if(q===0)P2(bx+1,by-ht+1,1,Math.max(1,ht-1),'#89905a')}}
       }
       if(H(290)>.48){const sx=px+4+(H(291)*22|0),sy=py+5+(H(292)*21|0);P2(sx,sy,4,3,'#282820');P2(sx+1,sy,2,1,'#8b846f');P2(sx+1,sy+2,2,1,'#49443a')}
     }else if(base===T.ROAD){

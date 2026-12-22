@@ -89,6 +89,7 @@ render/period-props.js
 render/buildings.js
 render/render.js
 render/post.js
+render/fresh-art.js
 render/vision.js
 ui/hud.js
 ui/county-map.js
