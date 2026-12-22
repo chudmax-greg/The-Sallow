@@ -82,6 +82,24 @@ function faPaintChunk(ci,budgetMs){
     if(base===T.GROUND){
       for(let n=0;n<5;n++){const q=mark(20+n);if(q>.43){const gx=x+2+(mark(30+n)*27|0),gy=y+3+(mark(40+n)*26|0);ctx.fillStyle=q>.8?'#7c7448':'#4e5837';ctx.fillRect(gx,gy,1,1);ctx.fillRect(gx+1,gy-2,1,2);ctx.fillRect(gx-1,gy-1,1,1)}}
       if(mark(55)>.68){ctx.fillStyle='#171b16';ctx.beginPath();ctx.ellipse(x+5+mark(56)*22,y+5+mark(57)*22,3+mark(58)*5,2+mark(59)*3,mark(60)*3,0,Math.PI*2);ctx.fill()}
+      // Ground has settled and been trampled for decades: broad damp hollows,
+      // dead grass mats and exposed stones, with clear scale at the 32px tile.
+      for(let n=0;n<2;n++){
+        const q=mark(170+n),gx=x+3+(mark(180+n)*25|0),gy=y+4+(mark(190+n)*24|0);
+        if(q>.52){
+          ctx.fillStyle='rgba(13,14,12,.38)';ctx.beginPath();
+          ctx.ellipse(gx,gy,3+(mark(200+n)*4),2+(mark(210+n)*2),mark(220+n)*2,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle='rgba(91,83,58,.34)';ctx.fillRect(gx-1,gy-1,2,1);
+        }else if(q<.22){
+          ctx.fillStyle='#25271d';ctx.fillRect(gx,gy,3,1);ctx.fillRect(gx+1,gy-2,1,2);
+          ctx.fillStyle='#666044';ctx.fillRect(gx+2,gy-1,1,1);
+        }
+      }
+      if(mark(225)>.78){
+        const gx=x+4+(mark(226)*22|0),gy=y+4+(mark(227)*22|0);
+        ctx.fillStyle='rgba(8,9,8,.5)';ctx.fillRect(gx,gy,4,2);
+        ctx.fillStyle='rgba(125,111,77,.25)';ctx.fillRect(gx+1,gy-1,2,1);
+      }
     }else if(base===T.ROAD&&!COB[i]){
       const horiz=map[idx(tx-1,ty)]===T.ROAD||map[idx(tx+1,ty)]===T.ROAD;
       ctx.fillStyle='rgba(12,13,13,.45)';
