@@ -159,3 +159,33 @@ function roofImg(bi){
   });
   c.lw=w+8;c.lh=h+oy+20;roofCache.set(bi,c);return c;
 }
+
+// Repaint the existing foliage sprites into the new dead-season palette before they are drawn.
+// Character sprites are deliberately untouched.
+function faRepaintVegetation(sprite,kind,variant){
+  if(!sprite||!sprite.width||!sprite.height)return;
+  const g=sprite.getContext('2d');if(!g)return;
+  const im=g.getImageData(0,0,sprite.width,sprite.height),d=im.data;
+  const treePal=[[17,22,20],[27,34,28],[39,46,35],[53,59,43],[70,72,51]];
+  const bushPal=[[20,25,20],[31,38,27],[43,50,34],[58,64,41],[75,77,49]];
+  const grassPal=[[54,49,35],[72,65,43],[91,81,52],[111,98,62],[132,116,73]];
+  for(let i=0;i<d.length;i+=4){
+    if(d[i+3]<8)continue;
+    const r=d[i],gg=d[i+1],b=d[i+2],green=gg>r*1.05&&gg>b*1.04;
+    if(kind==='grass'){
+      if(green){const lum=(r+gg+b)/3,step=Math.max(0,Math.min(4,Math.round((lum-28)/15)));const p=grassPal[step];d[i]=p[0];d[i+1]=p[1];d[i+2]=p[2]}
+      else if(gg>r*1.05&&r>b*.85){d[i]=Math.round(r*.9);d[i+1]=Math.round(gg*.86);d[i+2]=Math.round(b*.72)}
+    }else if(green){
+      const lum=(r+gg+b)/3,step=Math.max(0,Math.min(4,Math.round((lum-18)/13))),p=(kind==='tree'?treePal:bushPal)[step];
+      const v=variant%3===0?1:variant%3===1?.94:.88;
+      d[i]=Math.round(p[0]*v);d[i+1]=Math.round(p[1]*v);d[i+2]=Math.round(p[2]*v);
+    }else if(kind!=='grass'&&r>gg*1.15&&r>b*1.12){
+      // Dead branches and exposed wood lose their orange saturation.
+      d[i]=Math.round(r*.78);d[i+1]=Math.round(gg*.82);d[i+2]=Math.round(b*.86);
+    }
+  }
+  g.putImageData(im,0,0);
+}
+for(let v=0;v<GRASS.length;v++)for(const frame of GRASS[v])faRepaintVegetation(frame,'grass',v);
+for(let v=0;v<BUSHES.length;v++)faRepaintVegetation(BUSHES[v],'bush',v);
+for(let v=0;v<TREES.length;v++)faRepaintVegetation(TREES[v],'tree',v);
