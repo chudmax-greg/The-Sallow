@@ -67,13 +67,16 @@ jobs:
         run: node tools/tests/town.js
 
       - name: Package the standalone Windows desktop executable
+        if: github.event_name != 'pull_request'
         run: npm run build:windows
 
       - name: Create a ZIP containing the executable
+        if: github.event_name != 'pull_request'
         shell: pwsh
         run: Compress-Archive -LiteralPath "dist/The Sallow.exe" -DestinationPath "dist/The-Sallow-Windows.zip" -Force
 
       - name: Upload the Windows game to the workflow
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: the-sallow-windows
