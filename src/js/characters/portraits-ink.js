@@ -13,7 +13,7 @@ const desat=(c,t)=>{const l=c[0]*.3+c[1]*.59+c[2]*.11;return mx(c,[l,l,l],t)};
 function paint(L,S){
   const base=PORT.paint(L,{...S,paint:true}),A=PORT.last(),seed=((L.seed||1)>>>0)^0x9a1;const nz=noiseF(seed),nz2=noiseF(seed^77),rr=seeded(seed^4242);
   // 1. soft enlargement of the base
-  // Keep the approved pixel-art face shapes crisp. The previous 7px blur softened the base into a painted bust that clashed with the in-world sprites.
+  // Portrait pixel-alignment pass: keep approved face shapes crisp. The previous 7px blur softened the base into a painted bust that clashed with the in-world sprites.
   g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.clearRect(0,0,W,H);g.drawImage(base,0,0,W,H);
   const im=g.getImageData(0,0,W,H),D=im.data,LYb=A.LY;
   const layN=(x,y)=>LYb[(Math.min(PH-1,y/K|0))*PW+Math.min(PW-1,x/K|0)];
