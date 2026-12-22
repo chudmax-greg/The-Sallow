@@ -24,7 +24,7 @@ function render(){sprBudget=performance.now()+4;buildLights();
   mouse.wx=cx+mouse.sx/KS;mouse.wy=cy+mouse.sy/KS;
   lc.setTransform(RS,0,0,RS,0,0);lc.imageSmoothingEnabled=false;if(LW>MW*TS||LH>MH*TS)rect(0,0,LW,LH,'#0a0908');
   drawFloor(cx,cy);drawEnvironmentShadows(cx,cy);
-  for(const it of itemsif(it.x>cx-40&&it.x<cx+LW+40&&it.y>cy-40&&it.y<cy+LH+40)(MELEE[it.kind]||it.kind==='arrows')?drawItemW(it):(ITEMS[it.kind]||it.kind==='pack'||it.kind==='cash'||isG(it.kind))?drawIconItem(it):drawItem(it);
+  for(const it of items)if(it.x>cx-40&&it.x<cx+LW+40&&it.y>cy-40&&it.y<cy+LH+40)(MELEE[it.kind]||it.kind==='arrows')?drawItemW(it):(ITEMS[it.kind]||it.kind==='pack'||it.kind==='cash'||isG(it.kind))?drawIconItem(it):drawItem(it);
   const x0=Math.max(0,Math.floor(cx/TS)-2),x1=Math.min(MW-1,Math.floor((cx+vw)/TS)+2),y0=Math.max(0,Math.floor(cy/TS)-1),y1=Math.min(MH-1,Math.floor((cy+vh)/TS)+3);
   const pB=P.dead&&!P.fall?-1:bIdx[idx(P.x/TS|0,P.y/TS|0)];   // keep the roof off while you watch yourself fall
   const rowsE={};const addE=(r,f,y)=>{(rowsE[r]||(rowsE[r]=[])).push([y,f])};visionFrame(cx,cy);
