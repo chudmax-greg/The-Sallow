@@ -106,7 +106,25 @@ function decalTile(x,y){const i=idx(x,y),t=map[i],px=x*32,py=y*32,s=shade[i],P2=
       if(H(205)>.9){const [sx,sy]=spot(206);P2(sx,sy,5,1,'#b1a58e');P2(sx+1,sy+1,3,1,'rgba(12,9,7,.35)')}
     }else if(base===T.OUT){
       for(let k=0;k<6;k++){const [sx,sy]=spot(220+k*2);if(H(221+k*2)>.42){P2(sx,sy,2,1,'#8b806b');P2(sx,sy+1,2,1,'#49443a')}}
-    }}
+    }
+    // Larger, readable surface marks break the repeating 32px tile pattern at normal play zoom.
+    if(base===T.GROUND){
+      for(let k=0;k<3;k++){const h=H(260+k*7),gx=px+3+(H(261+k*7)*24|0),gy=py+4+(H(262+k*7)*23|0),ww=3+(H(263+k*7)*6|0),hh2=2+(H(264+k*7)*4|0);
+        if(h>.56){P2(gx,gy,ww,hh2,'rgba(45,36,24,.28)');P2(gx+1,gy+1,Math.max(1,ww-2),Math.max(1,hh2-2),'rgba(112,91,59,.22)')}
+        else if(h<.22){for(let q=0;q<4;q++){const bx=gx+(H(265+k*7+q)*ww|0),by=gy+(H(269+k*7+q)*hh2|0),ht=2+(H(273+k*7+q)*4|0);P2(bx,by-ht,1,ht,H(277+k*7+q)>.5?'#687448':'#465332');if(q===0)P2(bx+1,by-ht+1,1,Math.max(1,ht-1),'#89905a')}}
+      }
+      if(H(290)>.48){const sx=px+4+(H(291)*22|0),sy=py+5+(H(292)*21|0);P2(sx,sy,4,3,'#282820');P2(sx+1,sy,2,1,'#8b846f');P2(sx+1,sy+2,2,1,'#49443a')}
+    }else if(base===T.ROAD){
+      // Two broken wheel-polish bands and scattered coarse aggregate, not uniform pinprick noise.
+      const offset=H(300)*4-2;for(let q=0;q<5;q++){const yy=py+6+q*4+(H(301+q)*2|0),xx=px+8+(H(310+q)*12|0);P2(xx,yy,5+(H(320+q)*5|0),1,'rgba(22,20,18,.24)');P2(xx+1,yy-1,3,1,'rgba(148,136,116,.18)')}
+      if(H(330)>.62){const sx=px+4+(H(331)*22|0),sy=py+4+(H(332)*22|0);P2(sx,sy,5,3,'#777164');P2(sx+1,sy,3,1,'#a29a88');P2(sx+1,sy+2,3,1,'#393630')}
+    }else if(base===T.DIRT){
+      for(let k=0;k<3;k++){const sx=px+4+(H(340+k)*23|0),sy=py+5+(H(350+k)*22|0),ww=3+(H(360+k)*5|0);P2(sx,sy,ww,2,'rgba(32,22,14,.3)');P2(sx+1,sy-1,Math.max(1,ww-2),1,'rgba(174,137,91,.22)')}
+    }else if(base===T.FLOOR){
+      for(let k=0;k<3;k++){const sx=px+3+(H(370+k)*24|0),sy=py+3+(H(380+k)*22|0),len=4+(H(390+k)*9|0);P2(sx,sy,len,1,'rgba(28,18,12,.28)');P2(sx+1,sy-1,Math.max(2,len-3),1,'rgba(196,158,112,.12)')}
+      if(H(400)>.82){const sx=px+8+(H(401)*14|0),sy=py+5+(H(402)*18|0);P2(sx,sy,5,2,'rgba(20,13,8,.42)');P2(sx+1,sy-1,3,1,'rgba(178,139,94,.2)')}
+    }
+  }
 function paintFloorOnce(){for(const b of buildings){
     if(b.rug){const ix0=(b.x+1)*32+6,iy0=(b.y+1)*32+6,iw=(b.w-2)*32-12,ih=(b.h-2)*32-12,rw=Math.min(iw,R(48,80)),rh=Math.min(ih,R(32,52)),rx=ix0+R(0,Math.max(0,iw-rw)),ry=iy0+R(0,Math.max(0,ih-rh));
       const [c1,c2,c3]=pick([['#5a2a22','#6e3a2e','#8a5a3a'],['#2a3448','#3a465a','#7a6a4a'],['#3a3a22','#4e4a2a','#8a6a3a']]);
