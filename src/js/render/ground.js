@@ -10,7 +10,7 @@ function grassBlock(bx,by){const key=by*4096+bx;let e=GBLK.get(key);if(e)return 
     const h=k=>hh(x,y,60+k),g=vnoise(x,y,5),n=g>.45?1+(h(0)*3|0):(h(0)<.25?1:0);for(let k=0;k<n;k++)e.g[r].push({x:x*TS+4+(h(1+k)*25|0),y:y*TS+6+(h(5+k)*25|0),v:h(9+k)*6|0});
     if(g>.42&&h(13)<.06)e.b[r].push({x:x*TS+16,y:y*TS+24,v:h(14)*3|0})}
   if(GBLK.size>60)for(const k of [...GBLK.keys()].slice(0,24))GBLK.delete(k);GBLK.set(key,e);return e}
-function paintChunk(ci,budgetMs){
+function paintChunkLegacy(ci,budgetMs){
   const ch=FCH[ci];if(ch.g&&!ch.job)return;const dl=performance.now()+(budgetMs==null?1e9:budgetMs);PAINTING=true;
   if(!ch.job){
     const cx0=(ci%FCX)*FCS,cy0=(ci/FCX|0)*FCS,cw=Math.min(FCS,MW*32-cx0),chh=Math.min(FCS,MH*32-cy0);
