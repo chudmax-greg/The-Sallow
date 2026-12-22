@@ -13,12 +13,14 @@ const desat=(c,t)=>{const l=c[0]*.3+c[1]*.59+c[2]*.11;return mx(c,[l,l,l],t)};
 function paint(L,S){
   const base=PORT.paint(L,{...S,paint:true}),A=PORT.last(),seed=((L.seed||1)>>>0)^0x9a1;const nz=noiseF(seed),nz2=noiseF(seed^77),rr=seeded(seed^4242);
   // 1. soft enlargement of the base
-  g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.clearRect(0,0,W,H);g.filter='blur(7px)';g.drawImage(base,0,0,W,H);g.filter='none';
+  // Keep the approved pixel-art face shapes crisp. The previous 7px blur softened the base into a painted bust that clashed with the in-world sprites.
+  g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.clearRect(0,0,W,H);g.drawImage(base,0,0,W,H);
   const im=g.getImageData(0,0,W,H),D=im.data,LYb=A.LY;
   const layN=(x,y)=>LYb[(Math.min(PH-1,y/K|0))*PW+Math.min(PW-1,x/K|0)];
   const LC={0:[0,0,0],1:[255,0,0],2:[0,255,0],3:[0,0,255],4:[255,255,0],5:[0,255,0],6:[0,255,0],7:[255,0,255]};
   {const li=mg.createImageData(PW,PH);for(let i=0;i<PW*PH;i++){const c=LC[LYb[i]]||[0,255,0];li.data[i*4]=c[0];li.data[i*4+1]=c[1];li.data[i*4+2]=c[2];li.data[i*4+3]=255}
-   const sm=document.createElement('canvas');sm.width=PW;sm.height=PH;sm.getContext('2d').putImageData(li,0,0);tg.setTransform(1,0,0,1,0,0);tg.clearRect(0,0,W,H);tg.imageSmoothingEnabled=true;tg.filter='blur(4.5px)';tg.drawImage(sm,0,0,W,H);tg.filter='none'}
+   const sm=document.createElement('canvas');sm.width=PW;sm.height=PH;sm.getContext('2d').putImageData(li,0,0);// Preserve hard layer boundaries; blurred masks caused halos around hair, hats and shoulders.
+   tg.setTransform(1,0,0,1,0,0);tg.clearRect(0,0,W,H);tg.imageSmoothingEnabled=false;tg.drawImage(sm,0,0,W,H);}
   const LM=tg.getImageData(0,0,W,H).data;
   const LCE=[[0,[0,0,0]],[1,[255,0,0]],[2,[0,255,0]],[3,[0,0,255]],[4,[255,255,0]],[7,[255,0,255]]];
   const LA=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const n=layN(x,y);if(n===5||n===6){LA[y*W+x]=n;continue}const o=(y*W+x)*4;let best=0,bd=1e9;for(const [id,c] of LCE){const d=(LM[o]-c[0])**2+(LM[o+1]-c[1])**2+(LM[o+2]-c[2])**2;if(d<bd){bd=d;best=id}}LA[y*W+x]=best}
