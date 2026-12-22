@@ -29,17 +29,54 @@ jobs:
       - name: Install Chromium for map tests
         run: npx playwright install chromium
 
+      - name: Capture before screenshot from the base branch
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          git fetch origin main
+          git worktree add "$env:RUNNER_TEMP/sallow-before" "${{ github.event.pull_request.base.sha }}"
+          Push-Location "$env:RUNNER_TEMP/sallow-before"
+          node build.js
+          $gamePath = (Resolve-Path "Fifty_Winters.html").Path.Replace('\','/')
+          $env:GAME = "file:///$gamePath"
+          $env:PLAYWRIGHT = "$env:GITHUB_WORKSPACE/node_modules/playwright"
+          node "$env:GITHUB_WORKSPACE/tools/tests/play.js"
+          Copy-Item "$env:GITHUB_WORKSPACE/tools/tests/out_play.png" "$env:GITHUB_WORKSPACE/environment-before.png"
+          Pop-Location
+          git worktree remove "$env:RUNNER_TEMP/sallow-before" --force
+
+      - name: Capture after screenshot from the overhaul
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          $env:PLAYWRIGHT = "$env:GITHUB_WORKSPACE/node_modules/playwright"
+          node tools/tests/play.js
+          Copy-Item tools/tests/out_play.png environment-after.png
+
+      - name: Upload before-and-after screenshots
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: the-sallow-environment-before-after
+          path: |
+            environment-before.png
+            environment-after.png
+          if-no-files-found: error
+
       - name: Test generated town layouts
         run: node tools/tests/town.js
 
       - name: Package the standalone Windows desktop executable
+        if: github.event_name != 'pull_request'
         run: npm run build:windows
 
       - name: Create a ZIP containing the executable
+        if: github.event_name != 'pull_request'
         shell: pwsh
         run: Compress-Archive -LiteralPath "dist/The Sallow.exe" -DestinationPath "dist/The-Sallow-Windows.zip" -Force
 
       - name: Upload the Windows game to the workflow
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: the-sallow-windows

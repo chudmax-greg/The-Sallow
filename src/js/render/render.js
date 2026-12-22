@@ -1,4 +1,21 @@
 // ---------- render ----------
+function drawEnvironmentShadows(cx,cy){
+  const x0=Math.max(0,Math.floor(cx/TS)-2),x1=Math.min(MW-1,Math.floor((cx+LW)/TS)+2),y0=Math.max(0,Math.floor(cy/TS)-1),y1=Math.min(MH-1,Math.floor((cy+LH)/TS)+2);
+  // Soft contact shadows anchor large structures to the ground and separate them from flat terrain.
+  nearBld(cx-100,cy-100,cx+LW+100,cy+LH+100,b=>{
+    const [sx,sy]=scr((b.x+b.w/2)*TS,(b.y+b.h)*TS+3),rx=Math.max(18,b.w*TS*.58),ry=Math.max(7,b.h*TS*.12);
+    const gr=lc.createRadialGradient(sx+4,sy+3,1,sx+4,sy+3,Math.max(rx,ry)*1.08);
+    gr.addColorStop(0,'rgba(5,5,4,.32)');gr.addColorStop(.58,'rgba(7,6,5,.18)');gr.addColorStop(1,'rgba(7,6,5,0)');
+    lc.save();lc.fillStyle=gr;lc.beginPath();lc.ellipse(sx+4,sy+3,rx,ry,0,0,Math.PI*2);lc.fill();lc.restore();
+  });
+  // Tree crowns cast broad, broken shadows; the trunk remains readable above them.
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(map[idx(x,y)]===T.TREE){
+    const [sx,sy]=scr(x*TS+16,y*TS+28),rx=18+(shade[idx(x,y)]%5)*2,ry=6+(shade[idx(x,y)]%3);
+    const gr=lc.createRadialGradient(sx+5,sy+4,1,sx+5,sy+4,rx*1.2);
+    gr.addColorStop(0,'rgba(5,6,4,.34)');gr.addColorStop(.65,'rgba(7,8,5,.16)');gr.addColorStop(1,'rgba(7,8,5,0)');
+    lc.save();lc.fillStyle=gr;lc.beginPath();lc.ellipse(sx+5,sy+4,rx,ry,0,0,Math.PI*2);lc.fill();lc.restore();
+  }
+}
 function render(){sprBudget=performance.now()+4;buildLights();
   const vw=LW,vh=LH,ww=MW*TS,wh=(P.lvl?MH:MH_W)*TS;
   P._aimK=(P._aimK||0)+((P.aiming?1:0)-(P._aimK||0))*.12;const lead=.15+(AIM_CFG.lead-.15)*P._aimK;   // aiming leans the view toward the cursor
@@ -6,7 +23,7 @@ function render(){sprBudget=performance.now()+4;buildLights();
   cam.x+=(Math.random()-.5)*shake;cam.y+=(Math.random()-.5)*shake;cx=Math.round(cam.x);cy=Math.round(cam.y);
   mouse.wx=cx+mouse.sx/KS;mouse.wy=cy+mouse.sy/KS;
   lc.setTransform(RS,0,0,RS,0,0);lc.imageSmoothingEnabled=false;if(LW>MW*TS||LH>MH*TS)rect(0,0,LW,LH,'#0a0908');
-  drawFloor(cx,cy);
+  drawFloor(cx,cy);drawEnvironmentShadows(cx,cy);
   for(const it of items)if(it.x>cx-40&&it.x<cx+LW+40&&it.y>cy-40&&it.y<cy+LH+40)(MELEE[it.kind]||it.kind==='arrows')?drawItemW(it):(ITEMS[it.kind]||it.kind==='pack'||it.kind==='cash'||isG(it.kind))?drawIconItem(it):drawItem(it);
   const x0=Math.max(0,Math.floor(cx/TS)-2),x1=Math.min(MW-1,Math.floor((cx+vw)/TS)+2),y0=Math.max(0,Math.floor(cy/TS)-1),y1=Math.min(MH-1,Math.floor((cy+vh)/TS)+3);
   const pB=P.dead&&!P.fall?-1:bIdx[idx(P.x/TS|0,P.y/TS|0)];   // keep the roof off while you watch yourself fall

@@ -6,7 +6,7 @@ const FX_PALETTE=['#0b0a09','#17130f','#221c16','#2e2620','#3d3024','#4f3d2c','#
   '#2b3122','#3b4430','#4f5a3d','#66704d','#828b60','#a59a52','#141a22','#1f2833','#2e3a46','#45525c','#63707a','#8b8f86',
   '#3a1612','#5c2219','#84342a','#a8503a','#9a5a22','#c47d34','#e0a85a','#6e2c1c',
   '#1c2a20','#26382a','#344a36','#4a6048','#3e4a5a','#5a6c80','#b8b8ac','#e8e4d8','#8a7a3a','#a89a88'];
-const FX_CFG={grainDay:.028,grainNight:.05,dither:.05,palette:.7,satDay:.8,satNight:.58,liftDay:.035};
+const FX_CFG={grainDay:.014,grainNight:.024,dither:.018,palette:.34,satDay:.84,satNight:.64,liftDay:.035};
 const FX={gl:null,cv:null,prog:null,tex:null,u:{},ok:false,tried:false};
 
 function fxInit(){FX.tried=true;try{

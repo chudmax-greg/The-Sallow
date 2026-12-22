@@ -9,17 +9,29 @@ function wallBand(f,b,t,interior){const Y=32,H=WEX;
   else if(m===4){f(0,Y,32,H,'#3a1610');for(let bx=0;bx<32;bx+=5){const bc=fpick(['#6a2a1e','#5e261a','#72301f']);f(bx,Y,4,H,bc);f(bx,Y,1,H,hex2(bc,10));f(bx+4,Y,1,H,'#2a100a')}}
   else if(m===6){f(0,Y,32,H,'#3a2e20');for(let r=0;r<H/8;r++){const yy=Y+r*8,off=(r%2)*6;for(let bx=-off;bx<32;bx+=12)f(bx,yy,11,7,fpick(['#4a3a28','#52402c','#443624']))}}
   else{const base=m===5?'#aaa292':m===1?'#57432f':b.paint;for(let yy=Y;yy<Y+H;yy+=6){const bc=hex2(base,R(-6,6));f(0,yy,32,6,bc);f(0,yy,32,1,hex2(base,12));f(0,yy+5,32,1,m===5?'#5a5448':'#2a2018')}}
-  // Fine age, moisture and material grain unify the wall surfaces with the character art.
+  // Weathering is tied to the building's world position, so the same wall always keeps its own marks.
   if(!interior){
+    const wx=(b.x||0)*32,wy=(b.y||0)*32;
     for(let yy=Y+5;yy<Y+H-2;yy+=5)for(let xx=1;xx<31;xx+=4){
-      const h=hh(xx+((b.x||0)*32),yy+((b.y||0)*32),31),v=hh(xx,yy,32);
-      if(h>.91)f(xx,yy,1,1,'rgba(12,9,7,.34)');
-      else if(h<.075)f(xx,yy,2,1,'rgba(210,190,150,.12)');
-      if(v>.965&&yy>Y+8){f(xx,yy,1,Math.min(8,Y+H-yy-1),'rgba(18,14,10,.22)')}
+      const h=hh(xx+wx,yy+wy,31),v=hh(xx+wx,yy+wy,32);
+      if(h>.91)f(xx,yy,1,1,'rgba(12,9,7,.38)');
+      else if(h<.075)f(xx,yy,2,1,'rgba(210,190,150,.14)');
+      if(v>.965&&yy>Y+8)f(xx,yy,1,Math.min(8,Y+H-yy-1),'rgba(18,14,10,.25)');
     }
-    for(let xx=0;xx<32;xx+=2){const moss=hh(xx+(b.x||0)*32,(b.y||0)*32,35);if(moss>.78)f(xx,Y+H-3,2,2,'rgba(54,68,34,.42)')}
+    // Long, irregular rain trails give the facade a history instead of an even noise layer.
+    for(let k=0;k<4;k++){const h=hh(wx+k*19,wy+k*31,46);if(h>.34){const xx=2+(hh(wx+k*23,wy,47)*27|0),top=Y+3+(hh(wx,wy+k*13,48)*9|0),len=7+(hh(wx+k*7,wy,49)*22|0);f(xx,top,1,len,'rgba(17,13,10,.22)');if(h>.78)f(xx+1,top+3,1,Math.max(3,len-8),'rgba(12,10,8,.16)')}}
+    // Material-specific chips, grain, mortar breaks and fasteners.
+    for(let k=0;k<14;k++){const h=hh(wx+k*11,wy+k*17,52),xx=1+(hh(wx+k*5,wy,53)*29|0),yy=Y+5+(hh(wx,wy+k*7,54)*(H-12)|0);
+      if(m===0||m===3){if(h>.64){f(xx,yy,1+(h>.91?1:0),1,'rgba(15,11,9,.32)');if(h>.88)f(xx,yy+1,1,1,'rgba(190,166,128,.16)')}}
+      else if(m===4||m===6||m===1||m===2){if(h>.35){f(xx,yy,1,Math.max(2,2+(h*9|0)),'rgba(18,12,8,.2)');if(h>.82)f(xx+1,yy+2,1,1,'rgba(190,160,120,.22)')}if(k%4===0)f(xx,yy+4,1,1,'rgba(10,8,6,.45)')}
+      else if(h>.78)f(xx,yy,2,1,'rgba(35,27,19,.24)');
+    }
+    // Damp, dirty footings and moss gather where the wall meets the ground.
+    f(0,Y+H-4,32,4,'rgba(13,12,9,.16)');
+    for(let xx=0;xx<32;xx+=2){const moss=hh(xx+wx,wy,35),stain=hh(xx+wx,wy+H,55);if(moss>.72)f(xx,Y+H-3,2,2,'rgba(54,68,34,.5)');if(stain>.8)f(xx,Y+H-7,2,3,'rgba(30,22,15,.24)')}
+    if(m===4||m===6||m===1||m===2){for(let xx=3;xx<32;xx+=7){const nail=hh(wx+xx,wy,56);if(nail>.42){f(xx,Y+8,1,1,'rgba(15,12,9,.65)');f(xx,Y+9,1,1,'rgba(180,150,112,.2)')}}}
   }
-  f(0,Y,32,3,'rgba(10,8,6,.45)')}
+  f(0,Y,32,3,'rgba(10,8,6,.48)')}
 function mk2(w,h,fn){const c=document.createElement('canvas');c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.scale(2,2);fn((x,y,ww,hh,col)=>{g.fillStyle=col;g.fillRect(x,y,ww,hh)},g);c.lw=w;c.lh=h;return c}
 const STRUCT_SPR={
   silo:mk2(58,132,f=>{f(3,18,52,112,'#0e0b09');const cols=['#5a564c','#6a665a','#7e786a','#8e8878','#9a9484','#8e8878','#7e786a','#6a665a','#5a564c'];for(let i=0;i<9;i++)f(4+i*5.6,20,5.6,108,cols[i]);for(let yy=26;yy<126;yy+=9)f(4,yy,50,1,'#4a463e');
@@ -170,6 +182,19 @@ function wallTile(i){let c=wallCache.get(i);if(c)return c;const x=i%MW,y=i/MW|0,
     else if(b.mat===0){f(0,32,32,56,'#2e1d18');for(let r=0;r<14;r++){const yy=32+r*4,off=(r%2)*4;for(let bx=-off;bx<32;bx+=8){if(Math.random()<.035){f(bx,yy,7,3,'#160e0c');continue}const bc=fpick(['#5e3b30','#6a4236','#523229','#5a3a2c','#64402f']);f(bx,yy,7,3,bc);f(bx,yy,7,1,hex2(bc,12));f(bx+R(0,6),yy+R(1,2),1,1,hex2(bc,-14))}}}
     else{const base=b.mat===1?'#57432f':b.paint;for(let yy=32;yy<88;yy+=6){const bc=hex2(base,R(-6,6));f(0,yy,32,6,bc);f(0,yy,32,1,hex2(base,14));f(0,yy+5,32,1,'#2a2018');f(0,yy+4,32,1,hex2(base,-10));for(let k=0;k<3;k++)f(R(0,26),yy+R(1,3),R(3,7),1,hex2(base,-16));f(R(2,29),yy+2,1,1,'#2a2420')}
       if(b.mat===2)for(let k=0;k<9;k++){const px=R(0,26),py=R(32,80),w=R(3,10),h=R(2,6);f(px,py,w,h,'#57432f');f(px,py+h,w,1,'#3a2a1e')}}
+    // Stronger, readable weathering is painted on the visible facade itself, above the base material.
+    if(b){const mat=b.mat||0,wx=x*32,wy=y*32;
+      if(mat===1||mat===2||mat===4||mat===6){
+        // Long grain, split boards, knots and fasteners large enough to read at the native camera scale.
+        for(let k=0;k<7;k++){const h=hh(wx+k*13,wy+k*19,63),xx=2+(hh(wx+k*7,wy,64)*27|0),yy=35+(hh(wx,wy+k*11,65)*46|0),len=7+(hh(wx+k*5,wy+k*3,66)*18|0);if(h>.2){f(xx,yy,2,len,'rgba(16,11,8,.34)');f(xx+1,yy+2,1,Math.max(3,len-5),'rgba(192,158,113,.26)')}if(h>.76){f(xx-1,yy+len,3,2,'rgba(10,8,6,.36)');f(xx,yy+len+1,2,1,'rgba(194,158,110,.25)')}}
+        for(let k=0;k<4;k++){const h=hh(wx+k*29,wy+k*17,67);if(h>.26){const kx=3+(hh(wx+k*31,wy,68)*25|0),ky=39+(hh(wx,wy+k*23,69)*34|0);f(kx-3,ky,7,3,'rgba(18,12,8,.44)');f(kx-2,ky-1,5,1,'rgba(190,151,105,.32)');f(kx-1,ky+1,3,1,'rgba(8,7,6,.4)');f(kx,ky+2,1,1,'rgba(200,164,116,.2)')}}
+        for(let xx=4;xx<31;xx+=8)if(hh(wx+xx,wy,70)>.28){f(xx,38,2,2,'rgba(12,10,8,.82)');f(xx,39,1,1,'rgba(190,158,118,.3)');f(xx,82,2,2,'rgba(12,10,8,.72)')}
+      }else if(mat===0||mat===3||mat===5){
+        // Cracked mortar, broken stone edges and small areas of missing surface.
+        for(let k=0;k<8;k++){const h=hh(wx+k*17,wy+k*23,71),xx=2+(hh(wx+k*9,wy,72)*27|0),yy=36+(hh(wx,wy+k*13,73)*43|0),len=5+(hh(wx+k*5,wy+k*7,74)*10|0);if(h>.42){for(let q=0;q<len;q++)f(xx+(q%4===3?1:0),yy+q,2,1,'rgba(12,9,7,.48)');f(xx+1,yy+len,3,2,'rgba(188,164,130,.3)')}if(h<.18)f(xx,yy,4,3,'rgba(20,14,11,.28)')}
+      }
+      f(0,82,32,6,'rgba(15,13,10,.28)');for(let k=0;k<6;k++){const h=hh(wx+k*13,wy,75),xx=1+(hh(wx,wy+k*17,76)*29|0);if(h>.56)f(xx,80,3,6,'rgba(62,78,40,.72)');if(h>.82)f(xx+1,79,2,4,'rgba(102,112,60,.58)')}
+    }
     if(win&&b.sign&&y===b.y+b.h-1){f(1,38,30,40,'#2a1d14');f(3,40,26,36,'#0c1014');f(4,41,10,6,'#26323a');f(5,42,6,1,'#3e4e58');f(15,40,2,36,'#2a1d14');f(3,58,26,1,'#2a1d14');if(hh(x,y,4)<.5){f(3,52,26,4,'#6a5236');f(3,52,26,1,'#866a46');f(5,63,24,4,'#5e4830')}else{f(18,46,8,10,'#3a4a52');f(7,70,20,3,'#1a1a1a')}f(1,76,30,3,'#4a3a2a');f(1,76,30,1,'#6a5440')}
     else if(win){const lit=b.ww&&!b.ruin;f(5,38,22,36,'#2a1d14');f(7,40,18,32,lit?'#6a4418':'#0e1216');f(8,41,7,4,'#26323a');f(9,42,4,1,'#3e4e58');f(15,40,2,32,'#2a1d14');f(7,55,18,1,'#2a1d14');f(5,38,22,1,'#3a2a1e');
       if(lit){f(8,41,7,13,'#c8903a');f(17,41,7,13,'#b8802e');f(8,57,7,14,'#a87028');f(17,57,7,14,'#c08836');f(9,42,3,1,'#f0c878');f(18,42,2,1,'#e8b868');f(15,40,2,32,'#2a1d14');f(7,55,18,2,'#2a1d14');if(hh(x,y,6)<.5){f(7,40,4,32,'#5a2a1e');f(21,40,4,32,'#5a2a1e')}}
@@ -219,8 +244,16 @@ function roofAlt(f,b,w,h,ox,oy){const horiz=w>=h;
   // Roof wear: sun-faded shingle edges, soot, and irregular damp patches.
   for(let yy=oy+3;yy<oy+h-2;yy+=6)for(let xx=ox+2;xx<ox+w-2;xx+=10){
     const n=hh((b.x||0)*32+xx,(b.y||0)*32+yy,41);
-    if(n>.9)f(xx,yy,Math.min(5,ox+w-xx),1,'rgba(12,10,9,.42)');
-    else if(n<.06)f(xx+1,yy+1,Math.min(4,ox+w-xx-1),1,'rgba(170,150,120,.16)');
+    if(n>.9)f(xx,yy,Math.min(5,ox+w-xx),1,'rgba(12,10,9,.46)');
+    else if(n<.06)f(xx+1,yy+1,Math.min(4,ox+w-xx-1),1,'rgba(170,150,120,.18)');
+    const edge=hh((b.x||0)*32+xx,(b.y||0)*32+yy,42);
+    if(edge>.86)f(xx,yy+2,Math.min(6,ox+w-xx),1,'rgba(8,7,6,.24)');
+  }
+  // A few readable shingle edges and worn seams add structure at the game's native zoom.
+  for(let yy=oy+8,row=0;yy<oy+h-5;yy+=12,row++)for(let xx=ox+5+(row%2)*5;xx<ox+w-5;xx+=18){
+    const n=hh((b.x||0)*32+xx,(b.y||0)*32+yy,43);
+    if(n>.42)f(xx,yy,Math.min(7,ox+w-xx),1,'rgba(16,12,10,.3)');
+    if(n<.12)f(xx+1,yy+1,Math.min(5,ox+w-xx-1),1,'rgba(190,164,128,.18)');
   }
   for(let k=0;k<R(2,5);k++){const mx=ox+R(6,w-8),my=oy+R(4,h-6),r=R(3,7);blob(f,mx,my,r,'#2a3420',.7);blob(f,mx-1,my-1,Math.max(1,r-2),MOSS[R(0,3)],.75)}
   f(ox,oy+h,w,2,'#4a4440');f(ox,oy+h,w,1,'#6a625a');for(let k=0;k<6;k++)f(ox+R(2,w-3),oy+h+2,1,R(2,5),'#3a2a20')}

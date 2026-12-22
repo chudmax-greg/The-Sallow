@@ -1,6 +1,6 @@
 // noise is sampled straight from the hash: the map is far too big to keep a lattice for every scale in memory
 const FN=(()=>{const field=(cell,k)=>(x,y)=>{const fx=x/cell,fy=y/cell,ix=fx|0,iy=fy|0,tx=fx-ix,ty=fy-iy,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty),a=hh(ix,iy,k),b=hh(ix+1,iy,k),c=hh(ix,iy+1,k),d=hh(ix+1,iy+1,k);return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy};
-  return{n1:field(170,1),n2:field(38,2),n3:field(9,3)}})();
+  return{n1:field(170,1),n2:field(38,2),n3:field(9,3),n4:field(3,7)}})();
 const floorBase=t=>t===T.DOOR?T.FLOOR:t===T.CAR?T.ROAD:(t===T.TREE||t===T.WALL||t===T.PAL||t===T.FENCE||t===T.STRUCT)?T.GROUND:t===T.CROP?T.FIELD:t;
 // grass, bushes and corn are sprites, not paint. They are worked out one 32x32 tile block at a time, when you get near
 const GBLK=new Map();
@@ -18,29 +18,30 @@ function paintChunk(ci,budgetMs){
     const tab=(cell,k)=>{const ix0=Math.floor(cx0/cell),ix1=Math.floor((cx0+cw-1)/cell)+1,iy0=Math.floor(cy0/cell),iy1=Math.floor((cy0+chh-1)/cell)+1,w=ix1-ix0+1,h=iy1-iy0+1,a=new Float32Array(w*h);for(let iy=iy0;iy<=iy1;iy++)for(let ix=ix0;ix<=ix1;ix++)a[(iy-iy0)*w+(ix-ix0)]=hh(ix,iy,k);return{a,w,ix0,iy0,cell}};
     const fld=t=>{const a=t.a,w=t.w,ix0=t.ix0,iy0=t.iy0,cell=t.cell;return(x,y)=>{const fx=x/cell,fy=y/cell,ix=fx|0,iy=fy|0,tx=fx-ix,ty=fy-iy,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty),i=(iy-iy0)*w+(ix-ix0),A=a[i],B=a[i+1],C=a[i+w],D=a[i+w+1];return A+(B-A)*sx+(C-A)*sy+(A-B-C+D)*sx*sy}};
     const ph=(x,y)=>{let h=(x*374761393+y*668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
-    ch.job={cx0,cy0,cw,chh,cv,g,img,D:img.data,n1:fld(tab(170,1)),n2:fld(tab(38,2)),n3:fld(tab(9,3)),ph,tx0:cx0>>5,tx:cx0>>5,ty:cy0>>5};ch.c=cv;
+    ch.job={cx0,cy0,cw,chh,cv,g,img,D:img.data,n1:fld(tab(170,1)),n2:fld(tab(38,2)),n3:fld(tab(9,3)),n4:fld(tab(3,7)),ph,tx0:cx0>>5,tx:cx0>>5,ty:cy0>>5};ch.c=cv;
   }
-  const J=ch.job,cx0=J.cx0,cy0=J.cy0,cw=J.cw,chh=J.chh,g=J.g,img=J.img,D=J.D,{n1,n2,n3,ph}=J,tyEnd=(cy0+chh)>>5,txEnd=(cx0+cw)>>5;
+  const J=ch.job,cx0=J.cx0,cy0=J.cy0,cw=J.cw,chh=J.chh,g=J.g,img=J.img,D=J.D,{n1,n2,n3,n4,ph}=J,tyEnd=(cy0+chh)>>5,txEnd=(cx0+cw)>>5;
   for(;J.ty<tyEnd;){
     for(;J.tx<txEnd;J.tx++){
       if(performance.now()>dl){const rows=Math.min(chh,Math.max(0,J.ty*32-cy0));if(rows>0)g.putImageData(img,0,0,0,0,cw,rows);PAINTING=false;ch.used=frameNo;return}
       const ty=J.ty,tx=J.tx;const t=map[idx(tx,ty)],base=COB[idx(tx,ty)]?T.ROAD:t===T.WALL&&bIdx[idx(tx,ty)]>=0?(ty>=MH_W&&!(map[idx(tx,ty+1)]===T.FLOOR&&map[idx(tx,ty-1)]===T.FLOOR)?T.VOID:T.FLOOR):floorBase(t);
     const rowOff=Math.floor(hh(tx,ty,4)*64);
     for(let py=ty*32;py<ty*32+32;py++)for(let px=tx*32;px<tx*32+32;px++){const o=((py-cy0)*cw+(px-cx0))*4,h1=ph(px,py);let r,g2,b;
-      if(base===T.GROUND){const broad=n1(px,py),patch=n2(px,py),grain=n3(px,py),gm=clamp((broad*.58+patch*.27+grain*.15-.34)*3.6,0,1),m=.76+.34*grain+(h1-.5)*.22;
-        const bare=clamp((patch*.55+grain*.45-.48)*2.2,0,.72),moss=clamp((.48-broad)*1.7,0,.45);
-        r=(68+18*gm+13*bare-10*moss);g2=(64+23*gm+9*bare-5*moss);b=(48+8*gm-5*bare-7*moss);
-        if(h1<.045){r-=13;g2-=11;b-=8}else if(h1>.975){r+=17;g2+=14;b+=9}
-        if(grain>.68&&h1<.3){r-=8;g2+=5;b-=7}
+      if(base===T.GROUND){const broad=n1(px,py),patch=n2(px,py),grain=n3(px,py),micro=n4(px,py),organic=broad*.48+patch*.34+grain*.18,gm=clamp((organic-.28)*2.65,0,1),m=.72+.31*grain+.12*micro+(h1-.5)*.24;
+        const bare=clamp((patch*.62+grain*.38-.43)*2.5,0,.82),moss=clamp((.53-broad)*1.85,0,.55),damp=clamp((.42-grain)*1.7,0,.5),dry=clamp((grain-.62)*1.8,0,.55);
+        r=57+27*gm+20*bare-15*moss-7*damp+8*dry;g2=58+31*gm+13*bare-8*moss-5*damp+4*dry;b=43+13*gm-7*bare-8*moss-4*damp;
+        if(micro>.91&&grain>.55){r-=8;g2-=7;b-=5}else if(micro<.08&&patch>.55){r+=8;g2+=7;b+=5}
+        if(h1<.025){r-=14;g2-=12;b-=9}else if(h1>.985){r+=15;g2+=13;b+=9}
+        if(grain>.72&&h1<.28){r-=7;g2+=4;b-=6}
         r*=m;g2*=m;b*=m}
       else if(base===T.ROAD&&COB[idx(tx,ty)]){const m=.76+.2*n2(px,py)+.12*n3(px,py)+(h1-.5)*.18,cr=py/5|0,off=(cr%2)*4,cs=(px+off)>>3,cu=(px+off)&7,cv=py-cr*5,st=hh(cs,cr,6),wear=hh(cs,cr,9),edge=cu===1||cv===1?1.16:cu===7||cv===4?.78:1;if(cu===0||cv===0){r=28;g2=27;b=25}else{const stone=wear>.82?-.12:wear<.14?.12:0;r=(68+st*28+stone*18)*m*edge;g2=(65+st*25+stone*17)*m*edge;b=(58+st*21+stone*14)*m*edge;if(h1<.025){r-=9;g2-=8;b-=7}}}
-      else if(base===T.ROAD){const broad=n1(px,py),grain=n2(px,py),fine=n3(px,py),wear=clamp((broad*.7+grain*.3-.42)*2.8,0,1),rut=((py&31)>9&&(py&31)<13)||((py&31)>21&&(py&31)<25),m=.78+.25*grain+.12*fine+(h1-.5)*.2;
+      else if(base===T.ROAD){const broad=n1(px,py),grain=n2(px,py),fine=n3(px,py),micro=n4(px,py),wear=clamp((broad*.7+grain*.3-.42)*2.8,0,1),rut=((py&31)>9&&(py&31)<13)||((py&31)>21&&(py&31)<25),m=.74+.24*grain+.12*fine+.08*micro+(h1-.5)*.2;
         r=(54+19*wear+(rut?-5:0))*m;g2=(52+18*wear+(rut?-5:0))*m;b=(49+17*wear+(rut?-4:0))*m;
-        if(fine>.72&&h1<.35){r+=12;g2+=11;b+=9}if(h1<.018){r=35;g2=33;b=31}else if(h1>.993){r+=17;g2+=16;b+=13}}
-      else if(base===T.DIRT){const m=.76+.28*n2(px,py)+.16*n3(px,py)+(h1-.5)*.22,lx=(map[idx(tx,ty-1)]===T.DIRT&&map[idx(tx,ty+1)]===T.DIRT)?px&31:py&31,rut=(lx>6&&lx<12)||(lx>20&&lx<26),soil=n1(px,py);r=(rut?61:88)+soil*9;g2=(rut?49:69)+soil*8;b=(rut?36:48)+soil*6;if(h1<.035){r-=13;g2-=11;b-=8}else if(h1>.98){r+=18;g2+=15;b+=10}}
-      else if(base===T.FIELD){const m=.78+.26*n2(px,py)+.12*n3(px,py)+(h1-.5)*.2,row=(py%9)<2,furrow=((py+Math.floor(n1(px,py)*5))%18)<2,soil=n1(px,py);r=(row?43:furrow?58:74)+soil*10;g2=(row?36:furrow?47:57)+soil*8;b=(row?26:furrow?32:39)+soil*6;if(!row&&h1<.055){r=112;g2=91;b=48}else if(row&&h1>.96){r+=12;g2+=10;b+=5}r*=m;g2*=m;b*=m}
+        if(fine>.72&&h1<.35){r+=12;g2+=11;b+=9}if(micro>.94&&fine>.58){r-=10;g2-=9;b-=7}else if(micro<.05&&fine>.4){r+=7;g2+=6;b+=5}if(h1<.018){r=35;g2=33;b=31}else if(h1>.993){r+=17;g2+=16;b+=13}}
+      else if(base===T.DIRT){const m=.74+.26*n2(px,py)+.16*n3(px,py)+.08*n4(px,py)+(h1-.5)*.22,lx=(map[idx(tx,ty-1)]===T.DIRT&&map[idx(tx,ty+1)]===T.DIRT)?px&31:py&31,rut=(lx>6&&lx<12)||(lx>20&&lx<26),soil=n1(px,py);r=(rut?61:88)+soil*9;g2=(rut?49:69)+soil*8;b=(rut?36:48)+soil*6;if(h1<.035){r-=13;g2-=11;b-=8}else if(h1>.98){r+=18;g2+=15;b+=10}}
+      else if(base===T.FIELD){const m=.76+.24*n2(px,py)+.12*n3(px,py)+.08*n4(px,py)+(h1-.5)*.2,row=(py%9)<2,furrow=((py+Math.floor(n1(px,py)*5))%18)<2,soil=n1(px,py);r=(row?43:furrow?58:74)+soil*10;g2=(row?36:furrow?47:57)+soil*8;b=(row?26:furrow?32:39)+soil*6;if(!row&&h1<.055){r=112;g2=91;b=48}else if(row&&h1>.96){r+=12;g2+=10;b+=5}r*=m;g2*=m;b*=m}
       else if(base===T.RAIL){const m=.8+.24*n2(px,py)+(h1-.5)*.28,oxid=n3(px,py);r=(oxid>.72?92:58)*m;g2=(oxid>.72?62:60)*m;b=(oxid>.72?42:59)*m;if(h1<.2){r+=20;g2+=18;b+=15}}
-      else if(base===T.FLOOR){const pr=py>>3,seg=Math.floor((px+rowOff+pr*23)/56),tone=.7+.42*hh(seg,pr,5),grain=(n2(px,py)-.5)*.13+(n3(px,py)-.5)*.1,board=(px+rowOff+pr*23)%56,stain=clamp((n1(px,py)-.72)*2.8,0,.42),knoth=hh(seg,pr,8);
+      else if(base===T.FLOOR){const pr=py>>3,seg=Math.floor((px+rowOff+pr*23)/56),tone=.68+.46*hh(seg,pr,5),grain=(n2(px,py)-.5)*.14+(n3(px,py)-.5)*.11+(n4(px,py)-.5)*.06,board=(px+rowOff+pr*23)%56,stain=clamp((n1(px,py)-.72)*2.8,0,.42),knoth=hh(seg,pr,8);
         r=91*(tone+grain);g2=66*(tone+grain);b=46*(tone+grain);if((py&7)===7){r=29;g2=21;b=16}else if(board===0){r=35;g2=25;b=18}else if(board===1){r+=13;g2+=9;b+=6}
         if(knoth>.92&&board>15&&board<25&&((py+rowOff)%8)<2){r-=13;g2-=10;b-=7}if(h1<.012){r*=.58;g2*=.58;b*=.58}r*=1-stain;g2*=1-stain;b*=1-stain*.8}
       else if(base===T.OUT){const m=.76+.28*n2(px,py)+.12*n3(px,py)+(h1-.5)*.2,stone=n1(px,py);r=(76+stone*20)*m;g2=(65+stone*17)*m;b=(48+stone*12)*m;if(h1<.025){r+=22;g2+=19;b+=13}else if(h1>.99){r-=12;g2-=10;b-=8}}
@@ -105,7 +106,25 @@ function decalTile(x,y){const i=idx(x,y),t=map[i],px=x*32,py=y*32,s=shade[i],P2=
       if(H(205)>.9){const [sx,sy]=spot(206);P2(sx,sy,5,1,'#b1a58e');P2(sx+1,sy+1,3,1,'rgba(12,9,7,.35)')}
     }else if(base===T.OUT){
       for(let k=0;k<6;k++){const [sx,sy]=spot(220+k*2);if(H(221+k*2)>.42){P2(sx,sy,2,1,'#8b806b');P2(sx,sy+1,2,1,'#49443a')}}
-    }}
+    }
+    // Larger, readable surface marks break the repeating 32px tile pattern at normal play zoom.
+    if(base===T.GROUND){
+      for(let k=0;k<3;k++){const h=H(260+k*7),gx=px+3+(H(261+k*7)*24|0),gy=py+4+(H(262+k*7)*23|0),ww=3+(H(263+k*7)*6|0),hh2=2+(H(264+k*7)*4|0);
+        if(h>.56){P2(gx,gy,ww,hh2,'rgba(45,36,24,.28)');P2(gx+1,gy+1,Math.max(1,ww-2),Math.max(1,hh2-2),'rgba(112,91,59,.22)')}
+        else if(h<.22){for(let q=0;q<4;q++){const bx=gx+(H(265+k*7+q)*ww|0),by=gy+(H(269+k*7+q)*hh2|0),ht=2+(H(273+k*7+q)*4|0);P2(bx,by-ht,1,ht,H(277+k*7+q)>.5?'#687448':'#465332');if(q===0)P2(bx+1,by-ht+1,1,Math.max(1,ht-1),'#89905a')}}
+      }
+      if(H(290)>.48){const sx=px+4+(H(291)*22|0),sy=py+5+(H(292)*21|0);P2(sx,sy,4,3,'#282820');P2(sx+1,sy,2,1,'#8b846f');P2(sx+1,sy+2,2,1,'#49443a')}
+    }else if(base===T.ROAD){
+      // Two broken wheel-polish bands and scattered coarse aggregate, not uniform pinprick noise.
+      const offset=H(300)*4-2;for(let q=0;q<5;q++){const yy=py+6+q*4+(H(301+q)*2|0),xx=px+8+(H(310+q)*12|0);P2(xx,yy,5+(H(320+q)*5|0),1,'rgba(22,20,18,.24)');P2(xx+1,yy-1,3,1,'rgba(148,136,116,.18)')}
+      if(H(330)>.62){const sx=px+4+(H(331)*22|0),sy=py+4+(H(332)*22|0);P2(sx,sy,5,3,'#777164');P2(sx+1,sy,3,1,'#a29a88');P2(sx+1,sy+2,3,1,'#393630')}
+    }else if(base===T.DIRT){
+      for(let k=0;k<3;k++){const sx=px+4+(H(340+k)*23|0),sy=py+5+(H(350+k)*22|0),ww=3+(H(360+k)*5|0);P2(sx,sy,ww,2,'rgba(32,22,14,.3)');P2(sx+1,sy-1,Math.max(1,ww-2),1,'rgba(174,137,91,.22)')}
+    }else if(base===T.FLOOR){
+      for(let k=0;k<3;k++){const sx=px+3+(H(370+k)*24|0),sy=py+3+(H(380+k)*22|0),len=4+(H(390+k)*9|0);P2(sx,sy,len,1,'rgba(28,18,12,.28)');P2(sx+1,sy-1,Math.max(2,len-3),1,'rgba(196,158,112,.12)')}
+      if(H(400)>.82){const sx=px+8+(H(401)*14|0),sy=py+5+(H(402)*18|0);P2(sx,sy,5,2,'rgba(20,13,8,.42)');P2(sx+1,sy-1,3,1,'rgba(178,139,94,.2)')}
+    }
+  }
 function paintFloorOnce(){for(const b of buildings){
     if(b.rug){const ix0=(b.x+1)*32+6,iy0=(b.y+1)*32+6,iw=(b.w-2)*32-12,ih=(b.h-2)*32-12,rw=Math.min(iw,R(48,80)),rh=Math.min(ih,R(32,52)),rx=ix0+R(0,Math.max(0,iw-rw)),ry=iy0+R(0,Math.max(0,ih-rh));
       const [c1,c2,c3]=pick([['#5a2a22','#6e3a2e','#8a5a3a'],['#2a3448','#3a465a','#7a6a4a'],['#3a3a22','#4e4a2a','#8a6a3a']]);
