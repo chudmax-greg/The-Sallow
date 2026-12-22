@@ -204,15 +204,42 @@ function make(L,d,f,ZX,st){
     // Rot patches and ragged cloth edges vary by infected, while retaining base face/skin.
     for(let k=0;k<24;k++){const x=19+Math.floor(rnd(k*7)*55),y=65+Math.floor(rnd(k*7+1)*65);px(x,y,1+(k%5===0?2:0),1+(k%7===0?2:0),k%3?'rgba(9,9,8,.62)':'rgba(103,28,22,.46)')}
     px(17,92,4,5,'rgba(5,5,5,.9)');px(68,95,5,7,'rgba(5,5,5,.9)');
-  }else if(!NB){
-    // Survivor clothing receives visible repairs, layered seams and worn hems.
-    for(let k=0;k<26;k++){const x=17+Math.floor(rnd(k*5)*58),y=66+Math.floor(rnd(k*5+1)*66);px(x,y,1+(k%7===0?1:0),1,k%2?'rgba(5,6,6,.34)':'rgba(190,174,143,.24)')}
-    px(25,83,13,12,'rgba(20,16,12,.82)');px(27,85,9,8,'rgba(126,99,65,.9)');
-    px(28,86,1,6,'rgba(196,169,119,.78)');px(34,86,1,6,'rgba(196,169,119,.78)');
-    for(let k=0;k<5;k++)px(29+k*1,87+k%2,1,1,'rgba(20,16,12,.95)');
-    px(18,94,5,5,'rgba(8,8,7,.58)');px(68,96,5,5,'rgba(8,8,7,.58)');
-    px(29,126,11,4,'rgba(7,7,7,.48)');px(52,126,11,4,'rgba(7,7,7,.48)');
-    px(20,97,2,2,'rgba(184,159,119,.5)');px(69,99,2,2,'rgba(184,159,119,.5)');
+    // Additional infected variants: larger missing-cloth areas and exposed rot, keyed per corpse.
+    const tearSide=rnd(51)>.5?1:-1,tx=tearSide>0?62:22,ty=72+Math.floor(rnd(52)*18);
+    px(tx,ty,7,13,'rgba(5,5,5,.98)');px(tx+tearSide,ty+3,4,7,'rgba(82,24,19,.98)');
+    px(tx+2,ty+4,2,3,'rgba(133,45,31,.94)');px(tx+3,ty+8,2,2,'rgba(184,150,112,.82)');
+    // Rot-darkened exposed forearm and a collapsed, ragged coat edge.
+    const ax=tearSide>0?70:17;px(ax,100,4,11,'rgba(20,27,23,.96)');
+    px(ax+1,102,2,5,'rgba(91,35,28,.92)');px(ax+2,104,1,3,'rgba(151,103,77,.84)');
+    for(let k=0;k<5;k++){const ex=20+k*12+(rnd(60+k)*3|0);px(ex,129+(k%2),3,4,'rgba(5,5,5,.94)');px(ex+1,129+(k%2),1,2,'rgba(75,22,18,.9)')}
+  }else{
+    // Survivor rebuild: broad, readable repairs and hard-worn fabric, not random brown speckle.
+    // Every mark is baked into the sprite and keyed to the character seed, so it stays coherent
+    // through all four directions and every animation frame.
+    const variant=(seed0>>>3)%4,cloth=['rgba(39,35,29,.96)','rgba(75,65,48,.96)','rgba(48,55,51,.96)','rgba(68,48,43,.96)'][variant];
+    const thread=['rgba(151,132,96,.95)','rgba(128,126,105,.95)','rgba(145,139,119,.95)','rgba(139,104,83,.95)'][variant];
+    const dark='rgba(12,11,10,.96)',fade='rgba(154,142,113,.42)';
+    // Large mended panel: a recognizable hand-sewn patch with a dark turned edge and visible stitches.
+    const patchX=variant===0?25:variant===1?54:variant===2?31:57,patchY=variant===2?99:variant===3?83:91;
+    px(patchX,patchY,12,11,dark);px(patchX+1,patchY+1,10,9,cloth);
+    for(let x=patchX+2;x<patchX+10;x+=2){px(x,patchY,1,1,thread);px(x,patchY+10,1,1,thread)}
+    for(let y=patchY+2;y<patchY+9;y+=2){px(patchX,y,1,1,thread);px(patchX+11,y,1,1,thread)}
+    // Reinforced elbows and knees: patches sit on the garment, with a short seam at each edge.
+    for(const [x,y,w,h] of [[18,91,7,8],[67,94,7,7],[25,119,10,7],[55,121,9,6]]){
+      px(x,y,w,h,dark);px(x+1,y+1,w-2,h-2,cloth);
+      for(let k=1;k<w-1;k+=3){px(x+k,y,1,1,thread);px(x+k,y+h-1,1,1,thread)}
+    }
+    // Worn hems and cuff edges: faded cloth above a dark frayed edge, with occasional missing bites.
+    for(let x=18;x<75;x+=5){const y=132+Math.floor(rnd(x)*3);px(x,y,3,1,fade);if(rnd(x+9)>.62)px(x+2,y+1,1,2,dark)}
+    for(const x of [18,19,70,71]){px(x,79,2,5,fade);px(x,84,1,2,dark)}
+    // One distinctive shoulder repair or strap, rather than giving every survivor identical gear.
+    if(variant===0||variant===2){px(24,66,3,17,dark);px(25,67,1,15,thread);px(26,67,1,15,cloth)}
+    else{px(63,66,4,13,dark);px(64,67,2,11,cloth);px(64,69,2,1,thread);px(64,76,2,1,thread)}
+    // Cloth tears expose a dark underlayer; no bright splatter or decorative noise.
+    if(rnd(41)>.35){px(39,106,2,5,dark);px(40,108,2,2,fade)}
+    if(rnd(42)>.55){px(48,116,3,2,dark);px(49,117,1,2,thread)}
+    // Dust-darkened boots and trouser cuffs, applied as broad lower-edge wear.
+    px(27,135,13,3,'rgba(18,15,12,.62)');px(52,135,13,3,'rgba(18,15,12,.62)');
   }
   art.restore();
   art.restore();return c}

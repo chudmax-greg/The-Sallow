@@ -1,12 +1,12 @@
 // ---------- appearance data (player, guards and every zombie share one body system) ----------
 const SKINS=['#f0c8a0','#d8a880','#c08a62','#a06e48','#7a4e32','#5a3826'];
 const HAIRC=['#1e1a16','#3a2a1c','#5a3e26','#8a6a3e','#b89a5e','#7a2e1a','#9a9a92','#d8d0c0'];
-const CLOTHC=['#6a4a30','#4e5a3e','#3e4a5a','#5a3a3a','#6a6250','#3a3a3e','#7a6a4a','#4a3a52','#8a7a62','#2e3a2e'];
-const SHIRTC=['#8a7a62','#a89a80','#6a7268','#7a5a4a','#5a6a7a','#9a8a6a'];
-const BOTC=['#3a3028','#2e3440','#3c4a5a','#4a4234','#2a2a2a','#5a4a36'];
-const BOOTC=['#1e1812','#3a2a1c','#2a2a2a','#4a3a2a'];
-const HEADC=['#2e2218','#3a3a3e','#5a3a2a','#4e5a3e','#6a5a3a','#7a2e1a'];
-const SCARFC=['#6e2a1e','#3e4a5a','#5a5a3a','#7a6a4a','#4a2a3a'];
+const CLOTHC=['#49483b','#3d4940','#41464b','#503b39','#5a5547','#373638','#65583f','#473d48','#625b4e','#303c34'];
+const SHIRTC=['#777568','#8b8573','#5d655e','#6b5147','#56616a','#81765d'];
+const BOTC=['#302b25','#30343b','#37414a','#423a30','#292827','#493c30'];
+const BOOTC=['#171512','#30251c','#242323','#3c3025'];
+const HEADC=['#282019','#343438','#4b3026','#414b3e','#5a5039','#672a20'];
+const SCARFC=['#55251f','#343e48','#4a4c35','#65583f','#40303a'];
 const HAIRS=['short','messy','buzz','thick','thinning','bald','long','ponytail','bun','braid'];
 // the 12 drawn faces (characters/head-art.js). Men first, then women. FACE_PARTS keeps the old face settings in step, for the portraits.
 const FACES_M=['veteran','scarecrow','bulldog','brawler','farmhand','gambler','greenhorn','preacher'],FACES_F=['widow','nurse','drifter','matron'],FACES=[...FACES_M,...FACES_F];
