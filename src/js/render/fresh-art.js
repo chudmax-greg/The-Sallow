@@ -311,12 +311,17 @@ drawFence=function(x,y){
     rect(xx,yy,1,2+faHash(seed,k,3)*5,'rgba(19,13,8,.5)')}
   if(faHash(seed,8,4)>.6){rect(px+14,py-12,4,1,'rgba(173,143,98,.32)')}
 };
-const faItemIconLegacy=itemIcon,faIconDone=new WeakSet();
+const faItemIconLegacy=itemIcon,faIconDone=new WeakSet(),faIconCache=new Map();
+const faIconCells={food:0,cash:1,rounds:2,shells:3,scrap:4,bandages:5,rifle:6,flares:7,oil:8,powder:9,booze:10,water:11,cigs:12,cigar:13,grain:14,flour:15};
 itemIcon=function(k){
+  const atlas=ASSET_CACHE.img.get('items_01|normal'),cell=faIconCells[k];
+  if(atlas&&cell!==undefined){
+    if(!faIconCache.has(k)){const c=document.createElement('canvas');c.width=c.height=26;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(atlas,cell*32,0,32,32,0,0,26,26);faIconCache.set(k,c)}
+    return faIconCache.get(k);
+  }
   const c=faItemIconLegacy(k);
   if(c&&c.getContext&&!faIconDone.has(c)){
     faIconDone.add(c);const g=c.getContext('2d');
-    // Fine edge definition and subtle material highlights, kept at native pixel scale.
     g.save();g.globalCompositeOperation='source-atop';
     for(let y=1;y<c.height;y+=5){g.fillStyle='rgba(225,208,169,.055)';g.fillRect(1,y,c.width-2,1)}
     g.restore();
