@@ -270,8 +270,16 @@ function wallTile(i){
 // ---------- asset-wide finish pass: props, furniture, pickups and field hardware ----------
 const faContainerLegacy=drawContainer0;
 drawContainer0=function(c){
+  const [x,y]=scr(c.x,c.y+12),atlas=ASSET_CACHE.img.get('props_01|normal');
+  const propCell={'Cabinet':0,'Icebox':1,'Trunk':2,'Hay':3,'Feed bin':4,'Cellar':5,'Wagon':6,'Pew':7,'Desk':8,'Locker':9,'Footlocker':10,'Shelf':11,'Dresser':12,'Table':13,'Chair':14,'Armchair':15}[c.kind];
+  if(atlas&&propCell!==undefined){
+    rect(x-17,y+1,34,3,'rgba(0,0,0,.42)');
+    lc.drawImage(atlas,propCell*64,0,64,64,x-18,y-42,36,42);
+    if(c.searched){rect(x-11,y-22,22,2,'rgba(10,8,6,.45)')}
+    return;
+  }
   faContainerLegacy(c);
-  const [x,y]=scr(c.x,c.y+12),seed=(c.tx||0)*37+(c.ty||0)*19+(c.kind||'').length*11;
+  const seed=(c.tx||0)*37+(c.ty||0)*19+(c.kind||'').length*11;
   const wood=['Cabinet','Icebox','Trunk','Hay','Feed bin','Wagon','Pew','Desk','Shelf','Dresser','Table','Chair','Armchair','Footlocker'];
   const metal=['Locker','Cellar','vault'];
   if(wood.includes(c.kind)){
