@@ -151,6 +151,29 @@ function roofImg(bi){
       const sh=stone?8:7,sw=stone?15:12;
       for(let row=0;row<Math.ceil(h/sh);row++){const yy=oy+row*sh,off=(row&1)*(sw>>1);for(let xx=-off;xx<w;xx+=sw){const q=faHash(seed+xx,row,5),x=ox+Math.max(0,xx),ww=Math.min(sw-1,w-Math.max(0,xx));if(ww<=0)continue;const tone=stone?(q>.7?'#77776d':q>.35?'#5c5d57':'#444741'):(q>.7?'#5b3027':q>.35?'#49302a':'#382a27');f(x,yy,ww,sh-1,tone);f(x,yy,ww,1,stone?'rgba(177,174,153,.22)':'rgba(170,124,91,.2)');f(x,yy+sh-2,ww,1,'rgba(9,8,8,.6)');if(q>.91)f(x+2,yy+2,2,1,'rgba(13,12,11,.6)')}}
     }
+    // Old roofs fail in large, readable places: patched felt, slipped courses,
+    // exposed dark decking and moss gathering in the valleys.
+    for(let k=0;k<Math.max(2,(w*h/1100)|0);k++){
+      const q=faHash(seed,k,31),rx=ox+(faHash(seed,k,32)*Math.max(1,w-13)|0),
+        ry=oy+(faHash(seed,k,33)*Math.max(1,h-9)|0);
+      if(q>.76){
+        f(rx,ry,7+(q*5|0),4,'#211b17');
+        f(rx+1,ry+1,5+(q*3|0),2,metal?'#51463a':stone?'#353832':'#3b2925');
+        f(rx+2,ry+3,4,1,'rgba(8,7,6,.7)');
+      }else if(q<.12){
+        f(rx,ry,5,3,'rgba(47,58,35,.72)');
+        f(rx+1,ry+3,3,1,'rgba(27,35,24,.65)');
+      }
+    }
+    // A few slipped or missing shingles expose the black under-roof.
+    if(!flat&&!metal){
+      for(let k=0;k<Math.max(1,(w/70)|0);k++){
+        const rx=ox+(faHash(seed,k,34)*Math.max(1,w-8)|0),
+          ry=oy+Math.min(h-4,8+(faHash(seed,k,35)*Math.max(1,h-12)|0));
+        f(rx,ry,5,2,'#171311');
+        f(rx+1,ry+2,3,1,'rgba(137,111,82,.34)');
+      }
+    }
     // Eaves and ridge catch the only light in the palette.
     f(ox-2,oy+h-1,w+4,3,'#171412');f(ox-1,oy+h-2,w+2,1,'rgba(174,151,119,.24)');
     if(!flat){if(w>=h){f(ox,oy+(h>>1)-2,w,3,'#292622');f(ox,oy+(h>>1)-1,w,1,'rgba(180,164,137,.2)')}else{f(ox+(w>>1)-2,oy,3,h,'#292622')}}
@@ -248,6 +271,52 @@ function wallTile(i){
         paint(0,82,32,6,'#211d18');for(let xx=0;xx<32;xx+=8){paint(xx,82,7,6,mat===3?'#343b3a':'#342b22');paint(xx,82,7,1,'rgba(187,169,135,.16)');paint(xx+7,82,1,6,'rgba(7,7,6,.7)')}
         // Water marks, cracks and larger missing patches are world-position deterministic.
         for(let k=0;k<7;k++){const q=faHash(seed,k,222),xx=1+(faHash(seed,k,223)*29|0),yy=35+(faHash(seed,k,224)*43|0);if(q>.72){paint(xx,yy,1,5+(q*12|0),'rgba(10,9,8,.55)');paint(xx+1,yy+3,1,3,'rgba(176,157,126,.2)')}else if(q<.09){paint(xx,yy,3,2,'rgba(12,10,8,.55)')}}
+        // Decades of exposure: damage is concentrated where water, feet and repairs
+        // would actually affect a building, rather than evenly scattered noise.
+        const wear=faHash(seed,mat,227);
+        // Rain tracks begin at the eaves and run down the same face over many winters.
+        for(let k=0;k<3;k++){
+          const wx=2+(faHash(seed,k,228)*27|0),wy=35+(faHash(seed,k,229)*8|0);
+          const len=8+(faHash(seed,k,230)*27|0),ww=faHash(seed,k,231)>.72?2:1;
+          if(faHash(seed,k,232)>.28){
+            paint(wx,wy,ww,len,'rgba(9,9,8,.30)');
+            paint(wx+ww,wy+3,1,Math.max(3,len-7),'rgba(142,126,101,.12)');
+          }
+        }
+        // Plaster and mortar have fallen away in broad, stepped scars.
+        if((mat===0||mat===3||mat===5)&&wear>.24){
+          const px=3+(faHash(seed,1,233)*23|0),py=51+(faHash(seed,1,234)*27|0);
+          const pw=4+(faHash(seed,1,235)*7|0),ph=3+(faHash(seed,1,236)*6|0);
+          paint(px,py,pw,ph,mat===0?'#211815':mat===3?'#30322f':'#292720');
+          paint(px+1,py+ph,pw-2,1,'rgba(173,151,119,.32)');
+          paint(px+2,py+1,Math.max(1,pw-4),1,'rgba(8,7,6,.38)');
+          if(mat===0)paint(px+pw-1,py+1,1,ph-1,'#100d0b');
+        }
+        // Timber repairs are visibly newer, but already weathered and mismatched.
+        if((mat===1||mat===2||mat===6)&&wear>.38){
+          const px=3+(faHash(seed,2,237)*21|0),py=59+(faHash(seed,2,238)*17|0);
+          const pw=5+(faHash(seed,2,239)*6|0);
+          paint(px,py,pw,5,'#30271d');
+          paint(px+1,py+1,pw-2,3,mat===6?'#51402b':'#554532');
+          paint(px+1,py+1,1,3,'rgba(184,150,103,.24)');
+          paint(px+2,py+2,1,1,'#17130e');
+          paint(px+pw-2,py+2,1,1,'#17130e');
+        }
+        // Rust bleeds below old fasteners on sheet metal; moss holds at damp footings.
+        if(mat===4){
+          for(let k=0;k<4;k++){
+            const rx=2+(faHash(seed,k,240)*27|0),ry=39+(faHash(seed,k,241)*30|0);
+            if(faHash(seed,k,242)>.25){
+              paint(rx,ry,1,3+(faHash(seed,k,243)*7|0),'rgba(125,61,34,.62)');
+              paint(rx+1,ry+2,1,2,'rgba(71,47,32,.55)');
+            }
+          }
+        }
+        if(wear>.18){
+          const mossX=faHash(seed,3,244)*25|0;
+          paint(mossX,84,3+(faHash(seed,3,245)*5|0),2,'rgba(69,76,43,.42)');
+          paint(mossX+1,86,2,1,'rgba(28,35,24,.55)');
+        }
         if(win){
           const lit=!!b.ww&&!b.ruin;
           paint(4,39,24,34,'#100e0c');paint(6,41,20,30,'#30271e');paint(8,43,16,26,lit?'#8d612e':'#0b1115');
