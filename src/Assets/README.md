@@ -7,6 +7,7 @@ This folder contains the first standalone art atlases for the visual rebuild.
 - `player_01.svg` — 460 × 432 atlas, 5 columns × 3 rows, each cell 92 × 144. Rows are front, side, and back. Columns 0–3 are movement frames; column 4 is idle.
 - `item-icons.svg` — 512 × 32 atlas, 16 cells of 32 × 32. Inventory and world-pickup icons.
 - `furniture-props.svg` — 1024 × 64 atlas, 16 cells of 64 × 64. Furniture, storage, and common container sprites.
+- `weapon-icons.svg` — 1024 × 32 atlas, 32 cells of 32 × 32. Melee weapons, tools, bows, and firearms.
 
 ## How the game loads them
 
