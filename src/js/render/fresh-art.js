@@ -266,3 +266,68 @@ function wallTile(i){
   if(wallCache.size>5000)wallCache.clear();
   wallCache.set(i,c);return c;
 }
+
+// ---------- asset-wide finish pass: props, furniture, pickups and field hardware ----------
+const faContainerLegacy=drawContainer0;
+drawContainer0=function(c){
+  faContainerLegacy(c);
+  const [x,y]=scr(c.x,c.y+12),seed=(c.tx||0)*37+(c.ty||0)*19+(c.kind||'').length*11;
+  const wood=['Cabinet','Icebox','Trunk','Hay','Feed bin','Wagon','Pew','Desk','Shelf','Dresser','Table','Chair','Armchair','Footlocker'];
+  const metal=['Locker','Cellar','vault'];
+  if(wood.includes(c.kind)){
+    // Fine grain, exposed end grain, dark joints and hand-forged fasteners.
+    for(let k=0;k<5;k++){const yy=y-4-faHash(seed,k,1)*23,xx=x-12+faHash(seed,k,2)*24;
+      rect(xx,yy,4+faHash(seed,k,3)*10,1,k%2?'rgba(24,15,9,.45)':'rgba(183,139,83,.22)')}
+    for(const xx of [x-10,x+9])for(const yy of [y-23,y-5]){
+      rect(xx,yy,2,2,'#17110c');rect(xx,yy,1,1,'#9a805b')}
+    if(faHash(seed,1,4)>.45){rect(x-13,y-2,26,1,'rgba(12,9,7,.55)')}
+  }else if(metal.includes(c.kind)){
+    for(let k=0;k<7;k++){const xx=x-8+faHash(seed,k,5)*16,yy=y-28+faHash(seed,k,6)*25;
+      rect(xx,yy,1,2+faHash(seed,k,7)*6,'rgba(157,116,72,.48)')}
+    for(const xx of [x-7,x+6]){rect(xx,y-30,1,2,'#9b9a8c');rect(xx,y-29,1,1,'#171817')}
+  }
+  // Contact dirt and a small cast shadow make each object sit on the new ground.
+  rect(x-12,y+1,24,1,'rgba(7,6,5,.32)');
+};
+const faStationLegacy=drawStation0;
+drawStation0=function(s){
+  faStationLegacy(s);
+  const [x,y]=scr(s.x,s.y+12),seed=(s.x|0)*23+(s.y|0)*31+(s.kind||'').length*17;
+  if(['bench','stash','chest','market'].includes(s.kind)){
+    for(let k=0;k<7;k++){const xx=x-18+faHash(seed,k,1)*36,yy=y-17+faHash(seed,k,2)*13;
+      rect(xx,yy,2+faHash(seed,k,3)*5,1,k%2?'rgba(20,13,8,.5)':'rgba(184,143,91,.24)')}
+    for(const xx of [x-17,x+15]){rect(xx,y-13,1,1,'#17110c');rect(xx,y-12,1,1,'#a88a5a')}
+  }else if(s.kind==='water'||s.kind==='vault'){
+    for(let k=0;k<5;k++){const xx=x-8+faHash(seed,k,4)*16,yy=y-32+faHash(seed,k,5)*29;
+      rect(xx,yy,1,3+faHash(seed,k,6)*4,'rgba(137,83,48,.5)')}
+    rect(x-5,y-2,10,1,'rgba(174,163,139,.2)');
+  }
+};
+const faFenceLegacy=drawFence;
+drawFence=function(x,y){
+  faFenceLegacy(x,y);
+  const [px,py]=scr(x*TS,y*TS),seed=x*71+y*43;
+  for(let k=0;k<5;k++){const xx=px+3+faHash(seed,k,1)*25,yy=py-10+faHash(seed,k,2)*25;
+    rect(xx,yy,1,2+faHash(seed,k,3)*5,'rgba(19,13,8,.5)')}
+  if(faHash(seed,8,4)>.6){rect(px+14,py-12,4,1,'rgba(173,143,98,.32)')}
+};
+const faItemIconLegacy=itemIcon,faIconDone=new WeakSet();
+itemIcon=function(k){
+  const c=faItemIconLegacy(k);
+  if(c&&c.getContext&&!faIconDone.has(c)){
+    faIconDone.add(c);const g=c.getContext('2d');
+    // Fine edge definition and subtle material highlights, kept at native pixel scale.
+    g.save();g.globalCompositeOperation='source-atop';
+    for(let y=1;y<c.height;y+=5){g.fillStyle='rgba(225,208,169,.055)';g.fillRect(1,y,c.width-2,1)}
+    g.restore();
+    g.save();g.globalCompositeOperation='destination-over';g.fillStyle='rgba(5,4,4,.12)';g.fillRect(0,0,c.width,c.height);g.restore();
+  }
+  return c;
+};
+const faDrawItemLegacy=drawItem;
+drawItem=function(it){
+  faDrawItemLegacy(it);
+  const [x,y]=scr(it.x,it.y),seed=(it.x|0)*29+(it.y|0)*47;
+  for(let k=0;k<4;k++){const xx=x-6+faHash(seed,k,1)*12,yy=y-1+faHash(seed,k,2)*4;
+    rect(xx,yy,1,1,k%2?'rgba(226,216,188,.5)':'rgba(10,8,7,.5)')}
+};
