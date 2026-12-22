@@ -189,3 +189,80 @@ function faRepaintVegetation(sprite,kind,variant){
 for(let v=0;v<GRASS.length;v++)for(const frame of GRASS[v])faRepaintVegetation(frame,'grass',v);
 for(let v=0;v<BUSHES.length;v++)faRepaintVegetation(BUSHES[v],'bush',v);
 for(let v=0;v<TREES.length;v++)faRepaintVegetation(TREES[v],'tree',v);
+
+// Replace the old facade compositor itself. This is what makes building faces read as
+// different architecture, rather than merely changing the small wall-band texture.
+function wallTile(i){
+  let c=wallCache.get(i);if(c)return c;
+  const x=i%MW,y=i/MW|0,t=map[i],south=wallish(tAt(x,y+1)),bb0=buildings[bIdx[i]];
+  const U=t===T.WALL&&bb0&&bb0.up&&!south?bb0.up:0,bi=bIdx[i],b=buildings[bi]||{},mat=b.mat||0;
+  const lower=idx(x,y+1),interior=!!bb0&&map[lower]===T.FLOOR&&bIdx[lower]===bi,win=winSet.has(i);
+  c=mk(32,96+WEX+U,(F,g)=>{
+    const paint=(xx,yy,ww,hh,col)=>F(xx,yy+U,ww,hh,col);
+    const dark='#171411',mortar='#1b1916',seed=(x*37+y*71+mat*13)|0;
+    if(t===T.PAL&&BROKEN.has(i)){brokenPal(paint,g);return}
+    paint(0,0,32,32,'#1b1712');
+    for(let k=0;k<8;k++){const q=faHash(seed,k,200),xx=1+(faHash(seed,k,201)*29|0),yy=1+(faHash(seed,k,202)*28|0);if(q>.35)paint(xx,yy,1+(q>.8?2:0),1,'rgba(8,7,6,.6)')}
+    if(!south){
+      if(t===T.PAL){
+        paint(0,32,32,56,'#21180f');
+        for(let xx=0;xx<32;xx+=7){const q=faHash(seed,xx,203),tone=q>.6?'#60472b':q>.3?'#49351f':'#382818';paint(xx,32,5,56,tone);paint(xx,32,1,56,'#87613a');paint(xx+5,32,1,56,'#17110b');for(let yy=38;yy<84;yy+=17)if(faHash(seed+xx,yy,204)>.4)paint(xx+1,yy,2,1,'#1a120b')}
+        for(let yy=36;yy<88;yy+=25){paint(0,yy,32,3,'#17110b');paint(0,yy,32,1,'#8b6940')}
+        for(let xx=2;xx<32;xx+=7)paint(xx,86,2,3,'#100d09');
+      }else if(interior){
+        const p=b.kind==='BARN'||mat===6?'#33291f':b.paper||'#716858';
+        paint(0,32,32,56,p);
+        for(let yy=37;yy<84;yy+=9){paint(0,yy,32,1,'rgba(17,13,10,.55)');paint(1,yy+1,31,1,'rgba(174,154,120,.12)')}
+        for(let xx=3;xx<32;xx+=10){paint(xx,34,1,48,'rgba(19,14,10,.45)');paint(xx+1,34,1,48,'rgba(193,176,143,.12)')}
+        if(win){paint(5,41,22,32,'#211a14');paint(7,43,18,28,'#0b1013');paint(15,43,2,28,'#30261b');paint(7,56,18,1,'#30261b')}
+      }else{
+        const P={
+          0:{base:'#211512',mortar:'#130f0d',blocks:['#5a3028','#713d30','#844b38','#4b2923','#96563e']},
+          1:{base:'#1c1813',mortar:'#100e0b',blocks:['#3d3024','#55432e','#6a5136','#806344','#473724']},
+          2:{base:'#25201a',mortar:'#17130f',blocks:['#615342','#78664e','#8b7659','#514638','#a08a69']},
+          3:{base:'#202322',mortar:'#121514',blocks:['#4b514e','#5d625c','#74776d','#898878','#3e4645']},
+          4:{base:'#1c1b19',mortar:'#111110',blocks:['#45443d','#5b584e','#706a5d','#393b39','#826c52']},
+          5:{base:'#292720',mortar:'#191713',blocks:['#746d5e','#8a816e','#9e927b','#5f5a4f','#b1a48a']},
+          6:{base:'#201a12',mortar:'#110e09',blocks:['#493722','#5d462b','#745735','#896840','#3a2c1d']}
+        }[mat]||{base:'#28251f',mortar:'#171411',blocks:['#665e4f','#7a705e','#8d816b','#554f43','#a0937b']};
+        paint(0,32,32,56,P.base);
+        if(mat===0||mat===3){
+          const bh=mat===0?9:13,bw=mat===0?13:17;
+          for(let row=0;row<Math.ceil(56/bh);row++){const yy=32+row*bh,off=(row&1)*(bw>>1);for(let xx=-off;xx<32;xx+=bw){const q=faHash(seed+xx,row,210),left=Math.max(0,xx),ww=Math.min(32-left,bw-1);if(ww<=0)continue;const tone=P.blocks[Math.min(4,q*5|0)];paint(left,yy,ww,bh-1,tone);paint(left,yy,ww,1,'rgba(205,181,145,.22)');paint(left,yy+bh-2,ww,2,'rgba(7,7,6,.55)');if(q>.83){paint(left+2,yy+3,3,2,P.mortar);paint(left+3,yy+2,2,1,'rgba(190,168,137,.18)')}}}
+        }else if(mat===1||mat===6){
+          const plank=mat===6?7:6;
+          for(let xx=0;xx<32;xx+=plank){const q=faHash(seed,xx,211),tone=P.blocks[Math.min(4,q*5|0)];paint(xx,32,plank-1,56,tone);paint(xx,32,1,56,'rgba(196,160,111,.2)');paint(xx+plank-1,32,1,56,'rgba(7,6,5,.72)');
+            for(let k=0;k<3;k++){const gy=36+(faHash(seed+xx,k,212)*48|0),len=2+(faHash(seed+xx,k,213)*4|0);paint(xx+1,gy,1,len,'rgba(16,11,7,.62)')}
+            if(q>.48){const ny=39+(faHash(seed,xx,214)*43|0);paint(xx+2,ny,1,1,'#17130e');paint(xx+3,ny+1,2,1,'rgba(188,155,110,.28)')}
+          }
+          for(let yy=46;yy<88;yy+=20)paint(0,yy,32,1,'rgba(10,8,6,.5)');
+        }else if(mat===4){
+          for(let xx=0;xx<32;xx+=5){const q=faHash(seed,xx,215),tone=P.blocks[Math.min(4,q*5|0)];paint(xx,32,3,56,tone);paint(xx,32,1,56,'rgba(194,182,155,.25)');paint(xx+3,32,2,56,'rgba(7,8,8,.68)');if(q>.36){const ry=35+(faHash(seed,xx,216)*48|0);paint(xx+1,ry,1,7,'rgba(116,55,32,.7)')}}
+          for(let yy=42;yy<88;yy+=17)for(let xx=3;xx<32;xx+=10)paint(xx,yy,1,1,'#11110f');
+        }else{
+          // Painted siding or plaster with broad areas of loss, not tiny uniform scratches.
+          for(let yy=32;yy<88;yy+=8){const q=faHash(seed,yy,217),tone=P.blocks[Math.min(4,q*5|0)];paint(0,yy,32,7,tone);paint(0,yy,32,1,'rgba(213,193,158,.2)');paint(0,yy+7,32,1,'rgba(8,7,6,.6)');for(let xx=2;xx<32;xx+=13)if(faHash(seed+xx,yy,218)>.4)paint(xx,yy,1,7,'rgba(15,12,9,.4)')}
+          for(let k=0;k<8;k++){const q=faHash(seed,k,219);if(q>.35){const xx=faHash(seed,k,220)*27|0,yy=34+(faHash(seed,k,221)*44|0),ww=3+(q*7|0),hh=2+(q*5|0);paint(xx,yy,ww,hh,'#29251f');paint(xx+1,yy+hh,Math.max(1,ww-2),1,'rgba(178,160,130,.32)')}}
+        }
+        // One deep foundation course separates the building from the ground.
+        paint(0,82,32,6,'#211d18');for(let xx=0;xx<32;xx+=8){paint(xx,82,7,6,mat===3?'#343b3a':'#342b22');paint(xx,82,7,1,'rgba(187,169,135,.16)');paint(xx+7,82,1,6,'rgba(7,7,6,.7)')}
+        // Water marks, cracks and larger missing patches are world-position deterministic.
+        for(let k=0;k<7;k++){const q=faHash(seed,k,222),xx=1+(faHash(seed,k,223)*29|0),yy=35+(faHash(seed,k,224)*43|0);if(q>.72){paint(xx,yy,1,5+(q*12|0),'rgba(10,9,8,.55)');paint(xx+1,yy+3,1,3,'rgba(176,157,126,.2)')}else if(q<.09){paint(xx,yy,3,2,'rgba(12,10,8,.55)')}}
+        if(win){
+          const lit=!!b.ww&&!b.ruin;
+          paint(4,39,24,34,'#100e0c');paint(6,41,20,30,'#30271e');paint(8,43,16,26,lit?'#8d612e':'#0b1115');
+          paint(15,43,2,26,'#241b13');paint(8,55,16,2,'#241b13');
+          paint(5,39,22,2,'#a18a63');paint(5,71,22,2,'#0b0908');paint(4,40,2,32,'#0b0908');paint(26,40,2,32,'#0b0908');
+          if(lit){paint(9,44,6,10,'#d6a34f');paint(17,44,6,10,'#b77e37');paint(9,57,6,12,'#b77e37');paint(17,57,6,12,'#d6a34f');paint(10,44,3,1,'#f4d18a')}
+          else if(b.ruin){paint(7,44,18,3,'#604a32');paint(7,53,18,3,'#604a32');paint(7,62,18,3,'#604a32');paint(8,45,1,1,'#92744e')}
+          else{paint(8,45,6,7,'#2c3c43');paint(18,58,5,8,'#26353c');paint(10,46,2,1,'#7c8c91')}
+        }
+        if(b.ruin){for(let k=0;k<2;k++){const xx=faHash(seed,k,225)*20|0,yy=43+(faHash(seed,k,226)*27|0);paint(xx,yy,5,7,'#090807');paint(xx+1,yy+7,3,1,'rgba(150,123,89,.25)')}}
+      }
+      paint(0,88,32,8,'#191714');for(let xx=0;xx<32;xx+=8){paint(xx,88,7,8,'#373027');paint(xx,88,7,1,'rgba(195,167,128,.18)');paint(xx+7,88,1,8,'#0e0d0b')}
+    }
+    if(U)tallBand(F,g,bb0,x,y,U);
+  });
+  if(wallCache.size>5000)wallCache.clear();
+  wallCache.set(i,c);return c;
+}
