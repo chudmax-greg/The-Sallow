@@ -2,7 +2,7 @@ name: Build and map checks
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "art/environment-art-rebuild"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
