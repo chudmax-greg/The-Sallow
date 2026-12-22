@@ -25,7 +25,7 @@ function loadAssets(){
     im.onload=()=>{ASSET_CACHE.img.set(key,im);ASSET_CACHE.loaded++;ASSET_CACHE.pending--;res(true)};
     im.onerror=()=>{ASSET_CACHE.failed++;ASSET_CACHE.pending--;ASSET_CACHE.missing.push(url);res(false)};
     im.src=url;
-  })));
+  }))).then(()=>{if(window.clearPlayerSprites)window.clearPlayerSprites();return assetStatus()});
 }
 function assetStatus(){return{loaded:ASSET_CACHE.loaded,failed:ASSET_CACHE.failed,pending:ASSET_CACHE.pending,
   missing:ASSET_CACHE.missing.slice(),sheets:[...ASSET_CACHE.img.keys()],mode:Object.assign({},renderMode)}}
