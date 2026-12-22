@@ -37,9 +37,11 @@ jobs:
           git worktree add "$env:RUNNER_TEMP/sallow-before" "${{ github.event.pull_request.base.sha }}"
           Push-Location "$env:RUNNER_TEMP/sallow-before"
           node build.js
+          $gamePath = (Resolve-Path "Fifty_Winters.html").Path.Replace('\','/')
+          $env:GAME = "file:///$gamePath"
           $env:PLAYWRIGHT = "$env:GITHUB_WORKSPACE/node_modules/playwright"
-          node tools/tests/play.js
-          Copy-Item tools/tests/out_play.png "$env:GITHUB_WORKSPACE/environment-before.png"
+          node "$env:GITHUB_WORKSPACE/tools/tests/play.js"
+          Copy-Item "$env:GITHUB_WORKSPACE/tools/tests/out_play.png" "$env:GITHUB_WORKSPACE/environment-before.png"
           Pop-Location
           git worktree remove "$env:RUNNER_TEMP/sallow-before" --force
 
