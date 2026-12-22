@@ -3,13 +3,13 @@
 // 'code', so the game looks exactly as before. A missing file never throws.
 const ASSETS_DIR='Assets/';
 const ASSET_MANIFEST={
-  sheets:{},
+  sheets:{player_01:{files:{normal:PLAYER_ATLAS_DATA}}},
   groups:{
     body:'body/',legs:'legs/',boots:'boots/',shirt:'shirt/',top:'top/',
     hair:'hair/',head:'head/',face:'face/',detail:'detail/',scarf:'scarf/',pack:'pack/'
   }
 };
-const renderMode={player:'code',npc:'code',guard:'code',zombie:'code',creator:'code'};
+const renderMode={player:'png',npc:'code',guard:'code',zombie:'code',creator:'code'};
 const ASSET_CACHE={img:new Map(),missing:[],loaded:0,failed:0,pending:0};
 function assetList(){
   const out=[];
