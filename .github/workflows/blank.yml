@@ -8,15 +8,13 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-and-map-check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -24,6 +22,16 @@ jobs:
 
       - name: Build the game from source
         run: node build.js
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.21.x"
+
+      - name: Build the Windows launcher
+        run: |
+          cp Fifty_Winters.html tools/launcher/game.html
+          cd tools/launcher
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o "../../The Sallow.exe" .
 
       - name: Install Playwright
         run: npm install --no-save playwright
@@ -34,22 +42,15 @@ jobs:
       - name: Test generated town layouts
         run: node tools/tests/town.js
 
-      - name: Publish browser game into the repository
-        if: github.event_name != 'pull_request'
-        run: |
-          cp Fifty_Winters.html "The Sallow.html"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f "The Sallow.html"
-          git rm -f --ignore-unmatch "The Sallow.exe"
-          if git diff --cached --quiet; then
-            echo "Browser build is already current."
-          else
-            git commit -m "Publish The Sallow browser build [skip ci]"
-            git push
-          fi
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: the-sallow-windows
+          path: The Sallow.exe
+          if-no-files-found: error
+          retention-days: 30
 
-      - name: Upload browser game artifact
+      - name: Upload browser fallback
         uses: actions/upload-artifact@v4
         with:
           name: the-sallow-browser-game
