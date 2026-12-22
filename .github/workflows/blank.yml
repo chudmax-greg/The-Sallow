@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-and-map-check:
@@ -35,10 +35,25 @@ jobs:
       - name: Package the standalone Windows desktop executable
         run: npm run build:windows
 
-      - name: Upload the single-file Windows game
+      - name: Create a ZIP containing the executable
+        shell: pwsh
+        run: Compress-Archive -LiteralPath "dist/The Sallow.exe" -DestinationPath "dist/The-Sallow-Windows.zip" -Force
+
+      - name: Upload the Windows game to the workflow
         uses: actions/upload-artifact@v4
         with:
           name: the-sallow-windows
-          path: dist/The Sallow.exe
+          path: dist/The-Sallow-Windows.zip
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish the Windows ZIP as a GitHub Release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: The Sallow - Windows Build ${{ github.run_number }}
+          body: Automated Windows build of The Sallow. Download the ZIP, extract it, and run The Sallow.exe.
+          files: dist/The-Sallow-Windows.zip
+          make_latest: true
+          fail_on_unmatched_files: true
