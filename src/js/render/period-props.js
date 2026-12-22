@@ -1,9 +1,21 @@
 // ---------- 1932, left to rot: period cars, signs, poles, pumps and windmills, drawn at 2 px per world unit ----------
 const W2=(()=>{
+let PROP_ART_SEED=1;
 const mk2=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w*2;c.height=h*2;const g=c.getContext('2d');
   const f=(x,y,ww,hh,col)=>{g.fillStyle=col;g.fillRect(Math.round(x*2)/1,Math.round(y*2)/1,Math.max(1,Math.round(ww*2)),Math.max(1,Math.round(hh*2)))};
-  // f works in world units; p works in pixels (half units)
-  const p=(x,y,col,ww=1,hh=1)=>{g.fillStyle=col;g.fillRect(x,y,ww,hh)};fn(f,p,g);c.lw=w;c.lh=h;return c};
+  // f works in world units; p works in pixels (half units). Keep authored wear stable between launches.
+  const p=(x,y,col,ww=1,hh=1)=>{g.fillStyle=col;g.fillRect(x,y,ww,hh)};
+  let seed=(Math.imul(w,73856093)^Math.imul(h,19349663)^Math.imul(PROP_ART_SEED++,83492791))>>>0;
+  const random=Math.random;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  try{fn(f,p,g)}finally{Math.random=random}
+  // Fine material grain and edge falloff unite the old code-built props with the rebuilt world.
+  const im=g.getImageData(0,0,c.width,c.height),d=im.data;
+  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){const i=(y*c.width+x)*4;if(d[i+3]<8)continue;
+    let n=(faPropHash(x,y,w,h)-.5)*7;
+    const edge=Math.min(x,y,c.width-1-x,c.height-1-y),shade=edge<2?-5:0;
+    d[i]=Math.max(0,Math.min(255,d[i]+n+shade));d[i+1]=Math.max(0,Math.min(255,d[i+1]+n*.88+shade));d[i+2]=Math.max(0,Math.min(255,d[i+2]+n*.72+shade));
+  }g.putImageData(im,0,0);c.lw=w;c.lh=h;return c};
+function faPropHash(x,y,w,h){let n=Math.imul((x+1)^Math.imul(w+3,0x9e3779b1),0x85ebca6b);n=Math.imul(n^((y+1)+Math.imul(h+7,0x27d4eb2d)),0xc2b2ae35);n^=n>>>16;return(n>>>0)/4294967295}
 const shade=(h,k)=>hex2(h,k);
 const ell=(p,cx,cy,rx,ry,col)=>{for(let y=Math.floor(cy-ry);y<=cy+ry;y++)for(let x=Math.floor(cx-rx);x<=cx+rx;x++)if(((x+.5-cx)/rx)**2+((y+.5-cy)/ry)**2<=1)p(x,y,col)};
 const rustify=(p,x0,y0,w,h,n,cols)=>{for(let k=0;k<n;k++){const x=x0+Math.random()*w|0,y=y0+Math.random()*h|0,r=1+Math.random()*3;ell(p,x,y,r*1.3,r,cols[Math.random()*cols.length|0])}};
