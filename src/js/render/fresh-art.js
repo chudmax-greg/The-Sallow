@@ -321,8 +321,14 @@ drawFence=function(x,y){
 };
 const faItemIconLegacy=itemIcon,faIconDone=new WeakSet(),faIconCache=new Map();
 const faIconCells={food:0,cash:1,rounds:2,shells:3,scrap:4,bandages:5,rifle:6,flares:7,oil:8,powder:9,booze:10,water:11,cigs:12,cigar:13,grain:14,flour:15};
+const faWeaponCells={knife:0,hatchet:1,hammer:2,bat:3,rebar:4,pipe:4,machete:5,brick:6,board:7,bone:8,bottle:9,crowbar:10,shovel:11,cleaver:12,sickle:13,bow:14,arrows:15,rev:16,pipeshot:17,piperifle:18,derringer:19,stevens:20,singleshot:21,spring03:22,win94:23,win97:24,m1911:25,luger:26,c96:27,rem8:28,flare:29,thompson:30,bar:31};
 itemIcon=function(k){
   const atlas=ASSET_CACHE.img.get('items_01|normal'),cell=faIconCells[k];
+  const weaponAtlas=ASSET_CACHE.img.get('weapons_01|normal'),weaponCell=faWeaponCells[k];
+  if(weaponAtlas&&weaponCell!==undefined){
+    if(!faIconCache.has(k)){const c=document.createElement('canvas');c.width=c.height=26;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(weaponAtlas,weaponCell*32,0,32,32,0,0,26,26);faIconCache.set(k,c)}
+    return faIconCache.get(k);
+  }
   if(atlas&&cell!==undefined){
     if(!faIconCache.has(k)){const c=document.createElement('canvas');c.width=c.height=26;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(atlas,cell*32,0,32,32,0,0,26,26);faIconCache.set(k,c)}
     return faIconCache.get(k);
