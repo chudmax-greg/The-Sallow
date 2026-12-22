@@ -182,6 +182,17 @@ function wallTile(i){let c=wallCache.get(i);if(c)return c;const x=i%MW,y=i/MW|0,
     else if(b.mat===0){f(0,32,32,56,'#2e1d18');for(let r=0;r<14;r++){const yy=32+r*4,off=(r%2)*4;for(let bx=-off;bx<32;bx+=8){if(Math.random()<.035){f(bx,yy,7,3,'#160e0c');continue}const bc=fpick(['#5e3b30','#6a4236','#523229','#5a3a2c','#64402f']);f(bx,yy,7,3,bc);f(bx,yy,7,1,hex2(bc,12));f(bx+R(0,6),yy+R(1,2),1,1,hex2(bc,-14))}}}
     else{const base=b.mat===1?'#57432f':b.paint;for(let yy=32;yy<88;yy+=6){const bc=hex2(base,R(-6,6));f(0,yy,32,6,bc);f(0,yy,32,1,hex2(base,14));f(0,yy+5,32,1,'#2a2018');f(0,yy+4,32,1,hex2(base,-10));for(let k=0;k<3;k++)f(R(0,26),yy+R(1,3),R(3,7),1,hex2(base,-16));f(R(2,29),yy+2,1,1,'#2a2420')}
       if(b.mat===2)for(let k=0;k<9;k++){const px=R(0,26),py=R(32,80),w=R(3,10),h=R(2,6);f(px,py,w,h,'#57432f');f(px,py+h,w,1,'#3a2a1e')}}
+    // Stronger, readable weathering is painted on the visible facade itself, above the base material.
+    if(b){const mat=b.mat||0,wx=x*32,wy=y*32;
+      if(mat===1||mat===2||mat===4||mat===6){
+        for(let k=0;k<9;k++){const h=hh(wx+k*13,wy+k*19,63),xx=2+(hh(wx+k*7,wy,64)*27|0),yy=35+(hh(wx,wy+k*11,65)*46|0),len=3+(hh(wx+k*5,wy+k*3,66)*13|0);if(h>.28)f(xx,yy,1,len,'rgba(16,11,8,.3)');if(h>.78)f(xx+1,yy+2,1,Math.max(2,len-5),'rgba(192,158,113,.24)');if(k%3===0&&h>.52){f(xx-1,yy+len,3,1,'rgba(10,8,6,.3)');f(xx,yy+len+1,1,1,'rgba(194,158,110,.22)')}}
+        for(let k=0;k<3;k++){const h=hh(wx+k*29,wy+k*17,67);if(h>.38){const kx=3+(hh(wx+k*31,wy,68)*25|0),ky=39+(hh(wx,wy+k*23,69)*34|0);f(kx-2,ky,5,2,'rgba(18,12,8,.4)');f(kx-1,ky-1,3,1,'rgba(190,151,105,.28)');f(kx,ky+1,2,1,'rgba(8,7,6,.38)')}}
+        for(let xx=4;xx<31;xx+=8)if(hh(wx+xx,wy,70)>.38){f(xx,38,1,1,'rgba(12,10,8,.78)');f(xx,39,1,1,'rgba(190,158,118,.26)');f(xx,82,1,1,'rgba(12,10,8,.68)')}
+      }else if(mat===0||mat===3||mat===5){
+        for(let k=0;k<7;k++){const h=hh(wx+k*17,wy+k*23,71),xx=2+(hh(wx+k*9,wy,72)*27|0),yy=36+(hh(wx,wy+k*13,73)*43|0),len=3+(hh(wx+k*5,wy+k*7,74)*7|0);if(h>.52){for(let q=0;q<len;q++)f(xx+(q%3===2?1:0),yy+q,1,1,'rgba(12,9,7,.44)');f(xx+1,yy+len,2,1,'rgba(188,164,130,.26)')}if(h<.1)f(xx,yy,3,2,'rgba(210,190,156,.24)')}
+      }
+      f(1,83,30,3,'rgba(15,13,10,.24)');for(let k=0;k<6;k++){const h=hh(wx+k*13,wy,75),xx=1+(hh(wx,wy+k*17,76)*29|0);if(h>.64)f(xx,82,2,4,'rgba(62,78,40,.68)');if(h>.88)f(xx+1,80,1,3,'rgba(102,112,60,.54)')}
+    }
     if(win&&b.sign&&y===b.y+b.h-1){f(1,38,30,40,'#2a1d14');f(3,40,26,36,'#0c1014');f(4,41,10,6,'#26323a');f(5,42,6,1,'#3e4e58');f(15,40,2,36,'#2a1d14');f(3,58,26,1,'#2a1d14');if(hh(x,y,4)<.5){f(3,52,26,4,'#6a5236');f(3,52,26,1,'#866a46');f(5,63,24,4,'#5e4830')}else{f(18,46,8,10,'#3a4a52');f(7,70,20,3,'#1a1a1a')}f(1,76,30,3,'#4a3a2a');f(1,76,30,1,'#6a5440')}
     else if(win){const lit=b.ww&&!b.ruin;f(5,38,22,36,'#2a1d14');f(7,40,18,32,lit?'#6a4418':'#0e1216');f(8,41,7,4,'#26323a');f(9,42,4,1,'#3e4e58');f(15,40,2,32,'#2a1d14');f(7,55,18,1,'#2a1d14');f(5,38,22,1,'#3a2a1e');
       if(lit){f(8,41,7,13,'#c8903a');f(17,41,7,13,'#b8802e');f(8,57,7,14,'#a87028');f(17,57,7,14,'#c08836');f(9,42,3,1,'#f0c878');f(18,42,2,1,'#e8b868');f(15,40,2,32,'#2a1d14');f(7,55,18,2,'#2a1d14');if(hh(x,y,6)<.5){f(7,40,4,32,'#5a2a1e');f(21,40,4,32,'#5a2a1e')}}
