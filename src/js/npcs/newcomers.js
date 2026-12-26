@@ -1,5 +1,5 @@
 // ---------- newcomers: a traveller walks in with a written history, the Mayor reads it, and the town takes them or turns them away ----------
-const VAGRANTS=[],BURNS=[],ARRIVE={t:700,list:[]},TOWN_CAP=38,PYRE={...NW.pyre};
+const VAGRANTS=[],BURNS=[],ARRIVE={t:700,list:[]},TOWN_CAP=50,PYRE={...NW.pyre};
 let PRISONER=null,EXEC=null,BLEED=null,EXEC_A=null;const BODIES=[],THEFT={t:R(70,130)};
 const NEW_FIRST=['Abel','Cora','Silas','Maud','Eli','Vera','Hoyt','Lena','Pike','Ada','Rufus','Nora','Clem','Ida','Otis','Ruth','Amos','Clara','Vance','Edie','Jeb','Mabel','Saul','Hattie','Wade','Opal','Gus','Pearl','Dock','Etta'];
 const NEW_LAST=['Brant','Coyle','Marsh','Hobbs','Vance','Purdy','Kell','Otway','Sly','Rudd','Mercer','Doss','Frayne','Nye','Cade','Holloway','Stroud','Ware','Pike','Bode'];
@@ -18,10 +18,12 @@ function spawnArrival(){const vagrant=Math.random()<.27&&VAGRANTS.length+(PRISON
   const a={id:NPC_ID++,first,last,sex,profile:newProfile(vagrant),vagrant,look:npcLook(sex,{pack:vagrant?0:1}),
     x:NW.road.x+R(-30,60),y:NW.road.y,aim:Math.PI/2,walk:0,moving:0,state:'walk',t:0,path:[],repath:0};
   ARRIVE.list.push(a);witness(a.x,a.y,`${first} ${last} turns in off the highway, looking for work.`)}
+// how many people a house has room for: floor squares on the ground floor
+const roomy=b=>b.beds||(b.beds=Math.max(1,inner(b).length));
 function joinTown(a,role,title){const guards=G.filter(n=>n.guard).length;
   const n={id:NPC_ID++,name:`${a.first} ${a.last}`,first:a.first,title,role,look:a.look,x:a.x,y:a.y,r:11,aim:Math.PI/2,walk:0,lx:a.x,ly:a.y,
     home:{x:a.x,y:a.y},path:[],act:null,goal:null,idleT:0,wait:0,cd:Math.random(),hp:110,maxHp:110,threatT:0,alarmT:0,gun:null,gunCond:100,jit:Math.random()*.3,opened:[],talkT:0,li:0,inv:{},hunger:.2,newcomer:1,repath:0};
-  const hb=pick(NP_HOMES);if(hb){const ins=inner(hb);if(ins.length){const t=pick(ins);n.home={x:t[0]*TS+16,y:t[1]*TS+16};n.homeB=hb}}
+  const crowd=b=>G.filter(q=>q.homeB===b&&!q.dead).length/roomy(b),hb=[...NP_HOMES].sort((a,b)=>crowd(a)-crowd(b))[0];if(hb){const ins=inner(hb);if(ins.length){const t=pick(ins);n.home={x:t[0]*TS+16,y:t[1]*TS+16};n.homeB=hb}}
   if(role==='guard'){n.look=guardLook(a.sex);n.gun=pick(['win94','piperifle','coach','spring03']);n.maxHp=n.hp=230;n.guard=1;n.post=NP_POSTS[guards%4];n.postIdx=guards%4;n.shift=(guards%2)?[18,6]:[6,18];n.plan=guardPlan;n.partner=n}
   else if(role==='scav'){n.look=npcLook(a.sex,{bandolier:1,pack:1});n.gun=pick(['coach','win94','piperifle']);n.maxHp=n.hp=130;n.scav=1;n.plan=sched([[7,8,'square'],[8,15,'loot'],[15,17,'street'],[17,23,'tavern']]);n.inv={food:2,bandages:1,scrap:2};n.hunger=.2}
   else if(role==='farmer'){n.maxHp=n.hp=110;n.plan=sched([[6,12,'garden'],[12,13,'tavern'],[13,18,'garden'],[18,21,'tavern']])}

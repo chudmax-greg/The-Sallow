@@ -117,17 +117,20 @@
 - Porches lose the post farthest from the door (`porchRuin`) and the roof sags over it. Drifters' marks keep below that sagging beam (`under` in mark-art.js).
 
 ## The fallen (npcs/the-fallen.js)
-- Eight fresh bodies in Hollow Creek and two on the road per playthrough, about one in five gets up, never more than three. Eighteen sets of old bones that never move. One to a building at most.
+- Eight fresh bodies in Hollow Creek, two on the road and two on the lost side of Warwick per playthrough, about one in five gets up, never more than three. Eighteen sets of old bones that never move. One to a building at most.
 - The tell must stay honest: flies are on every fresh body that is really dead and never on one that will rise. A riser is a sleeping zombie drawn as a body (`z.pd`), so it can be hit where it lies. It gets up when searched, or when the player has been close and then turns his back.
 - What they carry hints at every theory, not just the true one. Never explain.
 
 ## New Warwick (world/new-warwick.js, world/town-plans.js, render/town-art.js)
-- Steps 1 and 2 of 3 are done: this IS Warwick. 43 buildings (28 held, 15 lost), everybody's home, job and routine, the gates, the watch, the night horde, newcomers and the grain cart all run from here.
+- This IS Warwick. 43 buildings (28 held, 15 lost), everybody's home, job and routine, the gates, the watch, the night horde, newcomers and the grain cart all run from here.
 - The county is still GENERATED round the old site: world/warwick.js, WX0/WY0 and TWX0 stay for that and nothing else. new-warwick.js then clears it back to fields and moves the town. Code that runs in play reads `TOWN` (the held box, and TOWN.lost) and the named points on `NW` (road, out, in, posts, gates, market, board, stall, mill, pyre). Never use WX0 in a new file.
 - Buildings carry `b.propId`, `b.props` (one building can be two properties: the land office is a counter in the town hall) and `b.ww` (held). Look them up with `townB(id)`. `workAt(id, rooms, arts, dy)` finds where somebody stands to work: dy is measured from the foot of the furniture, minus is behind it.
 - Four gates: north (highway) and east (the wall) have guards, south and platform only a bar. `g.out` says which way is outside.
 - Nothing inside a held building can be searched; its containers become furniture. SAFE is every tile inside the wall.
 - world/solid-furniture.js loads before townsfolk.js so nobody is given a spot inside a cupboard.
 - HELD (E.nw==='held', wear 0, kept 1) is west of the wall, LOST (E.nw==='lost', wear 3) is east of it. NW holds the street rows and the wall column; move the town by changing X and Y there.
-- Step 3, not started: the lost side gets its dead, loot and barricades (plan bars are switched off there for now: E.bars=[]).
+- The lost side works like Hollow Creek (`E.town===2`, Hollow Creek's houses are 1). Its dead are the `nw ` posts in zombies/town-dead.js, `LAID` there lists the towns laid out by hand, and each refills from its own ring of squares (never through the wall). Keep the first 25 tiles past the gate clear of street posts or the guards never stop shooting.
+- Loot per building is `n` in new-warwick.js: 1 by the wall, up to 4 deep in. Three buildings have barricades (hotel room, druggist's office, the boarded house on South Street); plan bars are off there.
+- TOWN_CAP is 50. Newcomers go to the emptiest home in NP_HOMES.
+- Known, not fixed: about a quarter of Warwick is broke and hungry after a week or so (older than the new town). Nobody starves in 12 days.
 - A trade that shares the storefront plan is one line in town-plans.js plus its furniture in WORKPLACES.

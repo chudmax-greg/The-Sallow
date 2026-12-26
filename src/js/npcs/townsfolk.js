@@ -113,7 +113,7 @@ function makeNPCs(){PLACES.tavern=roomTiles(wwB('TAVERN')[0],'Z');PLACES.church=
     ['Sgt. Ruben Ochoa','m',H[0],'win97'],['Nell Coyle','f',H[1],'win94'],['Augie Brandt','m',tav,'spring03'],['Tom Fairley','m',H[2],'rem8']];
   const gs=GUARDS.map(([nm,sx,home,gun],k)=>add(nm,k<4?'Guard · day watch':'Guard · night watch','guard',sx,home,{look:guardLook(sx),gun,plan:guardPlan,extra:{guard:1,post:POSTS[k%4],postIdx:k%4,shift:k<4?[6,18]:[18,6],jit:Math.random()*.15}}));
   gs.forEach((g,k)=>g.partner=gs[(k+4)%8]);
-  NP_POSTS=POSTS;NP_HOMES=H;
+  NP_POSTS=POSTS;NP_HOMES=[...H,...['larkin_row','finch_house','ward_house','hargrove_house'].map(townB)];
   npcSnap()}
 function guardPlan(n,h){if(n.unpaid>=2&&!BREACH.on&&((day*7+n.id*13)%10)<4)return within(h,18,22)?'tavern':'home';   /* unpaid: skips some days */if(BREACH.on||(BREACH.infest&&!(n.act==='post'&&n.onPost)))return 'defend';if(n.patrolWeek&&h>=6&&h<22)return 'street';const [s0,s1]=n.shift;if(within(h,s0-.5,s1+1)&&!(within(h,s1,s1+1)&&n.partner.onPost))return 'post';
   return s0===6?(within(h,18,21.5)?'tavern':'home'):(within(h,13,17)?(n.id%2?'square':'yard'):'home')}

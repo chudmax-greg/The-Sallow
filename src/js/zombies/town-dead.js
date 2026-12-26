@@ -32,14 +32,28 @@ const TOWN_POSTS=[
   ['h131','gablefront131b','C',[[.6,''],[.4,'s']]],['h132','pyramid132b','k',[[.65,''],[.35,'a']]],['h133','foursquare133b','A',[[.6,''],[.25,'s'],[.15,'aa']]],['h134','shotgun134b','A',[[.6,''],[.4,'s']]],['h135','bungalow135b','d',[[.65,''],[.35,'a']]],
   ['h136','pyramid136b','A',[[.65,''],[.35,'s']]],['h137','tenant137b','b',[[.7,''],[.3,'s']]],['h138','pyramid138mb','l',[[.6,''],[.4,'a']]],
   ['f141','ell141m','k',[[.5,''],[.3,'a'],[.2,'s']]],['f142','barn142','Y',[[.45,''],[.35,'ss'],[.2,'a']]],['f143','tenant143','k',[[.65,''],[.35,'s']]],['f144','barn144','Y',[[.5,''],[.3,'a'],[.2,'ss']]],['f145','cabin145','p',[[.6,''],[.4,'a']]]];
+// ---- the lost side of Warwick. Quiet by the wall, where the watch and the scavengers thin them out, and worse the further in. At least one good street to walk in by every time
+{const o=(x0,y0,x1,y1)=>[NW.x+x0,NW.y+y0,NW.x+x1,NW.y+y1];TOWN_POSTS.push(
+  ['nw main',o(170,67,208,72),[[.35,'aaa'],[.4,'aaaa'],[.25,'aaaas']]],
+  ['nw north',o(160,30,208,34),[[.35,''],[.4,'a'],[.25,'aa']]],['nw south',o(160,100,208,104),[[.4,''],[.4,'a'],[.2,'as']]],
+  ['nw cross',o(171,38,175,62),[[.5,''],[.5,'a']]],['nw backs',o(178,38,210,45),[[.35,''],[.35,'s'],[.3,'as']]],
+  ['nw elev',o(131,113,145,125),[[.2,'ss'],[.4,'as'],[.4,'aas']]],
+  ['nw hotel','hotel251','E',[[.5,''],[.5,'s']]],['nw hotel up','hotel251','h',[[.4,''],[.35,'s'],[.25,'a']]],['nw pool','pool252','Z',[[.45,''],[.35,'s'],[.2,'a']]],
+  ['nw drug','drug253','K',[[.5,''],[.5,'s']]],['nw cafe','cafe254','E',[[.4,''],[.3,'a'],[.3,'s']]],['nw dry','drygoods255','K',[[.3,''],[.35,'s'],[.35,'a']]],['nw dry up','drygoods255','D',[[.55,''],[.45,'s']]],
+  ['nw shotgun','shotgun242','A',[[.65,''],[.35,'s']]],['nw queen','queen243m','d',[[.4,''],[.35,'s'],[.25,'a']]],['nw queen up','queen243m','h',[[.35,''],[.35,'a'],[.3,'ss']]],
+  ['nw four','foursquare244','d',[[.3,''],[.35,'a'],[.35,'s']]],['nw four up','foursquare244','A',[[.5,''],[.5,'s']]],
+  ['nw t263','tenant263','A',[[.6,''],[.4,'s']]],['nw g264','gablefront264m','a',[[.45,''],[.3,'a'],[.25,'s']]],['nw g264 up','gablefront264m','B',[[.6,''],[.4,'s']]],
+  ['nw depot','depot271','K',[[.35,''],[.35,'ss'],[.3,'a']]],['nw t272','tenant272m','A',[[.55,''],[.45,'a']]])}
+// the towns laid out this way. A post belongs to the first one whose box it is in
+const LAID=[{id:'hc',box:[HC.D.x0-8,HC.D.y0-8,HC.D.x1+8,HC.D.y1+8]},{id:'nw',box:TOWN.lost}],laidAt=(x,y)=>LAID.find(({box:[a,b,c,d]})=>x>=a&&x<=c&&y>=b&&y<=d);
 const TOWN_DEAD=new Map(),TOWN_UPS=new Set(),townKill={};
 for(const [n,q] of TOWN_POSTS.entries()){const [id,at]=q,mix=q[q.length-1],tiles=[];let up=null,cx,cy;
   if(Array.isArray(at)){const [x0,y0,x1,y1]=at;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(passZ(x,y)&&bIdx[idx(x,y)]<0)tiles.push(idx(x,y));cx=(x0+x1)/2;cy=(y0+y1)/2}
   else{const H=HOUSES.find(H=>H.town&&H.look===at),room=q[2];if(!H)continue;for(const f of ['ground','up'])if(H.at[f]&&!tiles.length)H.plan[f].forEach((r,j)=>[...r].forEach((c,i)=>{const k=idx(H.at[f][0]+i,H.at[f][1]+j);if(c===room&&map[k]===T.FLOOR&&!KEPT_TILES.has(k)){tiles.push(k);if(f==='up')up=H.at.up[2]}}));cx=H.b.x+H.b.w/2;cy=H.b.y+H.b.h/2}
-  TOWN_DEAD.set(id,{id,n,mix,tiles,up,x:cx*TS,y:cy*TS,on:0})}
+  TOWN_DEAD.set(id,{id,town:id.startsWith('nw ')?'nw':'hc',n,mix,tiles,up,x:cx*TS,y:cy*TS,on:0})}
 for(const H of HOUSES)if(H.town){H.b.town=1;if(H.wing)H.wing.town=1;if(H.u)TOWN_UPS.add(H.u)}
 // a town with posts keeps nothing in the ledger
-const postTown=(x,y)=>x>=HC.D.x0-8&&x<=HC.D.x1+8&&y>=HC.D.y0-8&&y<=HC.D.y1+8;
+const postTown=(x,y)=>!!laidAt(x,y);
 function postWho(p){const k=townKill[p.id];let r=hh(p.n+3,57+(k?k.gen||0:0),P.lootSeed);for(const [c,w] of p.mix){if((r-=c)<0)return w}return''}
 // somewhere sensible to put one: not in a doorway, not on the stairs, not on top of another
 function postSpot(p,asleep){let best=null;for(let t=0;t<60;t++){const k=pick(p.tiles);if(FURNT[k]&2)continue;const s=navPt(k%MW,k/MW|0);best=best||s;

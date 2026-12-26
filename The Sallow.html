@@ -1966,7 +1966,7 @@ const NW=(()=>{const keep=seed;seed=71932;const X=552,Y=1500,W0=X-20,made=[],
   road(W0+2,W.MAIN,X+W.w,W.MAIN+3,T.ROAD);road(W0+4,W.NORTH,X+W.w-2,W.NORTH+2,T.DIRT);road(W0+4,W.SOUTH,X+W.w-2,W.SOUTH+2,T.DIRT);
   road(W.AVE,1493,W.AVE+3,W.SOUTH+2,T.DIRT);road(W.AVE,W.MAIN,W.AVE+3,W.MAIN+3,T.ROAD);road(W.CROSS,Y+2,W.CROSS+2,W.S1-1,T.DIRT);road(W.AVE,W.SOUTH+3,W.AVE+3,W.S1,T.DIRT);
   const rail=[];for(let y=W.S1+1;y<=W.S1+4;y++)for(let x=W0-4;x<=X+W.w+4;x++)rail.push([idx(x,y),map[idx(x,y)]]);
-  const put=(row,wear)=>(n,x,o)=>{const HH=PLANS[n].ground.length,E=placeBuilding(n,X+x,row-HH+1,{...o,wear,kept:wear?0:1});E.nw=wear?'lost':'held';E.bars=[];if(o.prop){const [kind,...ids]=o.prop;Object.assign(E.b,{propId:ids[0],props:ids,ww:wear?0:1,claim:wear?1:0,kind:wear?E.b.kind:kind})}made.push(E);return E},
+  const put=(row,wear)=>(n,x,o)=>{const HH=PLANS[n].ground.length,E=placeBuilding(n,X+x,row-HH+1,{...o,wear,kept:wear?0:1});E.nw=wear?'lost':'held';E.bars=o.bars||[];if(wear){E.town=2;E.plan.loot=o.n;if(o.sure)E.sure=[o.sure]}if(o.prop){const [kind,...ids]=o.prop;Object.assign(E.b,{propId:ids[0],props:ids,ww:wear?0:1,claim:wear?1:0,kind:wear?E.b.kind:kind})}made.push(E);return E},
     A=Y+25,B=Y+63,C=Y+97,D=Y+123,a=put(A,0),b=put(B,0),c=put(C,0),d=put(D,0),a2=put(A,3),b2=put(B,3),c2=put(C,3),d2=put(D,3);
   const area1=(x,y,w,h)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=idx(x+i,y+j);if(bIdx[k]>=0||![T.GROUND,T.DIRT,T.TREE].includes(map[k]))return false}return true};
   // ---- HELD. North Street: church, school, houses
@@ -1982,10 +1982,10 @@ const NW=(()=>{const keep=seed;seed=71932;const X=552,Y=1500,W0=X-20,made=[],
   c('tenant',-17,{prop:['HOME','finch_house'],seed:226,life:'poor',paint:'#8d8a70',trim:'#b8ae92',roofC:'tin'});d('barn',-17,{prop:['BARN','coop_barn'],seed:234,paint:'#6f3b2c',trim:'#b8ae98',roofC:'grey',out:{rise:104}});
   d('tenant',5,{prop:['HOME','old_finch_cottage'],seed:235,life:'poor',paint:'#8a8068',trim:'#a59c84',roofC:'brown',mirror:1});d('lumber',82,{prop:['LUMBER','lumber'],seed:236,paint:'#7a684f',trim:'#a5977c',roofC:'tin'});d('tenant',114,{prop:['HOME','hargrove_house'],seed:237,life:'poor',paint:'#98907a',trim:'#c2b99f',roofC:'brown',mirror:1});
   // ---- LOST. The same streets carry on
-  a2('gablefront',135,{prop:['HOME','mercer_cottage'],seed:241,life:'family',paint:'#a39a80',trim:'#c2b99f',roofC:'brown'});a2('shotgun',155,{seed:242,life:'poor',paint:'#7f7a62',trim:'#b8ae92',roofC:'tin'});a2('queen',178,{seed:243,life:'family',paint:'#7a7f86',trim:'#cbbf9f',roofC:'grey',mirror:1});a2('foursquare',199,{seed:244,life:'wrecked',paint:'#b0a888',trim:'#7a3d2e',roofC:'grey'});
-  b2('hotel',134,{seed:251,trim:'#b9ab88',roofC:'brown'});b2('pool',156,{seed:252,paint:'#6f5b46',trim:'#a8977a',roofC:'brown'});b2('drug',178,{seed:253,trim:'#5b6a5c'});b2('cafe',189,{seed:254,trim:'#a8977a'});b2('drygoods',200,{seed:255,trim:'#7d8070'});
-  c2('bungalow',135,{seed:261,life:'family',paint:'#6b7058',trim:'#b8ae92',roofC:'brown'});c2('pyramid',154,{seed:262,life:'wrecked',paint:'#8c897b',trim:'#6b4a38',roofC:'brown'});c2('tenant',179,{seed:263,life:'poor',paint:'#8a7c60',trim:'#8b8370',roofC:'brown'});c2('gablefront',197,{seed:264,life:'family',paint:'#9c9684',trim:'#c9c4b4',roofC:'grey',mirror:1});
-  d2('depot',146,{seed:271,paint:'#6b5d4c',trim:'#8f8168',roofC:'tin'});d2('tenant',182,{seed:272,life:'wrecked',paint:'#9a9276',trim:'#b8ae92',roofC:'brown',mirror:1});
+  a2('gablefront',135,{n:1,prop:['HOME','mercer_cottage'],seed:241,life:'family',paint:'#a39a80',trim:'#c2b99f',roofC:'brown'});a2('shotgun',155,{n:1,seed:242,life:'poor',paint:'#7f7a62',trim:'#b8ae92',roofC:'tin'});a2('queen',178,{n:4,sure:'d',seed:243,life:'family',paint:'#7a7f86',trim:'#cbbf9f',roofC:'grey',mirror:1});a2('foursquare',199,{n:3,seed:244,life:'wrecked',paint:'#b0a888',trim:'#7a3d2e',roofC:'grey'});
+  b2('hotel',134,{n:3,bars:[{f:'up',x:8,y:6,t:'chain',side:'S',tag:'The chain goes round the knob and through a hole in the wall.',key:'nwhotel',keyText:'A room key on a brass tag. Somebody has scratched the number off.',keyIn:[['in','L'],['in','O']],prize:['in','B'],keep:{at:[7,3],mix:'kept'}}],seed:251,trim:'#b9ab88',roofC:'brown'});b2('pool',156,{n:2,seed:252,paint:'#6f5b46',trim:'#a8977a',roofC:'brown'});b2('drug',178,{n:2,bars:[{f:'ground',x:6,y:3,t:'chain',side:'W',tag:'A padlock on the druggist\'s back office.',key:'nwdrug',keyText:'A little steel key taped under the shelf. The tape has gone brown.',keyIn:[['in','S']],prize:['in','O'],keep:{at:[8,3],mix:'small'}}],seed:253,trim:'#5b6a5c'});b2('cafe',189,{n:2,seed:254,trim:'#a8977a'});b2('drygoods',200,{n:3,sure:'K',seed:255,trim:'#7d8070'});
+  c2('bungalow',135,{n:1,seed:261,life:'family',paint:'#6b7058',trim:'#b8ae92',roofC:'brown'});c2('pyramid',154,{n:3,bars:[{f:'ground',x:5,y:14,t:'planks',side:'S',prize:['in','B'],keep:{at:[4,10],mix:'many'}},{f:'ground',x:0,y:4,t:'planks',side:'W'}],seed:262,life:'wrecked',paint:'#8c897b',trim:'#6b4a38',roofC:'brown'});c2('tenant',179,{n:1,seed:263,life:'poor',paint:'#8a7c60',trim:'#8b8370',roofC:'brown'});c2('gablefront',197,{n:3,seed:264,life:'family',paint:'#9c9684',trim:'#c9c4b4',roofC:'grey',mirror:1});
+  d2('depot',146,{n:2,sure:'K',seed:271,paint:'#6b5d4c',trim:'#8f8168',roofC:'tin'});d2('tenant',182,{n:2,seed:272,life:'wrecked',paint:'#9a9276',trim:'#b8ae92',roofC:'brown',mirror:1});
   for(const [k,t] of rail)map[k]=t;   // building yards must not swallow the railway
   // ---- the paved walk in front of the shops, both sides of the wall
   for(let y=B+1;y<W.MAIN;y++)for(const [p,q] of [[-18,48],[55,126],[133,170],[176,212]])for(let x=X+p;x<=X+q;x++){const k=idx(x,y);if(map[k]===T.GROUND||map[k]===T.DIRT){map[k]=T.ROAD;COB[k]=1}}
@@ -2795,7 +2795,7 @@ function makeNPCs(){PLACES.tavern=roomTiles(wwB('TAVERN')[0],'Z');PLACES.church=
     ['Sgt. Ruben Ochoa','m',H[0],'win97'],['Nell Coyle','f',H[1],'win94'],['Augie Brandt','m',tav,'spring03'],['Tom Fairley','m',H[2],'rem8']];
   const gs=GUARDS.map(([nm,sx,home,gun],k)=>add(nm,k<4?'Guard · day watch':'Guard · night watch','guard',sx,home,{look:guardLook(sx),gun,plan:guardPlan,extra:{guard:1,post:POSTS[k%4],postIdx:k%4,shift:k<4?[6,18]:[18,6],jit:Math.random()*.15}}));
   gs.forEach((g,k)=>g.partner=gs[(k+4)%8]);
-  NP_POSTS=POSTS;NP_HOMES=H;
+  NP_POSTS=POSTS;NP_HOMES=[...H,...['larkin_row','finch_house','ward_house','hargrove_house'].map(townB)];
   npcSnap()}
 function guardPlan(n,h){if(n.unpaid>=2&&!BREACH.on&&((day*7+n.id*13)%10)<4)return within(h,18,22)?'tavern':'home';   /* unpaid: skips some days */if(BREACH.on||(BREACH.infest&&!(n.act==='post'&&n.onPost)))return 'defend';if(n.patrolWeek&&h>=6&&h<22)return 'street';const [s0,s1]=n.shift;if(within(h,s0-.5,s1+1)&&!(within(h,s1,s1+1)&&n.partner.onPost))return 'post';
   return s0===6?(within(h,18,21.5)?'tavern':'home'):(within(h,13,17)?(n.id%2?'square':'yard'):'home')}
@@ -2857,7 +2857,7 @@ function talkLine(n){{if(n.away)return pick(['I took the notice. I can manage.',
   const L=n.role==='scav'&&!inOutpost(n)?LINES.scav_loot:(!work&&LINES[n.role+'_off'])||LINES[n.role]||LINES.resident;return socialLine(n,L)}
 makeNPCs();
 // ---------- newcomers: a traveller walks in with a written history, the Mayor reads it, and the town takes them or turns them away ----------
-const VAGRANTS=[],BURNS=[],ARRIVE={t:700,list:[]},TOWN_CAP=38,PYRE={...NW.pyre};
+const VAGRANTS=[],BURNS=[],ARRIVE={t:700,list:[]},TOWN_CAP=50,PYRE={...NW.pyre};
 let PRISONER=null,EXEC=null,BLEED=null,EXEC_A=null;const BODIES=[],THEFT={t:R(70,130)};
 const NEW_FIRST=['Abel','Cora','Silas','Maud','Eli','Vera','Hoyt','Lena','Pike','Ada','Rufus','Nora','Clem','Ida','Otis','Ruth','Amos','Clara','Vance','Edie','Jeb','Mabel','Saul','Hattie','Wade','Opal','Gus','Pearl','Dock','Etta'];
 const NEW_LAST=['Brant','Coyle','Marsh','Hobbs','Vance','Purdy','Kell','Otway','Sly','Rudd','Mercer','Doss','Frayne','Nye','Cade','Holloway','Stroud','Ware','Pike','Bode'];
@@ -2876,10 +2876,12 @@ function spawnArrival(){const vagrant=Math.random()<.27&&VAGRANTS.length+(PRISON
   const a={id:NPC_ID++,first,last,sex,profile:newProfile(vagrant),vagrant,look:npcLook(sex,{pack:vagrant?0:1}),
     x:NW.road.x+R(-30,60),y:NW.road.y,aim:Math.PI/2,walk:0,moving:0,state:'walk',t:0,path:[],repath:0};
   ARRIVE.list.push(a);witness(a.x,a.y,`${first} ${last} turns in off the highway, looking for work.`)}
+// how many people a house has room for: floor squares on the ground floor
+const roomy=b=>b.beds||(b.beds=Math.max(1,inner(b).length));
 function joinTown(a,role,title){const guards=G.filter(n=>n.guard).length;
   const n={id:NPC_ID++,name:`${a.first} ${a.last}`,first:a.first,title,role,look:a.look,x:a.x,y:a.y,r:11,aim:Math.PI/2,walk:0,lx:a.x,ly:a.y,
     home:{x:a.x,y:a.y},path:[],act:null,goal:null,idleT:0,wait:0,cd:Math.random(),hp:110,maxHp:110,threatT:0,alarmT:0,gun:null,gunCond:100,jit:Math.random()*.3,opened:[],talkT:0,li:0,inv:{},hunger:.2,newcomer:1,repath:0};
-  const hb=pick(NP_HOMES);if(hb){const ins=inner(hb);if(ins.length){const t=pick(ins);n.home={x:t[0]*TS+16,y:t[1]*TS+16};n.homeB=hb}}
+  const crowd=b=>G.filter(q=>q.homeB===b&&!q.dead).length/roomy(b),hb=[...NP_HOMES].sort((a,b)=>crowd(a)-crowd(b))[0];if(hb){const ins=inner(hb);if(ins.length){const t=pick(ins);n.home={x:t[0]*TS+16,y:t[1]*TS+16};n.homeB=hb}}
   if(role==='guard'){n.look=guardLook(a.sex);n.gun=pick(['win94','piperifle','coach','spring03']);n.maxHp=n.hp=230;n.guard=1;n.post=NP_POSTS[guards%4];n.postIdx=guards%4;n.shift=(guards%2)?[18,6]:[6,18];n.plan=guardPlan;n.partner=n}
   else if(role==='scav'){n.look=npcLook(a.sex,{bandolier:1,pack:1});n.gun=pick(['coach','win94','piperifle']);n.maxHp=n.hp=130;n.scav=1;n.plan=sched([[7,8,'square'],[8,15,'loot'],[15,17,'street'],[17,23,'tavern']]);n.inv={food:2,bandages:1,scrap:2};n.hunger=.2}
   else if(role==='farmer'){n.maxHp=n.hp=110;n.plan=sched([[6,12,'garden'],[12,13,'tavern'],[13,18,'garden'],[18,21,'tavern']])}
@@ -6290,14 +6292,28 @@ const TOWN_POSTS=[
   ['h131','gablefront131b','C',[[.6,''],[.4,'s']]],['h132','pyramid132b','k',[[.65,''],[.35,'a']]],['h133','foursquare133b','A',[[.6,''],[.25,'s'],[.15,'aa']]],['h134','shotgun134b','A',[[.6,''],[.4,'s']]],['h135','bungalow135b','d',[[.65,''],[.35,'a']]],
   ['h136','pyramid136b','A',[[.65,''],[.35,'s']]],['h137','tenant137b','b',[[.7,''],[.3,'s']]],['h138','pyramid138mb','l',[[.6,''],[.4,'a']]],
   ['f141','ell141m','k',[[.5,''],[.3,'a'],[.2,'s']]],['f142','barn142','Y',[[.45,''],[.35,'ss'],[.2,'a']]],['f143','tenant143','k',[[.65,''],[.35,'s']]],['f144','barn144','Y',[[.5,''],[.3,'a'],[.2,'ss']]],['f145','cabin145','p',[[.6,''],[.4,'a']]]];
+// ---- the lost side of Warwick. Quiet by the wall, where the watch and the scavengers thin them out, and worse the further in. At least one good street to walk in by every time
+{const o=(x0,y0,x1,y1)=>[NW.x+x0,NW.y+y0,NW.x+x1,NW.y+y1];TOWN_POSTS.push(
+  ['nw main',o(170,67,208,72),[[.35,'aaa'],[.4,'aaaa'],[.25,'aaaas']]],
+  ['nw north',o(160,30,208,34),[[.35,''],[.4,'a'],[.25,'aa']]],['nw south',o(160,100,208,104),[[.4,''],[.4,'a'],[.2,'as']]],
+  ['nw cross',o(171,38,175,62),[[.5,''],[.5,'a']]],['nw backs',o(178,38,210,45),[[.35,''],[.35,'s'],[.3,'as']]],
+  ['nw elev',o(131,113,145,125),[[.2,'ss'],[.4,'as'],[.4,'aas']]],
+  ['nw hotel','hotel251','E',[[.5,''],[.5,'s']]],['nw hotel up','hotel251','h',[[.4,''],[.35,'s'],[.25,'a']]],['nw pool','pool252','Z',[[.45,''],[.35,'s'],[.2,'a']]],
+  ['nw drug','drug253','K',[[.5,''],[.5,'s']]],['nw cafe','cafe254','E',[[.4,''],[.3,'a'],[.3,'s']]],['nw dry','drygoods255','K',[[.3,''],[.35,'s'],[.35,'a']]],['nw dry up','drygoods255','D',[[.55,''],[.45,'s']]],
+  ['nw shotgun','shotgun242','A',[[.65,''],[.35,'s']]],['nw queen','queen243m','d',[[.4,''],[.35,'s'],[.25,'a']]],['nw queen up','queen243m','h',[[.35,''],[.35,'a'],[.3,'ss']]],
+  ['nw four','foursquare244','d',[[.3,''],[.35,'a'],[.35,'s']]],['nw four up','foursquare244','A',[[.5,''],[.5,'s']]],
+  ['nw t263','tenant263','A',[[.6,''],[.4,'s']]],['nw g264','gablefront264m','a',[[.45,''],[.3,'a'],[.25,'s']]],['nw g264 up','gablefront264m','B',[[.6,''],[.4,'s']]],
+  ['nw depot','depot271','K',[[.35,''],[.35,'ss'],[.3,'a']]],['nw t272','tenant272m','A',[[.55,''],[.45,'a']]])}
+// the towns laid out this way. A post belongs to the first one whose box it is in
+const LAID=[{id:'hc',box:[HC.D.x0-8,HC.D.y0-8,HC.D.x1+8,HC.D.y1+8]},{id:'nw',box:TOWN.lost}],laidAt=(x,y)=>LAID.find(({box:[a,b,c,d]})=>x>=a&&x<=c&&y>=b&&y<=d);
 const TOWN_DEAD=new Map(),TOWN_UPS=new Set(),townKill={};
 for(const [n,q] of TOWN_POSTS.entries()){const [id,at]=q,mix=q[q.length-1],tiles=[];let up=null,cx,cy;
   if(Array.isArray(at)){const [x0,y0,x1,y1]=at;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(passZ(x,y)&&bIdx[idx(x,y)]<0)tiles.push(idx(x,y));cx=(x0+x1)/2;cy=(y0+y1)/2}
   else{const H=HOUSES.find(H=>H.town&&H.look===at),room=q[2];if(!H)continue;for(const f of ['ground','up'])if(H.at[f]&&!tiles.length)H.plan[f].forEach((r,j)=>[...r].forEach((c,i)=>{const k=idx(H.at[f][0]+i,H.at[f][1]+j);if(c===room&&map[k]===T.FLOOR&&!KEPT_TILES.has(k)){tiles.push(k);if(f==='up')up=H.at.up[2]}}));cx=H.b.x+H.b.w/2;cy=H.b.y+H.b.h/2}
-  TOWN_DEAD.set(id,{id,n,mix,tiles,up,x:cx*TS,y:cy*TS,on:0})}
+  TOWN_DEAD.set(id,{id,town:id.startsWith('nw ')?'nw':'hc',n,mix,tiles,up,x:cx*TS,y:cy*TS,on:0})}
 for(const H of HOUSES)if(H.town){H.b.town=1;if(H.wing)H.wing.town=1;if(H.u)TOWN_UPS.add(H.u)}
 // a town with posts keeps nothing in the ledger
-const postTown=(x,y)=>x>=HC.D.x0-8&&x<=HC.D.x1+8&&y>=HC.D.y0-8&&y<=HC.D.y1+8;
+const postTown=(x,y)=>!!laidAt(x,y);
 function postWho(p){const k=townKill[p.id];let r=hh(p.n+3,57+(k?k.gen||0:0),P.lootSeed);for(const [c,w] of p.mix){if((r-=c)<0)return w}return''}
 // somewhere sensible to put one: not in a doorway, not on the stairs, not on top of another
 function postSpot(p,asleep){let best=null;for(let t=0;t<60;t++){const k=pick(p.tiles);if(FURNT[k]&2)continue;const s=navPt(k%MW,k/MW|0);best=best||s;
@@ -6317,9 +6333,10 @@ function loadTownDead(o){for(const k in townKill)delete townKill[k];Object.assig
 // Every town hour a few cross from full squares into emptier ones, by the roads first. When a square near you is part of it, a real one walks in from out of sight, or walks off.
 // New ones only come out of the big towns (CITY). A place far from them stays quiet longer.
 const MIG={rate:.012,road:3,city:.03,loud:.05,loudMax:.3,town:.006};
-const CITY=new Uint8Array(CCW*CCH),ROADC=new Uint8Array(CCW*CCH),TOWNC=[],TOWN_RING=[];
-for(let i=0;i<CITY.length;i++){const x0=i%CCW*CELL,y0=(i/CCW|0)*CELL,x=x0+CELL/2,y=y0+CELL/2;CITY[i]=DISTRICTS.some(d=>d.tier>=2&&!d.noMap&&x>=d.x0&&x<=d.x1&&y>=d.y0&&y<=d.y1)?1:0;ROADC[i]=HWY.some(h=>h+2>=y0&&h<y0+CELL)||HWX.some(h=>h+2>=x0&&h<x0+CELL)?1:0;if(postTown(x,y))TOWNC.push(i)}
-for(const c of TOWNC)for(const d of [1,-1,CCW,-CCW]){const n=c+d;if(n>=0&&n<CITY.length&&!TOWNC.includes(n)&&!TOWN_RING.includes(n))TOWN_RING.push(n)}
+const CITY=new Uint8Array(CCW*CCH),ROADC=new Uint8Array(CCW*CCH),TOWNC=[];
+for(let i=0;i<CITY.length;i++){const x0=i%CCW*CELL,y0=(i/CCW|0)*CELL,x=x0+CELL/2,y=y0+CELL/2;CITY[i]=DISTRICTS.some(d=>d.tier>=2&&!d.noMap&&x>=d.x0&&x<=d.x1&&y>=d.y0&&y<=d.y1)?1:0;ROADC[i]=HWY.some(h=>h+2>=y0&&h<y0+CELL)||HWX.some(h=>h+2>=x0&&h<x0+CELL)?1:0;if(postTown(x,y)){TOWNC.push(i);const L=laidAt(x,y);(L.cells=L.cells||[]).push(i)}}
+// ring: the squares round it that others can walk in from. Not through Warwick's wall
+for(const L of LAID){L.ring=[];for(const c of L.cells)for(const d of [1,-1,CCW,-CCW]){const n=c+d,x=(n%CCW+.5)*CELL,y=((n/CCW|0)+.5)*CELL;if(n>=0&&n<CITY.length&&!TOWNC.includes(n)&&!L.ring.includes(n)&&!(x>=TOWN.x0&&x<=TOWN.x1&&y>=TOWN.y0&&y<=TOWN.y1))L.ring.push(n)}}
 const cellHas=ci=>Math.max(0,cellPop(ci)-cellKill[ci]),cellFull=ci=>cellPop(ci)>0?cellHas(ci)/cellPop(ci):0;
 const cellMid=ci=>({x:(ci%CCW+.5)*CELL*TS,y:((ci/CCW|0)+.5)*CELL*TS});
 function cellTile(ci,g,min){const x0=ci%CCW*CELL,y0=(ci/CCW|0)*CELL;for(let t=0;t<80;t++){const x=x0+(Math.random()*CELL|0),y=y0+(Math.random()*CELL|0);if(zSpotOk(x,y)&&bIdx[idx(x,y)]<0&&(!g||Math.hypot(x*TS-g.x,y*TS-g.y)>=min))return{x:x*TS+16,y:y*TS+16}}return null}
@@ -6337,19 +6354,19 @@ function migrateHour(g){
     const d=cellFull(a)-cellFull(b);if(Math.abs(d)<.04)continue;const n=MIG.rate*(ROADC[a]&&ROADC[b]?MIG.road:1)*Math.abs(d)*Math.min(pa,pb);d>0?shiftDead(a,b,n,g):shiftDead(b,a,n,g)}}
   // shooting: they come to it from the squares around, for as long as it is remembered. If those are empty nobody comes
   for(let c=0;c<cellLoud.length;c++){const l=cellLoud[c];if(l<=0)continue;if(!(cellPop(c)>0))continue;const cx=c%CCW,cy=c/CCW|0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const x=cx+i,y=cy+j,s=y*CCW+x;if((!i&&!j)||x<0||y<0||x>=CCW||y>=CCH||cellOn[s]||!(cellPop(s)>0)||cellLoud[s]>=l)continue;shiftDead(s,c,Math.min(MIG.loudMax,MIG.loud*l)*cellHas(s),g)}}
-  townHour(g)}
+  for(const L of LAID)townHour(g,L)}
 // ---- a hand-laid town fills the same way: from the country round it, streets first. Indoors only where somebody left an outside door open
 const outDoors=H=>(H.outDoors||(H.outDoors=H.doors.filter(([x,y])=>y<MH_W&&[[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>bIdx[idx(x+i,y+j)]<0))));
 const houseOpen=H=>outDoors(H).some(([x,y])=>doorOpen[idx(x,y)]&&!BARS.has(idx(x,y)));
 const postNow=p=>{const k=townKill[p.id];return Math.max(0,postWho(p).length-(k?k.n:0)+(k?k.add||0:0))};
-const postRoom=p=>{const q=TOWN_POSTS[p.n];if(Array.isArray(q[1]))return p.id==='main'?4:1;return p.H&&houseOpen(p.H)?Math.max(1,postWho(p).length):0};
+const postRoom=p=>{const q=TOWN_POSTS[p.n];if(Array.isArray(q[1]))return p.id==='main'||p.id==='nw main'?4:1;return p.H&&houseOpen(p.H)?Math.max(1,postWho(p).length):0};
 for(const p of TOWN_DEAD.values()){const q=TOWN_POSTS[p.n];if(!Array.isArray(q[1]))p.H=HOUSES.find(H=>H.look===q[1])}
-function townFull(){let has=0,was=0;for(const p of TOWN_DEAD.values()){has+=postNow(p);was+=postWho(p).length}return{has,was}}
-function townHour(g){const {has,was}=townFull(),short=1-has/Math.max(1,was);if(short<=0)return;
-  let near=0,loud=0;for(const c of TOWN_RING)near+=cellFull(c)*(cellPop(c)>0?1:0);near/=TOWN_RING.length;for(const c of TOWNC)loud+=cellLoud[c];
-  if(Math.random()<MIG.town*TOWN_RING.length*near*short*(1+Math.min(3,loud)))townArrive(g)}
-function townArrive(g){const L=[...TOWN_DEAD.values()].filter(p=>p.tiles.length&&postNow(p)<postRoom(p)).map(p=>[p.H?1:3,p]);if(!L.length)return false;let r=Math.random()*L.reduce((s,q)=>s+q[0],0),p=L[0][1];for(const [w,q] of L){r-=w;if(r<=0){p=q;break}}
-  const S=TOWN_RING.filter(c=>cellHas(c)>=.3);if(!S.length)return false;let rr=Math.random()*S.reduce((s,c)=>s+cellHas(c)*(ROADC[c]?3:1),0),c=S[0];for(const q of S){rr-=cellHas(q)*(ROADC[q]?3:1);if(rr<=0){c=q;break}}
+function townFull(town='hc'){let has=0,was=0;for(const p of TOWN_DEAD.values()){if(p.town!==town)continue;has+=postNow(p);was+=postWho(p).length}return{has,was}}
+function townHour(g,L){const {has,was}=townFull(L.id),short=1-has/Math.max(1,was);if(short<=0)return;
+  let near=0,loud=0;for(const c of L.ring)near+=cellFull(c)*(cellPop(c)>0?1:0);near/=L.ring.length;for(const c of L.cells)loud+=cellLoud[c];
+  if(Math.random()<MIG.town*L.ring.length*near*short*(1+Math.min(3,loud)))townArrive(g,L)}
+function townArrive(g,TN=LAID[0]){const L=[...TOWN_DEAD.values()].filter(p=>p.town===TN.id&&p.tiles.length&&postNow(p)<postRoom(p)).map(p=>[p.H?1:3,p]);if(!L.length)return false;let r=Math.random()*L.reduce((s,q)=>s+q[0],0),p=L[0][1];for(const [w,q] of L){r-=w;if(r<=0){p=q;break}}
+  const S=TN.ring.filter(c=>cellHas(c)>=.3);if(!S.length)return false;let rr=Math.random()*S.reduce((s,c)=>s+cellHas(c)*(ROADC[c]?3:1),0),c=S[0];for(const q of S){rr-=cellHas(q)*(ROADC[q]?3:1);if(rr<=0){c=q;break}}
   if(p.on){const goal=navTile(p),real=cellOn[c]?calmOne(c):null;let z=real;if(!z){const at=cellTile(c,g,900);if(!at)return false;z=newZombie(at.x,at.y)}z.cell=null;z.post=p.id;z.path=[];z.trek=goal}
   cellKill[c]++;const k=townKill[p.id]||(townKill[p.id]={n:0,gen:0,day});k.add=(k.add||0)+1;return true}
 // an upstairs post is walked to by way of the ground floor, then the stairs
@@ -6428,8 +6445,8 @@ function trueMark(H){const who=markPost(H),held=[...KEEP.values()].some(K=>K.H==
 let markSeed=null,markList=[];
 function marks(){if(markSeed===P.lootSeed)return markList;markSeed=P.lootSeed;const h=(i,k)=>hh(i+5,k,P.lootSeed),out=[],B=MARK_AT.map((m,i)=>({...m,i}));
   for(const m of B.filter(m=>m.only))out.push({...m,k:m.only,old:0,ok:1});
-  // five buildings, well apart, taken in a shuffled order
-  const kinds={};for(const m of B.filter(m=>m.H).sort((a,b)=>h(a.i,81)-h(b.i,81))){if(out.filter(o=>o.H).length>=5)break;if(out.some(o=>o.H&&Math.hypot(o.x-m.x,o.y-m.y)<700))continue;const t=trueMark(m.H);if((kinds[t]||0)>=2)continue;kinds[t]=(kinds[t]||0)+1;
+  // five buildings in Hollow Creek and two on the lost side of Warwick, well apart, taken in a shuffled order
+  const kinds={};for(const m of B.filter(m=>m.H).sort((a,b)=>h(a.i,81)-h(b.i,81))){if(out.filter(o=>o.H&&o.H.town===m.H.town).length>=(m.H.town===2?2:5))continue;if(out.some(o=>o.H&&Math.hypot(o.x-m.x,o.y-m.y)<700))continue;const t=trueMark(m.H);const kt=m.H.town+t;if((kinds[kt]||0)>=2)continue;kinds[kt]=(kinds[kt]||0)+1;
     const old=h(m.i,82)<.4?1:0,ok=h(m.i,83)<(old?.5:.94),alt=['out','unsafe','camp','money','cat'].filter(k=>k!==t);out.push({...m,k:ok?t:alt[h(m.i,84)*alt.length|0],old,ok:ok?1:0})}
   return markList=out}
 function lookMark(m){const M=HOBO[m.k],know=P.notes.includes(MARK_NOTE),how=m.fence?'on a slat of the fence':m.well?'on the stone':m.H.b.spec.wall==='brick'?'by the window':'on the wall',a=m.old?`The weather has nearly had it, but there is a mark ${how}`:`Somebody has put a mark ${how}, not long ago`;sfx('cloth',.4);
@@ -6444,18 +6461,20 @@ var FALLEN=[],BONES=[],fallenSeed=null;
 const FALL_AT=[['bank',235,1489,.2],['yard',290,1488,.25],['pump',153,1488,.15],['well',229,1511,.2],['elm',206,1427,.2],['lane',282,1398,.35],['school',321,1489,.2],['farm',168,1392,.35],
   ['f gen','general103','K',.2],['f hotel','hotel108','h',.25],['f queen','queen121','h',.2],['f bung','bungalow124','l',.15],['f barn','barn142','Y',.35],['f ell','ell128','k',.2],['f four','foursquare114b','l',.2]];
 const FALL_ROAD=[['r1',86,1492,.1],['r2',104,1491,.1],['r3',122,1492,.2]];
-const BONES_AT=[['pyramid111b','B',0],['shotgun112b','A',1],['tenant113b','k',1],['pyramid122','k',0],['gablefront123','B',2],['shotgun126','k',1],['tenant127m','l',1],['gablefront131b','k',0],['pyramid132b','l',2],['foursquare133b','B',1],['shotgun134b','l',0],['bungalow135b','l',1],['tenant143','l',1],['cabin145','p',0],['church109','N',2],['school110','R',1],[262,1508,0],[176,1398,1]];
+// the lost side of Warwick: two of these each playthrough, most of them people who went over the wall
+const FALL_NW=[['nw st',NW.x+163,NW.MAIN+1,.15],['nw ctr','cafe254','S',.25],['nw rail',NW.x+176,NW.y+124,.2],['nw q','queen243m','s',.3],['nw g','gablefront264m','h',.25],['nw dep','depot271','O',.2]];
+const BONES_AT=[['pyramid111b','B',0],['shotgun112b','A',1],['tenant113b','k',1],['pyramid122','k',0],['gablefront123','B',2],['shotgun126','k',1],['tenant127m','l',1],['gablefront131b','k',0],['pyramid132b','l',2],['foursquare133b','B',1],['shotgun134b','l',0],['bungalow135b','l',1],['tenant143','l',1],['cabin145','p',0],['church109','N',2],['school110','R',1],[262,1508,0],[176,1398,1],['shotgun242','k',1],['bungalow261','l',2],['tenant263','l',0],['hotel251','L',2],['foursquare244','h',1],['tenant272m','k',0],[NW.x+204,NW.y+36,1]];
 // what they had on them. None of it explains anything
 const FALL_SAY=['His boots are gone. Somebody got here first.','A tract in the shirt pocket, folded small. HE COMETH WITH CLOUDS.','A flask, empty. It smells of turpentine.','The coat is folded beside the body. It has been cold for weeks.','A picture of two girls on a porch. Nothing on the back.','Both hands are black to the wrist.','A railway ticket with no stops punched.','There is chalk under the fingernails.','The mouth is full of dirt.','No marks at all. As if somebody just sat down.'];
 const BONE_SAY=['Work clothes, gone to threads. One hand is under the head, like a child sleeping.','A dress sewn out of sacking. You can still make out part of a word along the hem: LIEF.','A good suit. He had dressed for something.'];
 const fallKey=f=>'k_bd'+f.n;
 function fallTile(q,need){if(typeof q[0]==='number'||typeof q[1]==='number'){const i=typeof q[0]==='number'?0:1;for(let r=0;r<7;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=q[i]+dx,y=q[i+1]+dy;if([-1,0,1].every(k=>passZ(x+k,y)&&bIdx[idx(x+k,y)]<0&&!CTILE.has(y*MW+x+k)))return{x,y,H:null}}return null}
   const i=need?0:1,H=HOUSES.find(H=>H.town&&H.look===q[i]),L=[];if(!H)return null;for(const f of ['ground','up'])if(H.at[f]&&H.plan[f]&&!L.length)H.plan[f].forEach((r,j)=>[...r].forEach((c,a)=>{const x=H.at[f][0]+a,y=H.at[f][1]+j;if(c===q[i+1]&&[-1,0,1].every(k=>{const t=idx(x+k,y);return map[t]===T.FLOOR&&!(FURNT[t]&2)&&!KEPT_TILES.has(t)&&!CTILE.has(y*MW+x+k)&&r[a+k]===c})&&![0,1,-1].some(k=>map[idx(x+k,y-1)]===T.DOOR||map[idx(x+k,y+1)]===T.DOOR)&&!STAIRS.some(s=>Math.hypot(s.x-x*TS,s.y-y*TS)<70))L.push([x,y])}));if(!L.length)return null;const t=L[(L.length*.62)|0];return{x:t[0],y:t[1],H}}
-const FALL_SPOTS=[...FALL_AT,...FALL_ROAD].map((q,n)=>({n,id:q[0],odds:q[3],road:n>=FALL_AT.length,at:fallTile(q)})).filter(f=>f.at);
+const FALL_SPOTS=[...FALL_AT,...FALL_ROAD,...FALL_NW].map((q,n)=>({n,id:q[0],odds:q[3],nw:n>=FALL_AT.length+FALL_ROAD.length,road:n>=FALL_AT.length&&n<FALL_AT.length+FALL_ROAD.length,at:fallTile(q)})).filter(f=>f.at);
 const BONE_SPOTS=BONES_AT.map((q,n)=>({n,kind:q[q.length-1],at:fallTile(q,1)})).filter(f=>f.at);
 function fallen(){if(fallenSeed===P.lootSeed)return FALLEN;fallenSeed=P.lootSeed;const h=(n,k)=>hh(n+11,k,P.lootSeed),make=f=>{const r=seeded(((P.lootSeed*131+f.n*977)|0)+7),old=Math.random;let look;Math.random=r;try{look=npcLook(h(f.n,91)<.32?'f':'m',{pack:0,lantern:0})}finally{Math.random=old}
     return{...f,x:f.at.x*TS+16,y:f.at.y*TS+20,H:f.at.H,look,up:h(f.n,92)<f.odds,dir:h(f.n,93)<.5?1:-1,id:8600+f.n,kind:'ground',meth:'shot',say:FALL_SAY[(h(f.n,94)*FALL_SAY.length)|0],near:0,on:0}},by=(a,b)=>h(a.n,90)-h(b.n,90),out=[];
-  for(const f of FALL_SPOTS.filter(f=>!f.road).sort(by))if(out.length<8&&!out.some(o=>Math.hypot(o.at.x-f.at.x,o.at.y-f.at.y)<14))out.push(f);out.push(...FALL_SPOTS.filter(f=>f.road).sort(by).slice(0,2));
+  for(const f of FALL_SPOTS.filter(f=>!f.road&&!f.nw).sort(by))if(out.length<8&&!out.some(o=>Math.hypot(o.at.x-f.at.x,o.at.y-f.at.y)<14))out.push(f);out.push(...FALL_SPOTS.filter(f=>f.road).sort(by).slice(0,2),...FALL_SPOTS.filter(f=>f.nw).sort(by).slice(0,2));
   FALLEN=out.map(make);let n=0;for(const f of FALLEN)if(f.up&&++n>3)f.up=false;const say=new Set();for(const f of FALLEN){let k=FALL_SAY.indexOf(f.say);while(say.has(k)&&say.size<FALL_SAY.length)k=(k+1)%FALL_SAY.length;say.add(k);f.say=FALL_SAY[k]}
   BONES=BONE_SPOTS.filter(b=>!FALLEN.some(f=>f.H&&f.H===b.at.H)).map(b=>({...b,x:b.at.x*TS+16,y:b.at.y*TS+20,flip:hh(b.n,95,3)<.5}));return FALLEN}
 const fallenReset=()=>{fallenSeed=null};

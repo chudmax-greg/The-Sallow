@@ -23,8 +23,8 @@ function trueMark(H){const who=markPost(H),held=[...KEEP.values()].some(K=>K.H==
 let markSeed=null,markList=[];
 function marks(){if(markSeed===P.lootSeed)return markList;markSeed=P.lootSeed;const h=(i,k)=>hh(i+5,k,P.lootSeed),out=[],B=MARK_AT.map((m,i)=>({...m,i}));
   for(const m of B.filter(m=>m.only))out.push({...m,k:m.only,old:0,ok:1});
-  // five buildings, well apart, taken in a shuffled order
-  const kinds={};for(const m of B.filter(m=>m.H).sort((a,b)=>h(a.i,81)-h(b.i,81))){if(out.filter(o=>o.H).length>=5)break;if(out.some(o=>o.H&&Math.hypot(o.x-m.x,o.y-m.y)<700))continue;const t=trueMark(m.H);if((kinds[t]||0)>=2)continue;kinds[t]=(kinds[t]||0)+1;
+  // five buildings in Hollow Creek and two on the lost side of Warwick, well apart, taken in a shuffled order
+  const kinds={};for(const m of B.filter(m=>m.H).sort((a,b)=>h(a.i,81)-h(b.i,81))){if(out.filter(o=>o.H&&o.H.town===m.H.town).length>=(m.H.town===2?2:5))continue;if(out.some(o=>o.H&&Math.hypot(o.x-m.x,o.y-m.y)<700))continue;const t=trueMark(m.H);const kt=m.H.town+t;if((kinds[kt]||0)>=2)continue;kinds[kt]=(kinds[kt]||0)+1;
     const old=h(m.i,82)<.4?1:0,ok=h(m.i,83)<(old?.5:.94),alt=['out','unsafe','camp','money','cat'].filter(k=>k!==t);out.push({...m,k:ok?t:alt[h(m.i,84)*alt.length|0],old,ok:ok?1:0})}
   return markList=out}
 function lookMark(m){const M=HOBO[m.k],know=P.notes.includes(MARK_NOTE),how=m.fence?'on a slat of the fence':m.well?'on the stone':m.H.b.spec.wall==='brick'?'by the window':'on the wall',a=m.old?`The weather has nearly had it, but there is a mark ${how}`:`Somebody has put a mark ${how}, not long ago`;sfx('cloth',.4);
