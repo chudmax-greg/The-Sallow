@@ -8,7 +8,7 @@ Written 19 December 2026, at the end of a long Claude working session. This docu
 
 - **Repo:** `github.com/chudmax-greg/the-sallow`, branch `main`. Everything in this document is committed there.
 - **Build:** `node build.js` joins `src/` into `Fifty_Winters.html`. `node build.js --check` tells you if the built file is current. Never edit `Fifty_Winters.html` by hand.
-- **Exe:** after every build, rebuild `The Sallow.exe` (Go launcher in `tools/launcher`, instructions in its README). The exe and the built HTML are in `.gitignore`.
+- **Exe:** after every build, rebuild `The Sallow.exe` (Go launcher in `tools/launcher`, instructions in its README). `The Sallow.exe` and `The Sallow.html` ARE kept in git (Noah wants the exe on GitHub): commit both, freshly built, with every push to `main`. `Fifty_Winters.html` stays in `.gitignore`.
 - **Deliver to Noah as a zip** containing the exe (he plays on Windows). He wants every build zipped with the exe.
 - **The standing rule from Noah:** when working on the game's code, check the existing code first and *tell him what you plan to change before changing anything.* He approves each plan.
 - **Top design rule:** anything that can afflict the player (hunger, thirst, wounds, fever...) must afflict NPCs too, with the same numbers. NPC hunger and thirst now use the player's `SURV` constants directly.

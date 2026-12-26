@@ -38,7 +38,7 @@
 - Warwick sounds like people. No drone, house noises or voices inside the walls; `ENV.out` brings the dread in over about 48 seconds after leaving.
 - `DGR.lv` (0 to 1) is how much trouble the player is really in. Change `readDanger` to change what counts.
 - Nothing is drawn over a zombie to say it has seen you. That has to come from how it moves and what you hear.
-- After every build, rebuild `The Sallow.exe` as `tools/launcher/README.md` says, so the exe always holds the latest game.
+- After every build, rebuild `The Sallow.exe` as `tools/launcher/README.md` says, so the exe always holds the latest game. The exe is kept in git: every push to `main` must include one built from that same code. Build it once per push, not per commit, because each copy adds about 14 MB to the repository for good.
 
 - The player is drawn by `characters/draw-player.js` from the pictures in `characters/player-art.js` (generated, never edit by hand). He has 8 directions (`dir8`); townspeople and the dead still use `dir4`. The legs and the upper body are separate layers, so any pose works while walking.
 - Portraits: `characters/portraits.js` stacks drawn pieces from `portrait-art.js` (one sheet per face). Rules from Noah: plain brush style with big flat areas and no added detail or texture; believable faces, never cartoons; faces easy to tell apart; show only what the player is really wearing and what is visible from the shoulders up; every scar and mark on the same side as on the sprite. New clothes go on the sprite first, then the portrait.
