@@ -9,7 +9,7 @@ Written 19 December 2026, at the end of a long Claude working session. This docu
 - **Repo:** `github.com/chudmax-greg/the-sallow`, branch `main`. Everything in this document is committed there.
 - **Build:** `node build.js` joins `src/` into `Fifty_Winters.html`. `node build.js --check` tells you if the built file is current. Never edit `Fifty_Winters.html` by hand.
 - **Exe:** after every build, rebuild `The Sallow.exe` (Go launcher in `tools/launcher`, instructions in its README). `The Sallow.exe` and `The Sallow.html` ARE kept in git (Noah wants the exe on GitHub): commit both, freshly built, with every push to `main`. `Fifty_Winters.html` stays in `.gitignore`.
-- **Deliver to Noah as a zip** containing the exe (he plays on Windows). He wants every build zipped with the exe.
+- **Deliver just `The Sallow.exe`** to Noah (he plays on Windows), not a zip. The whole game is inside it. This is for now: if the art and sound ever move out of the exe into a folder, deliver a zip again.
 - **The standing rule from Noah:** when working on the game's code, check the existing code first and *tell him what you plan to change before changing anything.* He approves each plan.
 - **Top design rule:** anything that can afflict the player (hunger, thirst, wounds, fever...) must afflict NPCs too, with the same numbers. NPC hunger and thirst now use the player's `SURV` constants directly.
 - **Sound rule:** the game never fakes a sound. A sound must come from something really there (the only exception is fever hallucination above 0.6).
@@ -216,6 +216,6 @@ Mayor Abram Quill; banker Harlan Whitcomb; grocer Merrit Shaw and clerk Lorna Fi
 1. `node build.js` and `node build.js --check`.
 2. Run at least `tools/tests/play.js` and any test for what you changed.
 3. Copy `Fifty_Winters.html` to `tools/launcher/game.html` and build the exe: from `tools/launcher`, `GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o "../../The Sallow.exe" .`
-4. Zip the whole project folder (with the exe, without `tools/launcher/game.html`) and give him the zip.
+4. Give him `The Sallow.exe` by itself.
 5. Commit and push to `main` on GitHub.
 6. Add a section to `ART_HANDOFF.md` describing the batch.
