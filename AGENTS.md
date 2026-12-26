@@ -169,3 +169,10 @@
 
 ## The one that follows (`zombies/follower.js`)
 - One of the dead already there keeps its distance instead of attacking. Never spawn one for it, never announce or explain it. `FOL_CFG` holds how often and how close; `shadowMind` is all of its behaviour.
+
+## The new fight, a test (`combat/new-fight.js`)
+- Off unless `NF.on`: only in the practice spot (F2, "Practice fight") or with the switch beside it. The old fight is untouched underneath, so both can be compared.
+- One attacks at a time. Both arms high = a swipe (step back). Both arms out = a grab (shove). A miss leaves it open, and only then do blows count for much. `NF_CFG` holds every number.
+- Arms stay DOWN while it walks at you. If the walk looks like an attack, nobody can read the attack.
+- Check changes with tactics, not feel alone: mashing must lose, the right answers must win, and circling or backing away must not be the best way.
+- `ARENA` puts the player's game aside and gives it back on leaving; `saveGame` refuses while it is on.

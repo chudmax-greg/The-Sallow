@@ -17,7 +17,7 @@ function update(dt){now+=dt;
     if(cw.type==='melee'){if(P.charge){if(mouse.down)tickCharge(dt);else releaseCharge()}else if(mouse.down)beginCharge()}else{if(P.charge)cancelCharge();if((mouse.down||mouse.fresh)&&cw.type!=='bow'&&(cw.auto||mouse.fresh))tryAttack()}}mouse.fresh=false;refreshCombatState()}
   updProjectiles(dt);
   audioTick(dt);if(CHEAT.stam){P.st=100;P.stMax=100;P.tired=false;P.fuel=100}if(CHEAT.open){chT-=dt;if(chT<=0){chT=.5;chDrawMap();chInfo()}}
-  if(!CHEAT.freeze)for(const z of [...Z])updZ(z,dt);updCounty(dt);updGrass(dt);updFollower(dt);
+  if(!CHEAT.freeze)for(const z of [...Z])updZ(z,dt);updCounty(dt);updGrass(dt);updFollower(dt);arenaTick();
   // nobody burns oil in daylight on purpose
   if(started&&!P.dead&&P.lampOn&&!P.lvl&&daylight()>.5&&!(bIdx[idx(clamp(P.x/TS|0,0,MW-1),clamp(P.y/TS|0,0,MH-1))]>=0)){P.dayLamp=(P.dayLamp||0)+dt;if(P.dayLamp>2.5){P.dayLamp=0;P.lampOn=false;sfx('lamp_off');clearPlayerSprites();msg('It is light out. You put the lantern out.')}}else P.dayLamp=0;
   if(started&&!P.dead&&P.lampOn){const f0=P.fuel;P.fuel=Math.max(0,P.fuel-dt*.25);if(f0>20&&P.fuel<=20)msg('The lantern is running low.');

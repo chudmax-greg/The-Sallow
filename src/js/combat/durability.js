@@ -45,7 +45,7 @@ function meleeImpactFeedback(w,z,hp0,dmg,crit,chg){chg=chg||0;
   z.flashT=now+.08;hitStop=Math.max(hitStop,Math.min(.15,stop));shake=Math.max(shake,kill?Math.max(sh,4.5):sh);
   const pc=heavy?6:crit||kill?4:2;for(let i=0;i<pc;i++){const a=Math.atan2(z.y-P.y,z.x-P.x)+(Math.random()-.5)*1.3,sp=R(25,90);parts.push({x:z.x+R(-4,4),y:z.y-R(10,28),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-20,l:R(.18,.35),c:metal&&Math.random()<.5?'#f0c27a':wood?'#b09060':'#8a8578',glow:metal&&Math.random()<.35?1:0})}
 }
-function meleeHit(z,w,a,weak){const unaware=z.dormant||(z.state!=='chase'&&z.state!=='flee'),behind=Math.abs(angDiff(Math.atan2(P.y-z.y,P.x-z.x),z.dir))>1.45,sneak=z.dormant||(unaware&&behind&&!weak);const wear=meleeWear(w);if(wear.broken)return;
+function meleeHit(z,w,a,weak){const unaware=z.dormant||(z.state!=='chase'&&z.state!=='flee'),behind=Math.abs(angDiff(Math.atan2(P.y-z.y,P.x-z.x),z.dir))>1.45,sneak=z.dormant||(unaware&&behind&&!weak);const wear=meleeWear(w);if(wear.broken)return;if(nfHit(z,w,a,weak,arguments[4]||{}))return;
   let crit=!weak&&Math.random()<.12,dmg=w.dmg*(crit?1.5:1)*(weak?.5:1)*(sneak?(z.dormant?2:2.5):1)*wear.dmg;if(sneak)fl2(z,'SNEAK ATTACK','#e6c870');
   if(!weak&&w.low&&(z.crawler||isDown(z)))dmg*=w.low;
   if(!weak&&w.pierce&&z.kind==='brute')dmg*=1.6;

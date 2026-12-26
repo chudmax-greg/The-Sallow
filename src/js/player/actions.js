@@ -18,7 +18,7 @@ function tryShove(){if(P.dead||P.dodge||P.action||P.atk||(P.st<STAM_CFG.shoveMin
   else if(P.grabs.length&&Math.random()>clamp(.4+P.st/250-.22*(P.grabs.length-1),.15,.85)){P.st=Math.max(0,P.st-STAM_CFG.shoveCost);P.stDelay=STAM_CFG.shoveRecoverDelay;P.shoveCd=now+STAM_CFG.struggleCooldown;floatAt(P.x,P.y-84,'STRUGGLE','#d8b85a');sfx('swing',.5);refreshCombatState();return}
   for(const z of P.grabs.slice(0,1)){releaseGrab(z);const a=Math.atan2(z.y-P.y,z.x-P.x);z.kx=Math.cos(a)*200;z.ky=Math.sin(a)*200;z.stun=.7;fl2(z,'BROKE FREE','#e6c870')}
   P.st=Math.max(0,P.st-STAM_CFG.shoveCost);P.stDelay=STAM_CFG.shoveRecoverDelay;P.shoveCd=now+STAM_CFG.shoveCooldown;P.swing=.16;P.cd=Math.max(P.cd,.25);sfx('shove');let n=0;
-  for(const z of Z){const d=dist(P,z);if(d>50+z.r)continue;const a=Math.atan2(z.y-P.y,z.x-P.x);if(Math.abs(angDiff(a,P.aim))>.9)continue;if(!los(P.x,P.y,z.x,z.y))continue;
+  for(const z of Z){const d=dist(P,z);if(d>50+z.r)continue;const a=Math.atan2(z.y-P.y,z.x-P.x);if(Math.abs(angDiff(a,P.aim))>.9)continue;if(!los(P.x,P.y,z.x,z.y))continue;if(nfShove(z,a)){n++;continue}
     const k=z.crawler?.4:1;z.kx=Math.cos(a)*230*k;z.ky=Math.sin(a)*230*k;const broke=z.atk>0||!!z.lunge;z.atk=0;z.lunge=null;z.atkK=null;z.atkD=null;z.atkTarget=null;z.recT=0;z.atkCd=Math.max(z.atkCd||0,.5);z.stun=Math.max(z.stun||0,.6);z.flashT=now+.06;n++;
     fl2(z,broke?'INTERRUPTED':'SHOVED',broke?'#e6c870':'#d8cfbd');if(W[0].punch&&Z.includes(z)){hitZ(z,14,a,0);if(!Z.includes(z))continue}if(z.state!=='chase'){z.state='chase';z.lastSeen=now;z.lk={x:P.x,y:P.y}}}
   if(n){hitStop=Math.max(hitStop,.035);shake=Math.max(shake,2);sfx('thud',.6)}refreshCombatState()}

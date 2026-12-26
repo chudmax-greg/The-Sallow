@@ -60,7 +60,7 @@ function startMeleeAttack(w,chg){
 }
 // hold to wind up, release to swing. A tap is a quick, weak swing. Winding up slows you, stops you blocking, and any hit knocks it out of you.
 const CHARGE_CFG={tap:.15,base:.35,perWeight:.17,moveMul:.4,overDrain:12,tapDmg:.7,tapPoise:.6,maxDmg:1,maxPoise:1.2,maxKnock:.5,step:14,whiffAt:.5,whiffTime:.6,whiffRec:.35,finishAt:.8};
-const chargeFull=w=>CHARGE_CFG.base+((MELEE[w.id]||w).weight||2)*CHARGE_CFG.perWeight;
+const chargeFull=w=>(NF.on?NF_CFG.chargeMul:1)*(CHARGE_CFG.base+((MELEE[w.id]||w).weight||2)*CHARGE_CFG.perWeight);
 const playerOpen=()=>!!(P.charge||(P.atk&&P.atk.stage>=3)||(P.stumble>now));
 function canSwing(){return !(P.downT>now||P.cd>0||P.action||P.dead||P.dodge||P.atk||(P.grabs&&P.grabs.length)||(P.shoveT>0)||(P.stumble>now)||(P.stag>now)||(DICE&&DICE.phase!=='show'))}
 function beginCharge(){const w=curW();if(!w||w.type!=='melee'||P.charge||!canSwing())return;if(meleeBroken(w)){if(mouse.fresh){sfx('dry');msg(`Your ${w.name.toLowerCase()} is broken. Repair it at a workbench or with a repair kit.`)}P.cd=.4;return}
@@ -125,7 +125,7 @@ function deriveCombatState(){
 }
 function refreshCombatState(){P.combatState=deriveCombatState();return P.combatState}
 function updateBlocking(){
-  const w=curW(),ok=!!K.KeyQ&&!handsEmpty()&&!P.dead&&!P.action&&!P.dodge&&!P.atk&&!P.charge&&!(P.stumble>now)&&!(P.stag>now)&&!(P.grabs&&P.grabs.length)&&!(P.shoveT>0)&&!P.tired&&!!w&&w.type==='melee'&&!meleeBroken(w)&&P.st>=COMBAT_CFG.blockMinStamina;
+  const w=curW(),ok=!!K.KeyQ&&!NF.on&&!handsEmpty()&&!P.dead&&!P.action&&!P.dodge&&!P.atk&&!P.charge&&!(P.stumble>now)&&!(P.stag>now)&&!(P.grabs&&P.grabs.length)&&!(P.shoveT>0)&&!P.tired&&!!w&&w.type==='melee'&&!meleeBroken(w)&&P.st>=COMBAT_CFG.blockMinStamina;
   if(!!P.blocking!==ok){P.blocking=ok;refreshCombatState()}
 }
 function tryAttack(){if(P.downT>now)return;const w=curW();if(P.action&&P.action.kind==='reload'&&w.perRound&&w.loaded>0&&mouse.fresh)P.action=null;if(P.cd>0||P.action||P.dead||P.dodge||P.atk||(P.grabs&&P.grabs.length)||(P.shoveT>0)||(P.stag>now))return;
