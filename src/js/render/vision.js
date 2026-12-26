@@ -11,7 +11,7 @@ function seesClear(x,y){if(CHEAT.noOcc||P.dead)return true;const d=Math.hypot(x-
 function inFront(e){if(CHEAT.nostale||P.dead)return true;return Math.abs(angDiff(Math.atan2(e.y-P.y,e.x-P.x),P.aim))<VISION_CFG.front}
 // draw a zombie live, as a fading memory, or not at all
 function drawZombieV(z){const d=Math.hypot(z.x-P.x,z.y-P.y),clear=seesClear(z.x,z.y),
-    sensed=d<VISION_CFG.feel||z.atk>0||z.lunge||z.grabbing||z.flashT>now||now-(z.heardT||-99)<VISION_CFG.heard;
+    sensed=d<VISION_CFG.feel||z.atk>0||z.lunge||z.grabbing||z.flashT>now||now-(z.heardT||-99)<VISION_CFG.heard||LTN.k()>.25;   // lightning shows you what is behind you, too
   z._live=clear&&(inFront(z)||sensed);
   if(z._live){drawZombie(z);if(z._sil&&z._sil[3]===now){const [X,Y]=scr(z.x,z.y);z._snap={img:z._sil[0],dx:z._sil[1]-X,dy:z._sil[2]-Y,w:z._sil[5]||46,h:z._sil[6]||72,wx:z.x,wy:z.y,t:now}}return}
   const s=z._snap;if(!s)return;const age=now-s.t,T=clear?VISION_CFG.memBehind:VISION_CFG.memHidden;if(age>T)return;
@@ -19,7 +19,7 @@ function drawZombieV(z){const d=Math.hypot(z.x-P.x,z.y-P.y),clear=seesClear(z.x,
 function drawIfSeen(e,f){if(seesClear(e.x,e.y))f()}
 // the shade over everything you can't see from where you stand
 function drawOcclusion(cx,cy){if(!VPOLY)return;if(OCC_C.width!==LW||OCC_C.height!==LH){OCC_C.width=LW;OCC_C.height=LH}
-  const DL=daylight(),a=VISION_CFG.shadeNight+(VISION_CFG.shadeDay-VISION_CFG.shadeNight)*DL;
+  const DL=daylight(),a=SHADE.occ*(.7+.3*DL);
   OCC.globalCompositeOperation='source-over';OCC.clearRect(0,0,LW,LH);OCC.fillStyle=`rgba(8,8,12,${a.toFixed(3)})`;OCC.fillRect(0,0,LW,LH);
   OCC.globalCompositeOperation='destination-out';OCC.beginPath();const ox=P.x-cx,oy=P.y-12-cy;
   for(let k=0;k<VPOLY.length;k+=2){let X=VPOLY[k]-cx,Y=VPOLY[k+1]-cy;const dx=X-ox,dy=Y-oy,L=Math.hypot(dx,dy)||1;X+=dx/L*26;Y+=dy/L*26;k?OCC.lineTo(X,Y):OCC.moveTo(X,Y)}

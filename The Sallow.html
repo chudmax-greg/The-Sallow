@@ -192,6 +192,7 @@ body.menuMode #jrTabs,body.menuMode #journal>.dh{display:none}body.menuMode .map
       <div id="mmSetBody">
         <div class="mmOpt"><span>Sound<small><kbd data-kn="mute"></kbd> does it in the game.</small></span><button id="mmMute" class="ghost">Sound: On</button></div>
         <div class="mmOpt"><span>Captions<small>Describes sounds that warn you, like scratching behind a door.</small></span><button id="mmCapt" class="ghost">Captions: Off</button></div>
+        <div class="mmOpt"><span>Lightning<small>Soft swaps the flash for a slow, dim glow.</small></span><button id="mmFlash" class="ghost">Lightning: Full</button></div>
         <h3>Controls</h3>
         <dl class="mmKeys keyList"></dl><p class="note" style="margin:0 0 12px">Click a key to change it.</p>
         <p class="goal"><b>Open county:</b> You begin in Warwick, but your goals are your own. Take work, trade, travel the county, or leave by the north gate. If you go down, your pack stays where you fell; your equipment, your chest at home and your bank money remain yours.</p>
@@ -2053,11 +2054,21 @@ const FN=(()=>{const field=(cell,k)=>(x,y)=>{const fx=x/cell,fy=y/cell,ix=fx|0,i
 const floorBase=t=>t===T.DOOR?T.FLOOR:t===T.CAR?T.ROAD:(t===T.TREE||t===T.WALL||t===T.PAL||t===T.FENCE||t===T.STRUCT)?T.GROUND:t===T.CROP?T.FIELD:t;
 // grass, bushes and corn are sprites, not paint. They are worked out one 32x32 tile block at a time, when you get near
 const GBLK=new Map();
-function grassBlock(bx,by){const key=by*4096+bx;let e=GBLK.get(key);if(e)return e;e={g:[],b:[],c:[]};for(let k=0;k<32;k++){e.g.push([]);e.b.push([]);e.c.push([])}
+// where nothing grows: the same slow noise that colors the ground, so the bare earth you see is where the weeds stop
+const bareAt=(px,py)=>clamp((.415-FN.n1(px,py)*.65-FN.n2(px,py)*.35)*11,0,1);
+// is this dirt tile part of a road a wagon would use? which way does it run, how wide, and how far across is this tile
+function roadAt(x,y){if(byHouse(x,y))return null;const run=(dx,dy)=>{let n=0;while(n<9&&map[idx(clamp(x+dx*(n+1),0,MW-1),clamp(y+dy*(n+1),0,MH-1))]===T.DIRT)n++;return n},l=run(-1,0),r=run(1,0),u=run(0,-1),d=run(0,1),w=l+r+1,h=u+d+1;
+  return w>=9&&h<=4&&h>1?{h:1,off:u*TS,W:h*TS}:h>=9&&w<=4&&w>1?{h:0,off:l*TS,W:w*TS}:null}
+// porches and doorsteps stand on dirt tiles, and water doesn't lie there
+function byHouse(x,y){for(let j=-5;j<=1;j++)for(let i=-3;i<=3;i++)if(bIdx[idx(clamp(x+i,0,MW-1),clamp(y+j,0,MH-1))]>=0)return true;return false}
+// a wheel track wanders a little along the road; side is -1 or 1
+const rutLine=(W,along,side)=>W/2+side*Math.min(20,W/2-10)+2.5*Math.sin(along*.013)+1.2*Math.sin(along*.041+side);
+function grassBlock(bx,by){const key=by*4096+bx;let e=GBLK.get(key);if(e)return e;e={g:[],b:[],c:[],p:[]};for(let k=0;k<32;k++){e.g.push([]);e.b.push([]);e.c.push([])}
   for(let r=0;r<32;r++)for(let q=0;q<32;q++){const x=bx*32+q,y=by*32+r;if(x>=MW||y>=MH_W)continue;const t=map[idx(x,y)];
-    if(t===T.CROP){e.c[r].push({x:x*TS+16,y:y*TS+30,v:(x*7+y*13)%6});continue}if(t!==T.GROUND||TALL[idx(x,y)])continue;
-    const h=k=>hh(x,y,60+k),g=vnoise(x,y,5),n=g>.45?1+(h(0)*3|0):(h(0)<.25?1:0);for(let k=0;k<n;k++)e.g[r].push({x:x*TS+4+(h(1+k)*25|0),y:y*TS+6+(h(5+k)*25|0),v:h(9+k)*6|0});
-    if(g>.42&&h(13)<.06)e.b[r].push({x:x*TS+16,y:y*TS+24,v:h(14)*3|0})}
+    if(t===T.CROP){e.c[r].push({x:x*TS+16,y:y*TS+30,v:(x*7+y*13)%6});continue}if(t===T.DIRT){if(hh(x,y,91)<.2){const q=roadAt(x,y),al=q?(q.h?x:y)*TS+16:0,ac=q?rutLine(q.W,al,hh(x,y,92)<.5?-1:1)-q.off:0;if(q?q.off===TS||q.W<=TS*2:!byHouse(x,y))e.p.push({x:q&&!q.h?x*TS+ac:x*TS+16,y:q&&q.h?y*TS+ac:y*TS+16,v:q?(q.h?0:1):2,k:hh(x,y,93)*3|0,low:hh(x,y,94)})}continue}
+    if(t!==T.GROUND||TALL[idx(x,y)])continue;
+    const h=k=>hh(x,y,60+k),g=vnoise(x,y,5),bare=bareAt(x*TS+16,y*TS+16),n=bare>.5?0:g>.45?1+(h(0)*2.5|0):(h(0)<.2?1:0);for(let k=0;k<n;k++)e.g[r].push({x:x*TS+4+(h(1+k)*25|0),y:y*TS+6+(h(5+k)*25|0),v:h(9+k)*6|0});
+    if(g>.42&&h(13)<.06)e.b[r].push({x:x*TS+16,y:y*TS+24,v:h(14)*BUSHES.length|0})}
   if(GBLK.size>60)for(const k of [...GBLK.keys()].slice(0,24))GBLK.delete(k);GBLK.set(key,e);return e}
 function paintChunk(ci,budgetMs){
   const ch=FCH[ci];if(ch.g&&!ch.job)return;const dl=performance.now()+(budgetMs==null?1e9:budgetMs);PAINTING=true;
@@ -2074,16 +2085,24 @@ function paintChunk(ci,budgetMs){
     for(;J.tx<txEnd;J.tx++){
       if(performance.now()>dl){const rows=Math.min(chh,Math.max(0,J.ty*32-cy0));if(rows>0)g.putImageData(img,0,0,0,0,cw,rows);PAINTING=false;ch.used=frameNo;return}
       const ty=J.ty,tx=J.tx;const t=map[idx(tx,ty)],base=COB[idx(tx,ty)]?T.ROAD:(t===T.DOOR||t===T.WALL)&&(buildings[bIdx[idx(tx,ty)]]||{}).house?T.FLOOR:t===T.WALL&&bIdx[idx(tx,ty)]>=0?(ty>=MH_W&&!(map[idx(tx,ty+1)]===T.FLOOR&&map[idx(tx,ty-1)]===T.FLOOR)?T.VOID:T.FLOOR):floorBase(t);
-    const rowOff=Math.floor(hh(tx,ty,4)*64);
+    const rowOff=Math.floor(hh(tx,ty,4)*64),road=base===T.DIRT?roadAt(tx,ty):null;
     for(let py=ty*32;py<ty*32+32;py++)for(let px=tx*32;px<tx*32+32;px++){const o=((py-cy0)*cw+(px-cx0))*4,h1=ph(px,py);let r,g2,b;
       if(base===T.GROUND){const gm=clamp((n1(px,py)*.65+n2(px,py)*.35-.36)*3.4,0,1),m=.8+.3*n3(px,py)+(h1-.5)*.14;
-        r=78+(66-78)*gm;g2=72+(82-72)*gm;b=54+(46-54)*gm;
-        if(gm>.45&&h1<.2){r=h1<.1?52:86;g2=h1<.1?64:100;b=h1<.1?38:58}
+        r=80+(73-80)*gm;g2=69+(69-69)*gm;b=52+(41-52)*gm;
+        if(gm>.45&&h1<.2){r=h1<.1?57:98;g2=h1<.1?49:86;b=h1<.1?32:53}
+        {const ba=clamp((.415-n1(px,py)*.65-n2(px,py)*.35)*11,0,1);if(ba>0){let ck=false;if(ba>.7&&n2(px,py)>.5){const gx=Math.floor(px/13),gy=Math.floor(py/11);let d1=1e9,d2=1e9;for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){const dx=(gx+u+ph(gx+u,gy+v+7e4))*13-px,dy=((gy+v+ph(gx+u+7e4,gy+v))*11-py)*1.25,q=Math.sqrt(dx*dx+dy*dy);if(q<d1){d2=d1;d1=q}else if(q<d2)d2=q}ck=d2-d1<.9&&h1>.18}   // dried mud, split into plates
+        r+=((ck?56:86)-r)*ba;g2+=((ck?46:71)-g2)*ba;b+=((ck?35:52)-b)*ba}}
         if(h1>.996){r=110;g2=104;b=92}
         r*=m;g2*=m;b*=m}
       else if(base===T.ROAD&&COB[idx(tx,ty)]){const m=.86+.18*n2(px,py)+(h1-.5)*.12,cr=py/5|0,off=(cr%2)*4,cs=(px+off)>>3,cu=(px+off)&7,cv=py-cr*5,st=hh(cs,cr,6);if(cu===0||cv===0){r=40;g2=37;b=33}else{const e=cu===1||cv===1?1.12:cu===7||cv===4?.82:1;r=(78+st*30)*m*e;g2=(74+st*26)*m*e;b=(66+st*20)*m*e}}
       else if(base===T.ROAD){const m=.86+.22*n2(px,py)+(h1-.5)*.16,wear=clamp((n1(px,py)-.55)*3,0,1);r=(62+16*wear)*m;g2=(60+15*wear)*m;b=(57+13*wear)*m;if(h1<.025){r=92;g2=88;b=82}}
-      else if(base===T.DIRT){const m=.84+.24*n2(px,py)+(h1-.5)*.2,lx=(map[idx(tx,ty-1)]===T.DIRT&&map[idx(tx,ty+1)]===T.DIRT)?px&31:py&31,rut=(lx>7&&lx<11)||(lx>21&&lx<25);r=(rut?74:92)*m;g2=(rut?62:76)*m;b=(rut?46:54)*m;if(h1<.03){r=110;g2=98;b=76}}
+      else if(base===T.DIRT){const m=.82+.26*n2(px,py)+(h1-.5)*.2;r=93*m;g2=75*m;b=55*m;if(h1<.03){r=106;g2=92;b=70}
+        if(road){const al=road.h?px:py,ac=(road.h?py:px)&31,q=ac+road.off,W=road.W,edge=Math.min(q,W-q),soft=1+9*n3(px,py)*n2(px,py)*1.6,dA=Math.min(Math.abs(q-rutLine(W,al,-1)),Math.abs(q-rutLine(W,al,1))),rw=2.6+2.6*n3(px,py),deep=clamp((n2(px,py)*.6+n3(px,py)*.4-.24)*2.6,0,1);
+          if(edge<soft){r=72*m;g2=66*m;b=45*m}
+          else if(dA<rw){const k=(.34+.5*(1-dA/rw))*deep;r*=1-k;g2*=1-k*1.02;b*=1-k*1.04}
+          else if(dA<rw+2){const k=1+.13*deep;r*=k;g2*=k;b*=k}
+          else if(Math.abs(q-W/2)<3+7*n3(px,py)&&W>64&&n2(px,py)>.38){r=74*m;g2=68*m;b=44*m;if(h1>.8){r=92;g2=84;b=54}}}
+        else if(n3(px,py)>.63){r*=.8;g2*=.78;b*=.76}}   // trodden, churned yards
       else if(base===T.FIELD){const m=.82+.22*n2(px,py)+(h1-.5)*.18,row=(py%10)<3;r=(row?52:70)*m;g2=(row?42:56)*m;b=(row?30:38)*m;if(!row&&h1<.06){r=120;g2=104;b=60}}
       else if(base===T.RAIL){const m=.85+.2*n2(px,py)+(h1-.5)*.3;r=72*m;g2=70*m;b=66*m;if(h1<.25){r=96*m;g2=92*m;b=84*m}}
       else if(base===T.FLOOR){const pr=py>>3,seg=Math.floor((px+rowOff+pr*23)/56),tone=.78+.36*hh(seg,pr,5),grain=Math.sin(px*.35+n3(px,py)*7+pr)*.05;
@@ -2109,9 +2128,9 @@ function paintChunk(ci,budgetMs){
 function decalTile(x,y){const i=idx(x,y),t=map[i],px=x*32,py=y*32,s=shade[i],P2=(x2,y2,w,h,c)=>fr(x2,y2,w,h,c);
     const base=COB[i]?T.ROAD:t===T.DOOR&&(buildings[bIdx[i]]||{}).house?T.FLOOR:floorBase(t);
     if(t===T.FLOOR&&artOf(buildings[bIdx[i]],x,y))return;
-    if(base===T.GROUND){const g=vnoise(x,y,5);
-      for(let k=0;k<(g>.5?16:6);k++){const gx=px+R(0,31),gy=py+R(2,31),hgt=R(2,5);P2(gx,gy-hgt,1,hgt,fpick(['#5a6a3a','#3a4628','#6a7a44','#4e5c32']));if(Math.random()<.3)P2(gx+1,gy-hgt+1,1,hgt-1,'#46522e')}
-      if(g>.62&&s>.7)for(let k=0;k<R(3,6);k++){const fx=px+R(2,29),fy=py+R(2,29),fc2=fpick(['#c8c090','#a89ab8','#d0b060','#c87a5a']);P2(fx,fy,2,2,fc2);P2(fx,fy+2,1,2,'#3a4a28')}
+    if(base===T.GROUND){const g=vnoise(x,y,5);if(bareAt(px+16,py+16)>.5){if(Math.random()<.3)for(let k=0;k<R(1,4);k++)P2(px+R(1,29),py+R(1,29),R(1,3),1,fpick(['#6a5a42','#3e3326','#7a6a50']));return}
+      for(let k=0;k<(g>.5?16:6);k++){const gx=px+R(0,31),gy=py+R(2,31),hgt=R(2,5);P2(gx,gy-hgt,1,hgt,fpick(['#695f3d','#45402a','#786c47','#5c5535']));if(Math.random()<.3)P2(gx+1,gy-hgt+1,1,hgt-1,'#504a30')}
+      if(g>.62&&s>.85)for(let k=0;k<R(3,6);k++){const fx=px+R(2,29),fy=py+R(2,29),fc2=fpick(['#8f8460','#6f6446','#7d7050','#5e5440']);P2(fx,fy,2,2,fc2);P2(fx,fy+2,1,2,'#45402a')}
       if(Math.random()<.12)for(let k=0;k<R(1,3);k++)P2(px+R(1,29),py+R(1,29),2,1,fpick(['#6a4a2a','#7a5a2a','#5a3a20','#8a6a30']));
       if(Math.random()<.08){const sx=px+R(3,26),sy=py+R(3,26);P2(sx,sy,4,3,'#5e5a52');P2(sx,sy,4,1,'#76726a');P2(sx,sy+3,4,1,'#2e2c28')}
       if(s>.992&&!SAFE[i]){P2(px+10,py+12,7,5,'#b3aa96');P2(px+11,py+13,2,2,'#2a2620');P2(px+14,py+13,2,2,'#2a2620');P2(px+12,py+17,4,2,'#9a917e');for(let k=0;k<3;k++)P2(px+19,py+14+k*2,6,1,'#a89f8a')}}
@@ -2119,13 +2138,13 @@ function decalTile(x,y){const i=idx(x,y),t=map[i],px=x*32,py=y*32,s=shade[i],P2=
     else if(base===T.RAIL){const horiz=map[idx(x-1,y)]===T.RAIL||map[idx(x+1,y)]===T.RAIL;
       if(horiz){for(let k=2;k<32;k+=8){P2(px+k,py+6,4,20,'#3a2a1c');P2(px+k,py+6,4,1,'#5a4230')}P2(px,py+10,32,2,'#6a6a6e');P2(px,py+10,32,1,'#9a9a9e');P2(px,py+21,32,2,'#6a6a6e');P2(px,py+21,32,1,'#9a9a9e')}
       else{for(let k=2;k<32;k+=8){P2(px+6,py+k,20,4,'#3a2a1c');P2(px+6,py+k,20,1,'#5a4230')}P2(px+10,py,2,32,'#6a6a6e');P2(px+21,py,2,32,'#6a6a6e')}
-      if(Math.random()<.4)P2(px+R(0,28),py+R(0,28),R(2,4),1,fpick(['#5a6a3a','#4e5c32']))}
+      if(Math.random()<.4)P2(px+R(0,28),py+R(0,28),R(2,4),1,fpick(['#695f3d','#5c5535']))}
     else if(base===T.DIRT){if(Math.random()<.5)for(let k=0;k<R(2,6);k++)P2(px+R(0,30),py+R(0,30),R(1,2),1,fpick(['#6a5a40','#5a4a34','#7a6a4a']));
-      for(let q=0;q<4;q++){const nt=tAt(x+DX[q],y+DY[q]);if(nt!==T.GROUND&&nt!==T.TREE)continue;for(let k=0;k<10;k++){const e=R(0,31),dpt=Math.floor(Math.random()**2*6);const gx=q===0?px+31-dpt:q===1?px+dpt:px+e,gy=q===2?py+31-dpt:q===3?py+dpt:py+e;P2(gx,gy,1,1,fpick(['#4e5c32','#5a6a3a','#3a4628']))}}}
+      for(let q=0;q<4;q++){const nt=tAt(x+DX[q],y+DY[q]);if(nt!==T.GROUND&&nt!==T.TREE)continue;for(let k=0;k<10;k++){const e=R(0,31),dpt=Math.floor(Math.random()**2*6);const gx=q===0?px+31-dpt:q===1?px+dpt:px+e,gy=q===2?py+31-dpt:q===3?py+dpt:py+e;P2(gx,gy,1,1,fpick(['#5c5535','#695f3d','#45402a']))}}}
     else if(base===T.ROAD){
-      if(s<.22){let cx=px+R(4,26),cy=py;const len=R(10,18);for(let k=0;k<len;k++){P2(cx,cy,1,2,'#22201d');P2(cx+1,cy,1,1,'#4a4642');if(k%4===2)P2(cx+1,cy,2,1,fpick(['#4e5c32','#5a6a3a']));if(k%7===3){let bx=cx,by=cy;for(let j=0;j<5;j++){bx+=R(0,1)?1:-1;by+=1;P2(bx,by,1,1,'#26241f')}}cx+=R(-1,1);cy+=2}}
+      if(s<.22){let cx=px+R(4,26),cy=py;const len=R(10,18);for(let k=0;k<len;k++){P2(cx,cy,1,2,'#22201d');P2(cx+1,cy,1,1,'#4a4642');if(k%4===2)P2(cx+1,cy,2,1,fpick(['#5c5535','#695f3d']));if(k%7===3){let bx=cx,by=cy;for(let j=0;j<5;j++){bx+=R(0,1)?1:-1;by+=1;P2(bx,by,1,1,'#26241f')}}cx+=R(-1,1);cy+=2}}
       if(s>.93){const ex=px+R(4,14),ey=py+R(6,16),ew=R(10,16),eh=R(5,8);for(let yy=0;yy<eh;yy++){const w=Math.round(ew*Math.sqrt(1-((yy-eh/2)/(eh/2))**2));P2(ex+(ew-w)/2|0,ey+yy,w,1,'#23272c')}P2(ex+3,ey+2,ew-8,1,'#4a5662');P2(ex+5,ey+3,3,1,'#6a7682')}
-      for(let q=0;q<4;q++){const nt=tAt(x+DX[q],y+DY[q]);if(nt!==T.GROUND&&nt!==T.TREE)continue;for(let k=0;k<14;k++){const e=R(0,31),dpt=Math.floor(Math.random()**2*7);const gx=q===0?px+31-dpt:q===1?px+dpt:px+e,gy=q===2?py+31-dpt:q===3?py+dpt:py+e;P2(gx,gy,1,1,fpick(['#4e5c32','#5a6a3a','#3a4628','#6a7a44']))}}}
+      for(let q=0;q<4;q++){const nt=tAt(x+DX[q],y+DY[q]);if(nt!==T.GROUND&&nt!==T.TREE)continue;for(let k=0;k<14;k++){const e=R(0,31),dpt=Math.floor(Math.random()**2*7);const gx=q===0?px+31-dpt:q===1?px+dpt:px+e,gy=q===2?py+31-dpt:q===3?py+dpt:py+e;P2(gx,gy,1,1,fpick(['#5c5535','#695f3d','#45402a','#786c47']))}}}
     else if(base===T.FLOOR){if(Math.random()<.25)for(let k=0;k<R(3,8);k++)P2(px+R(1,29),py+R(1,29),R(1,2),1,fpick(['#7a7468','#5a554e','#a8a090','#8aa0a8','#4a3a2a']));
       if(Math.random()<.18){P2(px+R(4,24),py+R(4,24),R(4,7),R(3,5),'#bcb4a2');}
       for(let r=0;r<4;r++)if(Math.random()<.5)P2(px+R(2,29),py+r*8+3,1,1,'#2a1e16');
@@ -2641,8 +2660,8 @@ const WX_KINDS={
   wind:    {fog:0,  rain:0, wind:1,  dark:.1,  hrs:[1,3]},
   storm:   {fog:.35,rain:1, wind:1,  dark:.6,  hrs:[.5,1]}};
 // how sight and sound change at full strength (multipliers: 1 = no change)
-const WX_CFG={fogSight:.5,rainSight:.82,rainNoise:.7,gustNoise:.6,fogAlpha:.5,lightDark:.45,warnHrs:[1,2]};
-const WX={kind:'clear',until:0,next:null,fog:0,rain:0,wind:0,dark:0,gust:0,gustT:0,warned:false,drops:[]};
+const WX_CFG={soak:45,dry:450,fogSight:.5,rainSight:.82,rainNoise:.7,gustNoise:.6,fogAlpha:.5,lightDark:.45,warnHrs:[1,2]};
+const WX={kind:'clear',until:0,next:null,fog:0,rain:0,wind:0,dark:0,gust:0,gustT:0,warned:false,drops:[],wet:0};
 const wxHrs=([a,b])=>(a+Math.random()*(b-a))*HOUR;
 // what comes after clear weather: fog mostly at dawn and at night, rain and wind by day, storms rarely
 function wxPickNext(){const h=clock,night=h<7||h>=20,r=Math.random();
@@ -2656,7 +2675,7 @@ const WX_WARN={rain:["My knee's aching. Rain by evening.","Smell that? Rain's co
   storm:["Wind's turning. There's a storm in it.","Birds have gone quiet. Storm coming.","Tie down what you care about. Storm tonight."],
   fog:["Mist's lying low on the fields. Fog later.","Going to be a thick one tonight. You won't see your hand.","Fog's coming off the creek."],
   wind:["Wind's picking up from the west.","Hold onto your hat today."]};
-function wxTick(dt){if(!started)return;
+function wxTick(dt){if(!started)return;lightningTick(dt);
   if(now>=WX.until){if(WX.kind==='clear'||WX.kind==='overcast'){const nx=WX.next||wxPickNext();WX.next=null;
       if(nx==='clear')wxSet('clear');else if((nx==='rain'||nx==='storm')&&WX.kind!=='overcast'){WX.next=nx;wxSet('overcast',wxHrs(WX_CFG.warnHrs))}   // grey skies first
       else wxSet(nx)}
@@ -2665,6 +2684,7 @@ function wxTick(dt){if(!started)return;
   if(WX.kind==='clear'&&!WX.warned&&WX.until-now<HOUR*1.2){WX.warned=true;const nx=wxPickNext();WX.next=nx;if(WX_WARN[nx]){const n=wxTalker();if(n)bubble(n,pick(WX_WARN[nx]))}}
   if(WX.kind==='overcast'&&!WX.warned&&WX.next){WX.warned=true;const n=wxTalker();if(n&&WX_WARN[WX.next])bubble(n,pick(WX_WARN[WX.next]))}
   const tg=WX_KINDS[WX.kind],k=Math.min(1,dt/25);for(const f of ['fog','rain','wind','dark'])WX[f]+=(tg[f]-WX[f])*k;   // ~25 s to settle
+  WX.wet=clamp(WX.wet+(WX.rain>.3?dt*WX.rain/WX_CFG.soak:-dt/WX_CFG.dry),0,1);   // the ground fills in the rain and dries slowly after
   WX.gustT-=dt;if(WX.gustT<=0){WX.gustT=2+Math.random()*6;WX.gustTo=Math.random()<.4?1:0}WX.gust+=((WX.gustTo||0)*WX.wind-WX.gust)*Math.min(1,dt*1.5)}
 // hooks used by sight, noise and light
 const wxSight=()=>(1-(1-WX_CFG.fogSight)*WX.fog)*(1-(1-WX_CFG.rainSight)*WX.rain);
@@ -2675,10 +2695,10 @@ const wxWet=()=>WX.rain>.5;
 function drawRain(g,w,h){if(WX.rain<.05)return;const n=Math.round(160*WX.rain),sl=6+WX.wind*5;g.strokeStyle=`rgba(170,180,190,${.18+.22*WX.rain})`;g.lineWidth=1;g.beginPath();
   for(let i=0;i<n;i++){const s=(i*7919+((now*60)|0)*131)%100000,x=(s*13)%w,y=((s*29)%h+now*620*(1+(i%3)*.2))%h;g.moveTo(x,y);g.lineTo(x-sl*.6,y+sl*2)}g.stroke()}
 // saving: the kind and how long it has left
-const saveWeather=()=>({k:WX.kind,left:Math.max(0,Math.round(WX.until-now)),nx:WX.next});
-function loadWeather(d){if(!d){wxSet('clear');return}WX.kind=WX_KINDS[d.k]?d.k:'clear';WX.until=now+(d.left||HOUR);WX.next=d.nx||null;const t=WX_KINDS[WX.kind];WX.fog=t.fog;WX.rain=t.rain;WX.wind=t.wind;WX.dark=t.dark}
+const saveWeather=()=>({k:WX.kind,left:Math.max(0,Math.round(WX.until-now)),nx:WX.next,wet:+WX.wet.toFixed(2)});
+function loadWeather(d){if(!d){wxSet('clear');return}WX.kind=WX_KINDS[d.k]?d.k:'clear';WX.until=now+(d.left||HOUR);WX.next=d.nx||null;const t=WX_KINDS[WX.kind];WX.fog=t.fog;WX.rain=t.rain;WX.wind=t.wind;WX.dark=t.dark;WX.wet=d.wet||0}
 // fog you can see by day: a grey wash plus drifting banks (the night mist in render.js only shows where light reaches)
-function drawFogWash(g,w,h){if(WX.fog<.05)return;const dl=daylight();g.save();g.globalAlpha=WX.fog*(.18+.22*dl);g.fillStyle=dl>.3?'#a9aea9':'#3a3e40';g.fillRect(0,0,w,h);
+function drawFogWash(g,w,h){if(WX.fog<.05)return;const dl=daylight();g.save();g.globalAlpha=WX.fog*(.18+.22*dl);g.fillStyle=dl>.3?'#aca69b':'#3a3e40';g.fillRect(0,0,w,h);
   if(typeof fogPat2!=='undefined'&&fogPat2){g.globalAlpha=WX.fog*(.2+.15*dl);g.fillStyle=fogPat2;g.translate(-((cx*.9+now*7)%256),-((cy*.9+now*3)%256));g.fillRect(0,0,w+512,h+512)}g.restore()}
 // ---------- Warwick folk: everyone has a house, a job and a routine on the town clock ----------
 let clock=7.5,pathBudget=2;const HOUR=75; // one town hour = 75 seconds on average: a whole day is 30 minutes
@@ -5555,7 +5575,7 @@ function deathLogHTML(){const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;'
 function chRender(){const tg=(k,l)=>`<button data-c="t:${k}" class="${CHEAT[k]?'on':''}">${l}</button>`,b=(c,l)=>`<button data-c="${c}">${l}</button>`;
   const guns=Object.keys(GUNS).filter(k=>GUNS[k].tier).map(k=>`<option value="${k}">${GUNS[k].name} (${GUNS[k].tier})</option>`).join(''),mel=Object.keys(MELEE).filter(k=>MTIER[k]).sort((a,c)=>MELEE[a].name.localeCompare(MELEE[c].name)).map(k=>`<option value="${k}">${MELEE[k].name} (${MTIER[k]})</option>`).join('');
   chBody.innerHTML=`<h4>Toggles</h4><div class="chrow">${tg('god','God mode')}${tg('stam','Endless stamina and oil')}${tg('fast','Run fast')}${tg('ghost','Dead ignore me')}${tg('freeze','Freeze the dead')}${tg('bright','Lights on')}${tg('nofx','Shader pass off')}${tg('nolight','Character lighting off')}${tg('noOcc','Vision: walls block sight OFF')}${tg('nofear','Vision: fear narrows sight OFF')}${tg('nostale','Vision: behind you goes stale OFF')}</div>
-  <h4>Weather · now: ${WX.kind}</h4><div class="chrow">${Object.keys(WX_KINDS).map(k=>`<button data-c="w:${k}">${k}</button>`).join('')}</div><h4>Teleport · click the map</h4><canvas id="chMap" width="${MW}" height="${MH_W}"></canvas><small>Yellow is you, red the waking dead, pale the townsfolk.</small>
+  <h4>Weather · now: ${WX.kind}</h4><div class="chrow">${Object.keys(WX_KINDS).map(k=>`<button data-c="w:${k}">${k}</button>`).join('')}${b('zap','Lightning')}</div><h4>Shadows</h4><div class="chrow">${Object.keys(SHADES).map(k=>`<button data-c="sh:${k}" class="${shadeName===k?'on':''}">${k}</button>`).join('')}</div><h4>Teleport · click the map</h4><canvas id="chMap" width="${MW}" height="${MH_W}"></canvas><small>Yellow is you, red the waking dead, pale the townsfolk.</small>
   <div class="chrow">${CH_PLACES().map((p,i)=>b('tp:'+i,p[0])).join('')}${b('stairs','Nearest stairs')}${b('upstairs','Random upper floor')}</div>${[['Test farmhouse',[['family','The family'],['squat','Squatters'],['poor','Poor tenants']]],['Test bungalow',[['teacher','The schoolteacher'],['siege','The last stand']]]].map(([t,L],i)=>`<h4>${t} · who lived there</h4><div class="chrow">${L.map(([k,l])=>`<button data-c="look:${i}:${k}" class="${TEST_LOOK[i]===k?'on':''}">${l}</button>`).join('')}</div>`).join('')}<small>Restarts the game. Save first if you need to.</small><div class="chrow">${b('htest','Reset both houses: doors, barricades, loot')}${b('cutters','Give bolt cutters')}${b('kept','What is behind the doors?')}</div>
   <h4>Clock</h4><div class="chrow">${b('h:6','6 AM')}${b('h:12','Noon')}${b('h:17.75','5:45 PM (shift change)')}${b('h:20','8 PM')}${b('h:0','Midnight')}${b('h+1','+1 hour')}</div>
   <h4>Give</h4><div class="chrow">${b('cash','$100')}${b('ammo','Ammo of every kind')}${b('med','5 bandages')}${b('scrap','25 scrap')}${b('food','Food and oil')}${b('powder','10 powder')}${b('heal','Full health')}</div>
@@ -5571,6 +5591,7 @@ function cheatAct(c){const near=(n)=>{const o=[];for(let i=0;i<n;i++){const z=sp
   if(c.startsWith('t:')){const k=c.slice(2);CHEAT[k]=!CHEAT[k];if(k==='god'&&CHEAT.god){P.hp=100;for(const z of [...P.grabs])releaseGrab(z)}msg(`${k}: ${CHEAT[k]?'on':'off'}`)}
   else if(c.startsWith('tp:')){const p=CH_PLACES()[+c.slice(3)];chTeleport(p[1],p[2])}
   else if(c.startsWith('look:')){try{localStorage.setItem('sallowTestLook'+c[5],c.slice(7));location.reload()}catch(e){msg('Could not switch the farmhouse here.')}}
+  else if(c==='zap')strike(0);else if(c.startsWith('sh:')){setShade(c.slice(3));chRender()}
   else if(c==='kept')msg(keptInfo());
   else if(c==='htest'){resetTestHouses();msg('Both test houses are back the way they were.')}else if(c==='cutters'){if(invAdd('cutters',1))msg('Pack is full.');else msg('Bolt cutters are in your pack.')}
   else if(c==='stairs'){const s=STAIRS.filter(s=>s.dir==='up'&&!s.lvl).sort((a,b)=>dist(a,gpos())-dist(b,gpos()))[0];if(s){chTeleport(s.x,s.y+30);P.x=s.x;P.y=s.y+30}}
@@ -5820,14 +5841,15 @@ function stowTick(dt){if(P.drawT>0)P.drawT=Math.max(0,P.drawT-dt)}
 // PVIS is how visible and noisy you are right now (0 hidden .. 1 stands out): light on you, moving, crouching, noise.
 // Every zombie keeps its own awareness of you. Seeing you fills it, at a rate set by PVIS, distance and how sharp it is.
 // Halfway it turns and comes to look. Full, it has you. Out of sight it slowly forgets.
-const STEALTH_CFG={rate:2.4,forget:.2,suspect:.45,crouchMul:.38,moveMin:.32,sprintMul:1.25,noiseDecay:1.1,dayRange:260,nightRange:150,touch:36,
+const STEALTH_CFG={rate:2.4,forget:.2,suspect:.45,crouchMul:.38,moveMin:.32,sprintMul:1.25,noiseDecay:1.1,dayRange:260,nightRange:150,touch:36,shade:.35,
   smart:{intelligent:1.3,aggressive:1.1,runner:1.1,standard:1,brute:.85,shambler:.7}};
 let PVIS=0,PNOISE=0;
 const EYE={show:0,shown:0,linger:0,wasCrouch:false};
 
-function lightOnPlayer(){const DL=daylight(),inB=bAt(P.x,P.y)>=0||!!P.lvl;let L=DL*(inB?.55:1);
+function lightOnPlayer(){const DL=daylight(),inB=bAt(P.x,P.y)>=0||!!P.lvl;let L=DL*(inB?.55:1);if(!inB&&!P.lampOn)L*=1-STEALTH_CFG.shade*shadeAt(P.x,P.y)*sunK();   // standing in shade; weaker under cloud, when shadows are faint
   if(P.lampOn)L=Math.max(L,1);
-  for(const l of LIGHTS.list){if(l.lamp)continue;const d=Math.hypot(l.x-P.x,l.y-P.y);if(d<l.r)L=Math.max(L,(1-d/l.r)*.95)}
+  for(const l of LIGHTS.list){if(l.lamp)continue;const d=Math.hypot(l.x-P.x,l.y-P.y);if(d<l.r&&los(l.x,l.gy||l.y,P.x,P.y-12))L=Math.max(L,(1-d/l.r)*.95)}
+  if(!inB)L=Math.max(L,.9*LTN.k());   // the lightning shows you to them as well
   return clamp(L,.07,1)}
 function stealthTick(dt){if(P.dead){PVIS=0;return}
   PNOISE=Math.max(0,PNOISE-dt*STEALTH_CFG.noiseDecay);
@@ -6994,27 +7016,43 @@ function blob(f,cx0,cy0,r,col,dens=1){for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x+
 const MOSS=['#3d4a2a','#4a5a32','#34402a','#55683a'];
 function canopy(f,bl,pal){const [dk,md,lt,hl,edge]=pal;for(const [x,y,r] of bl)blob(f,x,y+2,r+1,edge);for(const [x,y,r] of bl)blob(f,x,y,r,dk);for(const [x,y,r] of bl)blob(f,x-2,y-2,Math.round(r*.72),md,.92);for(const [x,y,r] of bl)blob(f,x-4,y-4,Math.round(r*.4),lt,.85);for(const [x,y,r] of bl)blob(f,x-5,y-5,Math.max(1,Math.round(r*.16)),hl,.7);
   for(const [x,y,r] of bl)for(let k=0;k<r*2;k++){const a=Math.random()*6.28,d=r*(.75+Math.random()*.3);f(Math.round(x+Math.cos(a)*d),Math.round(y+Math.sin(a)*d),1,1,Math.random()<.5?edge:dk)}}
-const TREES=[0,1,2,3,4,5,6,7,8].map(v=>{
-  if(v<3)return mk(72,96,f=>{f(22,92,28,3,'rgba(0,0,0,.35)');
-    const br=(x,y,a,l,w,dpt)=>{const n=Math.ceil(l);for(let i=0;i<n;i++){const px=Math.round(x+Math.cos(a)*i),py=Math.round(y+Math.sin(a)*i),ww=Math.max(1,Math.round(w*(1-i/n*.5)));f(px-(ww>>1),py,ww,1,'#2a2019');if(ww>1)f(px-(ww>>1),py,1,1,'#4a3a2c');if(ww>2)f(px+(ww>>1)-1,py,1,1,'#1c1510')}
-      if(dpt<4){const ex=x+Math.cos(a)*l,ey=y+Math.sin(a)*l;br(ex,ey,a-.35-Math.random()*.4,l*.62,w*.6,dpt+1);br(ex,ey,a+.3+Math.random()*.4,l*.58,w*.6,dpt+1);if(Math.random()<.4)br(ex,ey,a+(Math.random()-.5)*.3,l*.5,w*.5,dpt+1)}};
-    for(let y=58;y<94;y++){const w=y>88?9:6;f(36-(w>>1),y,w,1,'#2a2019');f(36-(w>>1),y,2,1,'#4a3a2c');f(36+(w>>1)-2,y,2,1,'#1c1510');if(Math.random()<.2)f(35,y,1,2,'#1c1510')}
-    br(36,60,-1.57-.55,22,5,0);br(37,62,-1.57+.6,20,5,0);br(36,58,-1.57+.05,24,5,0);
-    if(v>0)for(let y=62;y<92;y++)if(Math.random()<.6)f(32+R(0,8),y,1,1,MOSS[R(0,3)]);
-    if(v===2)for(let k=0;k<9;k++){const x=R(14,58);let y=R(10,30);for(let j=0;j<R(6,16);j++){f(x+(j%3?0:1),y+j,1,1,'#2e4422');if(j%2)f(x-1,y+j,1,1,'#4a6a32')}}
-    for(let k=0;k<18;k++)f(R(10,62),R(4,52),2,1,['#4a4030','#5a4a32','#3e3a26'][k%3])});
-  if(v<6)return mk(64,100,f=>{f(18,96,28,3,'rgba(0,0,0,.35)');for(let y=74;y<96;y++){f(29,y,6,1,'#2a2019');f(29,y,2,1,'#3e3024')}
-    for(let t=0;t<5;t++){const y0=6+t*14,w0=8+t*6;for(let r=0;r<18;r++){const ww=Math.round(w0*(r+3)/20)+(Math.random()<.4?1:0);const y=y0+r;f(32-ww,y,ww*2,1,'#1c2a1a');f(32-ww,y,Math.max(1,ww-2),1,r%4===0?'#2c3e24':'#24341f');f(32-ww,y,2,1,'#3a4e2e');f(32+ww-2,y,2,1,'#141e12');if(r%3===0&&ww>3){f(32-ww-1,y,1,1,'#24341f');f(32+ww,y,1,1,'#141e12')}}}
-    for(let k=0;k<40;k++)f(R(12,52),R(10,82),1,1,['#3a4e2e','#141e12','#2c3e24'][k%3]);if(v===5)for(let k=0;k<12;k++)f(R(14,50),R(20,80),1,1,'#4a3a2a')});
-  return mk(88,104,f=>{f(22,99,46,4,'rgba(0,0,0,.35)');for(let y=58;y<100;y++){const w=y>94?14:9;f(44-(w>>1),y,w,1,'#2c221b');f(44-(w>>1),y,2,1,'#463628');f(44+(w>>1)-2,y,2,1,'#1c1510');if(Math.random()<.25)f(42+R(0,3),y,1,2,'#1c1510')}
-    f(34,97,6,3,'#2c221b');f(48,97,7,3,'#2c221b');f(39,70,4,2,'#2c221b');
-    const bl=[[44,36,22],[24,44,15],[64,44,15],[44,18,15],[30,26,13],[58,26,13],[36,52,12],[54,52,12]];canopy(f,bl,['#1c2a18','#273a20','#34492a','#45603a','#0e1610']);
-    for(let k=0;k<(v===8?10:5);k++){const x=R(18,70);for(let y=R(46,58);y<R(62,82);y++){f(x+(y%5?0:1),y,1,1,'#2e4422');if(y%3===0)f(x-1,y,1,1,'#4a6a32')}}
-    if(v===7)for(let k=0;k<14;k++)f(R(16,72),R(10,60),2,2,'#6a3a24')})});
-const BUSHES=[0,1,2].map(v=>mk(42,32,f=>{f(6,28,30,3,'rgba(0,0,0,.3)');const bl=[[21,18,11],[11,20,8],[31,20,8],[18,10,8],[27,11,7]];canopy(f,bl,v===2?['#26301c','#323e24','#404e2c','#55663a','#10160c']:['#1e2c1a','#28381f','#34482a','#4a6238','#0e140c']);
-  if(v===1)for(let k=0;k<12;k++){const x=R(6,34),y=R(6,24);f(x,y,2,2,'#7a2a2a');f(x,y,1,1,'#a84a40')}if(v===2)for(let k=0;k<9;k++){const x=R(6,34),y=R(4,22);f(x,y,2,2,'#c8c090');f(x+1,y+1,1,1,'#8a7a40')}}));
-const GRASS=[0,1,2,3,4,5].map(v=>{const bl=[];for(let b=0;b<R(8,14);b++)bl.push([R(2,15),R(6,v>3?20:13),Math.random()<.2,['#4a5a30','#5a6a38','#3d4a28','#62703e','#6e7a46'][R(0,4)],Math.random()<.5?1:-1]);
-  return [0,1].map(fr_=>mk(18,22,f=>{for(const [bx,h,seedy,col,dir] of bl){let x=bx;for(let i=0;i<h;i++){if(i>h*.45&&i%3===0)x+=(fr_?1:0)*dir+(i>h*.7?(fr_?1:0):0)*(dir>0?1:0);f(x,21-i,1,1,i<3?'#2e3a20':(i>h-3?hex2(col,14):col))}if(seedy){f(x,21-h-2,1,3,'#8a7a4a');f(x-1,21-h-1,1,1,'#9a8a5a')}}}))});
+// ---------- a dying county: trees, brush and weeds ----------
+// 0-2 bare, 3-6 dying (broken crowns, a few leaves that won't let go, bark coming off), 7 the odd one still in leaf, 8-10 pines browning from the bottom up, 11 a snapped trunk
+const DEADLEAF=['#5a4a2a','#6a5a30','#4c4426','#7a6636'],BARK=['#2a2019','#4a3a2c','#1c1510'];
+const treeFoot=(f,cx,y,w)=>{f(cx-w,y,w*2,2,'rgba(0,0,0,.28)');f(cx-(w*.6|0),y+2,(w*1.2)|0,1,'rgba(0,0,0,.2)')};
+function treeLimbs(f,tips,o){const br=(x,y,a,l,w,d)=>{const n=Math.ceil(l),cut=d>0&&Math.random()<o.broken;for(let i=0;i<(cut?n*.5:n);i++){const px=Math.round(x+Math.cos(a)*i),py=Math.round(y+Math.sin(a)*i),ww=Math.max(1,Math.round(w*(1-i/n*.45)));f(px-(ww>>1),py,ww,1,BARK[0]);if(ww>1)f(px-(ww>>1),py,1,1,BARK[1]);if(ww>2)f(px+(ww>>1)-1,py,1,1,BARK[2])}
+    if(cut)return;const ex=x+Math.cos(a)*l,ey=y+Math.sin(a)*l;if(d>=o.depth){tips.push([ex,ey]);return}
+    br(ex,ey,a-.3-Math.random()*.45,l*.64,w*.62,d+1);br(ex,ey,a+.28+Math.random()*.45,l*.6,w*.62,d+1);if(Math.random()<.45)br(ex,ey,a+(Math.random()-.5)*.35,l*.55,w*.5,d+1)};
+  for(const [x,y,a,l,w] of o.limbs)br(x,y,a,l,w,0)}
+function treeTrunk(f,cx,y0,y1,w,peel){for(let y=y0;y<y1;y++){const k=y>y1-6?w+(y-(y1-6)):w;f(cx-(k>>1),y,k,1,BARK[0]);f(cx-(k>>1),y,2,1,BARK[1]);f(cx+(k>>1)-2,y,2,1,BARK[2]);if(Math.random()<.22)f(cx-1+R(-1,1),y,1,2,BARK[2])}
+  for(let k=0;k<peel;k++){const y=R(y0+3,y1-14),h=R(3,7),x=cx-(w>>1)+R(1,Math.max(1,w-4));f(x,y,2,h,'#43362a');f(x,y+1,1,h-2,'#54463a');f(x+2,y+h-2,1,3,'#1c1510')}
+  f(cx-w+1,y1-3,w>>1,3,BARK[0]);f(cx+(w>>1),y1-2,(w>>1)+1,2,BARK[0])}
+const TREES=[0,1,2,3,4,5,6,7,8,9,10,11].map(v=>{
+  if(v<3)return mk(72,96,f=>{treeFoot(f,36,92,9);treeLimbs(f,[],{depth:4,broken:.06,limbs:[[36,60,-2.12,22,5],[37,62,-.97,20,5],[36,58,-1.52,24,5]]});treeTrunk(f,36,58,94,6,v)});
+  if(v<7)return mk(92,112,f=>{const tips=[];treeFoot(f,46,107,12);
+    treeLimbs(f,tips,{depth:4,broken:v===5?.22:.12,limbs:[[45,66,-2.3,26,7],[47,68,-.8,v===4?14:25,7],[46,62,-1.75,27,7],[47,62,-1.25,v===6?12:23,6]]});treeTrunk(f,46,60,109,10,3+(v&1));
+    const keep=[.1,.2,.06,.28][v-3];for(const [x,y] of tips)if(Math.random()<keep)for(let k=0;k<R(4,9);k++)f(Math.round(x)+R(-4,4),Math.round(y)+R(-3,5),R(1,2),R(1,2),DEADLEAF[R(0,3)]);
+    for(let k=0;k<12;k++)f(46+R(-26,26),R(103,110),2,1,DEADLEAF[R(0,3)])});   // what has already come down
+  if(v===7)return mk(88,104,f=>{const tips=[];treeFoot(f,44,99,12);treeLimbs(f,tips,{depth:3,broken:.05,limbs:[[43,60,-2.2,22,6],[45,60,-.9,22,6],[44,56,-1.57,24,6]]});treeTrunk(f,44,56,100,9,1);
+    const bl=[[44,38,17],[26,46,12],[62,45,12],[44,20,12],[31,29,10],[58,28,9]];canopy(f,bl,['#2c2718','#3e3520','#52452a','#665735','#16130c']);
+    for(let k=0;k<130;k++){const b=bl[R(0,5)],a=Math.random()*6.28,d=Math.random()*b[2];f(Math.round(b[0]+Math.cos(a)*d),Math.round(b[1]+Math.sin(a)*d),2,1,DEADLEAF[R(0,3)])}});
+  if(v<11)return mk(64,100,f=>{treeFoot(f,32,95,9);f(31,12,2,64,'#33281e');for(let y=22;y<96;y++){f(29,y,6,1,'#2a2019');f(29,y,2,1,'#3e3024')}
+    const sick=[2.6,1.6,3.4][v-8],P0=[['#26261a','#333123','#423e2c','#171610'],['#33291a','#4a3b22','#5e4c2c','#1f180e']];
+    for(let t=0;t<5;t++){const y0=6+t*14,w0=8+t*6,gapL=Math.random()<.18*t,gapR=Math.random()<.18*t;for(let r=0;r<18;r++){const y=y0+r,full=Math.round(w0*(r+3)/20),brown=t+r/18+Math.random()*1.1>sick,[a,b,c,d]=P0[brown?1:0];
+        if(t>=sick+.6&&r%3){if(r%3===1){const l=(full*.8)|0;f(32-l,y,l*2,1,'#2a2019')}continue}   // the lowest boughs have dropped their needles
+        const L=gapL&&r>5?full>>1:full+(Math.random()<.4?1:0),Q=gapR&&r>7?full>>1:full+(Math.random()<.4?1:0);
+        f(32-L,y,L+Q,1,a);f(32-L,y,Math.max(1,L+Q-3),1,r%4===0?b:a);f(32-L,y,2,1,c);f(32+Q-2,y,2,1,d);if(r%3===0&&full>3){f(32-L-1,y,1,1,b);f(32+Q,y,1,1,d)}}}
+    for(let k=0;k<34;k++)f(32+R(-22,22),R(92,98),R(1,3),1,['#5e4c2c','#4a3b22'][k&1])});
+  return mk(60,72,f=>{treeFoot(f,30,67,11);treeLimbs(f,[],{depth:2,broken:.4,limbs:[[26,46,-2.7,13,4],[34,40,-.4,11,4]]});treeTrunk(f,30,30,69,10,4);for(let k=0;k<10;k++){const h=Math.max(1,Math.round(17-k*1.7+R(-2,2)));f(25+k,31-h,1,h,k<2?BARK[1]:k>7?BARK[2]:BARK[0]);if(k>1&&k<8&&k%2)f(25+k,31-h,1,R(2,4),'#5e4e3a')}})});
+const treeOf=i=>TREES[(shade[i]*TREES.length)|0];
+// dead brush: a tangle of canes; 1 keeps a few shriveled berries, 3 still holds its dead leaves
+const BUSHES=[0,1,2,3].map(v=>mk(42,32,f=>{f(12,28,18,2,'rgba(0,0,0,.28)');const tips=[],cane=(x,y,a,l,w)=>{for(let i=0;i<l;i++){const px=Math.round(x+Math.cos(a)*i),py=Math.round(y+Math.sin(a)*i+i*i*.012);f(px,py,w,1,i%4===0?'#5e4c38':'#33281e');if(i>4&&Math.random()<.17){const s=Math.random()<.5?-1:1;for(let j=1;j<R(3,6);j++)f(px+s*j,py-j,1,1,'#40332a')}}tips.push([x+Math.cos(a)*l,y+Math.sin(a)*l+l*l*.012])};
+  for(let k=0;k<(v===2?13:19);k++)cane(21+R(-5,5),28,-1.57+(k/(v===2?12:18)-.5)*2.5+(Math.random()-.5)*.25,R(10,v===2?17:21),k%4===0?2:1);
+  if(v===3)for(let k=0;k<70;k++){const [x,y]=fpick(tips);f(Math.round(x+(21-x)*Math.random()*.7)+R(-3,3),Math.round(y+(26-y)*Math.random()*.6)+R(-2,3),R(1,3),R(1,2),DEADLEAF[R(0,3)])}
+  else for(let k=0;k<7;k++){const [x,y]=fpick(tips);f(Math.round(x),Math.round(y),2,1,DEADLEAF[R(0,3)])}
+  if(v===1)for(let k=0;k<6;k++){const [x,y]=fpick(tips);f(Math.round(x),Math.round(y)+1,2,2,'#3a1a1a');f(Math.round(x),Math.round(y)+1,1,1,'#5c2c28')}}));
+const GRASS=[0,1,2,3,4,5].map(v=>{const bl=[];for(let b=0;b<R(5,10);b++)bl.push([R(2,15),R(6,v>3?20:13),Math.random()<.2,['#5c5532','#6b623a','#4a4429','#776c42','#82764c'][R(0,4)],Math.random()<.5?1:-1]);
+  return [0,1].map(fr_=>mk(18,22,f=>{for(const [bx,h,seedy,col,dir] of bl){let x=bx;for(let i=0;i<h;i++){if(i>h*.45&&i%3===0)x+=(fr_?1:0)*dir+(i>h*.7?(fr_?1:0):0)*(dir>0?1:0);f(x,21-i,1,1,i<3?'#363220':(i>h-3?hex2(col,14):col))}if(seedy){f(x,21-h-2,1,3,'#8a7a4a');f(x-1,21-h-1,1,1,'#9a8a5a')}}}))});
 const CARS=[['#6e3a22','#5a2e1a'],['#4f4438','#40372d'],['#3d4a4e','#31393c'],['#5e5226','#4a401d']].map(([a,b])=>{const A=hex2(a,14),B2=hex2(a,-22);return[
   mk(70,48,f=>{f(4,42,62,5,'rgba(0,0,0,.4)');f(2,20,66,20,a);f(2,20,66,2,A);f(2,36,66,4,b);f(2,38,66,2,B2);f(0,26,3,10,'#3a3632');f(67,26,3,10,'#3a3632');
     f(16,6,36,16,b);f(18,6,32,2,hex2(b,16));f(18,8,14,12,'#141a1e');f(35,8,14,12,'#141a1e');f(20,9,4,8,'#3a4a52');f(37,9,3,7,'#2e3c44');f(33,8,2,12,b);
@@ -9340,7 +9378,7 @@ function wallTile(i,flat){const WK=flat?-1-i:i;let c=wallCache.get(WK);if(c)retu
     weeds(96)})();if(U)tallBand(F0,bb0,x,y,U)});
   if(wallCache.size>5000)wallCache.clear();wallCache.set(WK,c);return c}
 const upOf=i=>{const b=buildings[bIdx[i]];return b&&b.up?b.up:0};
-function drawWall(x,y){const [px,py]=scr(x*TS,y*TS),i=idx(x,y);lc.drawImage(wallTile(i),px,py-64-WEX-upOf(i))}
+function drawWall(x,y){const [px,py]=scr(x*TS,y*TS),i=idx(x,y);lc.drawImage(wallTile(i),px,py-64-WEX-upOf(i));lampTile(x,y,px,py,i)}
 function drawWallCut(x,y){const [px,py]=scr(x*TS,y*TS),c=wallTile(idx(x,y));lc.drawImage(c,0,0,32,12,px,py-12,32,12);lc.drawImage(c,0,c.height-10,32,10,px,py,32,10);rect(px,py-1,32,1,'#1a1612')}
 function drawDoor(x,y,cut){drawDoor0(x,y,cut);const i=idx(x,y);if(BLUE.includes(i)&&!doorOpen[i]){const [px,py]=scr(x*TS,y*TS);lc.save();lc.globalAlpha=.62;if(cut)rect(px,py+23,32,9,'#24506e');else if(wallish(tAt(x-1,y))&&wallish(tAt(x+1,y)))rect(px+4,py-48,24,80,'#24506e');else rect(px,py-64-WEX,32,32,'#24506e');lc.restore()}}
 function drawDoor0(x,y,cut,flat){const i=idx(x,y),open=doorOpen[i],[px,py]=scr(x*TS,y*TS),horiz=wallish(tAt(x-1,y))&&wallish(tAt(x+1,y)),U=cut||flat?0:upOf(i),T0=py-64-WEX-(horiz?0:U);
@@ -9527,7 +9565,7 @@ function frontWin(f,cx,y,h,kind,trim,trimD){const x=cx-15;f(x-4,y-5,38,4,trim);f
 // shingles between two sloping edges, drawn a row at a time
 function shingleRows(y0,y1,xl,xr,cols,key){for(let y=y0,r=0;y<y1;y+=1,r++){const a=Math.round(xl(y)),z=Math.round(xr(y));if(z<=a)continue;const row=r/6|0,edge=r%6===5;for(let x=a;x<z;){const n=((x+row*5)/10|0),e=Math.min(z,(n+1)*10-row*5);const w=Math.max(1,e-x);rect(x,y,w,1,edge?'#1a1614':cols[(hh(n,row,key)*cols.length)|0]);x+=w}}}
 function drawFront(b,al){const [px,py]=scr(b.x*TS,(b.y+b.h)*TS),W=b.w*TS,H=104+b.up,top=py-H,M=px+W/2,d=b.doors[0];
-  lc.globalAlpha=1;lc.drawImage(frontImg(b),px,top);
+  lc.globalAlpha=1;lc.drawImage(frontImg(b),px,top);lampPanes(b);
   // the real door, open or shut, in a proper frame
   lc.save();lc.beginPath();lc.rect(px,py-84,W,92);lc.clip();drawDoor0(d.x,d.y,false,true);lc.restore();
   const [dx]=scr(d.x*TS,0);for(const x of [dx-4,dx+32]){rect(x,py-86,4,84,'#c6beac');rect(x+3,py-86,1,84,'#8a8272')}rect(dx-7,py-91,46,6,'#c6beac');rect(dx-7,py-91,46,1,'#dcd4c2');rect(dx-7,py-85,46,1,'#5a5042');
@@ -9603,7 +9641,7 @@ function bungImg(b){let c=bungCache.get(b);if(c)return c;const W=b.w*TS,H=104,G=
     // creeper up the east corner
     for(let k=0;k<9;k++){let x=OX+W-3-(hh(k,1,b.x)*30|0);const t=OY-26-(hh(k,2,b.x)*66|0);for(let y=OY-1;y>t;y--){f(x,y,1,1,'#2a3420');if(hh(y,k,5)<.6){const q=x-4+(hh(y,k,6)*8|0);f(q,y,3,2,['#3d5a2a','#34502a','#4a6632','#2e4422'][(hh(y,k,7)*4)|0])}if(hh(y,k,8)<.3)x+=hh(y,k,9)<.5?-1:1}}});
   c._ox=OX;c._oy=OY;bungCache.set(b,c);return c}
-function drawBungalow(b){const [px,py]=scr(b.x*TS,(b.y+b.h)*TS),im=bungImg(b),d=b.doors[0];lc.drawImage(im,px-im._ox,py-im._oy);
+function drawBungalow(b){const [px,py]=scr(b.x*TS,(b.y+b.h)*TS),im=bungImg(b),d=b.doors[0];lc.drawImage(im,px-im._ox,py-im._oy);lampPanes(b);
   lc.save();lc.beginPath();lc.rect(px,py-84,b.w*TS,92);lc.clip();drawDoor0(d.x,d.y,false,true);lc.restore();
   const [dx]=scr(d.x*TS,0);for(const x of [dx-4,dx+32]){rect(x,py-86,4,84,CREAM);rect(x+3,py-86,1,84,CREAM_LO)}rect(dx-7,py-91,46,6,CREAM);rect(dx-7,py-91,46,1,CREAM_HI);rect(dx-7,py-85,46,1,'#3b2f22');
   drawBar(d.x,d.y,dx,py-(BARS.get(idx(d.x,d.y))&&BARS.get(idx(d.x,d.y)).t==='chain'?16:32),'face');
@@ -9760,11 +9798,12 @@ function sideDoor0(x,y,px,py,open){const F='#8d7852',HI='#b39d74',LO='#5e4d34',W
 let fineK=0;const fineLook=()=>fineK+=(inRoomArt()-fineK)*.07;
 const inRoomArt=()=>{const i=bIdx[idx(P.x/TS|0,P.y/TS|0)];return !P.dead&&i>=0&&buildings[i].art?1:0};
 // daylight through the side windows: slanting patches on the floor. cut(poly, alpha) opens the darkness, glow(poly, alpha) warms it
+let SUN_C='190,140,72';   // cold when it is lightning coming through
 function roomDaylight(DL,part){if(DL<.08||!inRoomArt())return;for(const R0 of roomsIn.get(bIdx[idx(P.x/TS|0,P.y/TS|0)])||[]){if(P.lvl||roomShut(R0.x,R0.y))continue;const [x0,y0]=scr(R0.x*TS,R0.y*TS),w=R0.w*TS,h=R0.h*TS,g=part?lc:lx,shown=h-((P.y/TS|0)>=R0.y+R0.h?104:0);   // a tall wall between you and the room covers the bottom of it
     g.save();g.beginPath();g.rect(x0,y0-104,w,shown+104);g.clip();
     if(!part){g.fillStyle=`rgba(0,0,0,${.5*DL})`;g.fillRect(x0,y0-104,w,h+104)}
-    if(R0.east!=null&&doorOpen[idx(R0.x+R0.w,R0.y+R0.east)]){const t=y0+R0.east*TS,e=x0+w;g.fillStyle=part?`rgba(190,140,72,${.16*DL})`:`rgba(0,0,0,${.6*DL})`;g.beginPath();[[e,t],[e,t+26],[e-62,t+50],[e-62,t+20]].forEach(([X,Y],i)=>i?g.lineTo(Math.round(X),Math.round(Y)):g.moveTo(Math.round(X),Math.round(Y)));g.closePath();g.fill()}
-    for(const [V,E] of [[R0.winW,0],[R0.winE,1]])for(const wy of V||[])for(let q=0;q<2;q++)for(let r=0;r<2;r++){const a=14+q*35,b=a+32,t=y0+wy*TS+4+r*15,s=.42,pt=(d,y)=>[E?x0+w-d:x0+d,y+d*s];g.fillStyle=part?`rgba(190,140,72,${.2*DL})`:`rgba(0,0,0,${.75*DL})`;g.beginPath();[pt(a,t),pt(b,t),pt(b,t+13),pt(a,t+13)].forEach(([X,Y],i)=>i?g.lineTo(Math.round(X),Math.round(Y)):g.moveTo(Math.round(X),Math.round(Y)));g.closePath();g.fill()}
+    if(R0.east!=null&&doorOpen[idx(R0.x+R0.w,R0.y+R0.east)]){const t=y0+R0.east*TS,e=x0+w;g.fillStyle=part?`rgba(${SUN_C},${.16*DL})`:`rgba(0,0,0,${.6*DL})`;g.beginPath();[[e,t],[e,t+26],[e-62,t+50],[e-62,t+20]].forEach(([X,Y],i)=>i?g.lineTo(Math.round(X),Math.round(Y)):g.moveTo(Math.round(X),Math.round(Y)));g.closePath();g.fill()}
+    for(const [V,E] of [[R0.winW,0],[R0.winE,1]])for(const wy of V||[])for(let q=0;q<2;q++)for(let r=0;r<2;r++){const a=14+q*35,b=a+32,t=y0+wy*TS+4+r*15,s=.42,pt=(d,y)=>[E?x0+w-d:x0+d,y+d*s];g.fillStyle=part?`rgba(${SUN_C},${.2*DL})`:`rgba(0,0,0,${.75*DL})`;g.beginPath();[pt(a,t),pt(b,t),pt(b,t+13),pt(a,t+13)].forEach(([X,Y],i)=>i?g.lineTo(Math.round(X),Math.round(Y)):g.moveTo(Math.round(X),Math.round(Y)));g.closePath();g.fill()}
     g.restore()}}
 // ---------- room looks: wallpaper, floor, rug, wear and wall hangings are separate choices, so one floor plan can be many homes ----------
 // STYLES names a look for one room. LOOKS in world/houses.js picks a style for each room of a house and lists its furniture.
@@ -10282,7 +10321,7 @@ function porchPic(b){const S=b.spec,p=S.porch;if(p.pic)return p.pic;const w=p.x1
     f(2,H,w+o*2-4,14,'#17110d');f(3,H+1,w+o*2-6,11,t);f(3,H+1,w+o*2-6,1,hi);f(3,H+9,w+o*2-6,3,lo);if(S.wear)gnaw(f,3,w+o*2-3,H+1,11,S.seed,S.wear);if(p.sign){const sw=p.sign.length*14+30,x=o+w/2;f(x-sw/2-2,H-24,sw+4,34,'#17110d');f(x-sw/2,H-22,sw,30,'#7a3527');f(x-sw/2+3,H-19,sw-6,24,'#87402f');f(x-sw/2,H-22,sw,1,'#a5644f');signText(f,p.sign,x,H-14,'#d8cba6')}for(let k=0;k<14;k++)f(8+(hh(k,S.seed,4)*(w-14)|0),H+3+k%5,5+k%9,1,'#7e6e55');for(let k=0;k<6;k++)f(o+(hh(k,S.seed,6)*(w-30)|0),H*.4+(hh(k,S.seed,7)*H*.5|0),10,3,'#3d4c2a')})}
 // a plain door of planks on strap hinges
 function plankDoor(d,dx,py){const open=doorOpen[idx(d.x,d.y)];rect(dx-1,py-81,34,82,'#17110d');if(open){rect(dx+1,py-79,30,80,'#0d0908');rect(dx+1,py-79,6,80,'#6b5138');rect(dx+1,py-79,2,80,'#8a6a48');return}for(let k=0;k<4;k++){const c=['#6b5138','#745a3f','#644a33','#6f553b'][k];rect(dx+1+k*8,py-79,k===3?6:8,79,c);rect(dx+1+k*8,py-79,1,79,tone(c,18));rect(dx+(k===3?6:7)+k*8,py-79,1,79,'#33241a')}for(const y of [-68,-18]){rect(dx+1,py+y,24,4,'#2c2b2d');rect(dx+1,py+y,24,1,'#5d5c60')}rect(dx+26,py-42,3,7,'#2c2b2d')}
-function drawBuilding(b){const S=b.spec,[px,py]=scr(b.x*TS,(b.y+b.h)*TS),im=facade(b),d=b.fdoor,[dx]=scr((d||b).x*TS,0),{t,hi,lo}=T3(S);lc.drawImage(im,px-im._ox,py-im._oy);
+function drawBuilding(b){const S=b.spec,[px,py]=scr(b.x*TS,(b.y+b.h)*TS),im=facade(b),d=b.fdoor,[dx]=scr((d||b).x*TS,0),{t,hi,lo}=T3(S);lc.drawImage(im,px-im._ox,py-im._oy);lampPanes(b);
   if(d){  if(S.door==='plank')plankDoor(d,dx,py);else{lc.save();lc.beginPath();lc.rect(px,py-84,b.w*TS,84);lc.clip();drawDoor0(d.x,d.y,false,true);lc.restore()}
   for(const x of [dx-4,dx+32]){rect(x,py-86,4,86,t);rect(x+3,py-86,1,86,lo)}rect(dx-7,py-91,46,6,t);rect(dx-7,py-91,46,1,hi);rect(dx-7,py-85,46,1,'#3b2f22');
   drawBar(d.x,d.y,dx,py-(BARS.get(idx(d.x,d.y))&&BARS.get(idx(d.x,d.y)).t==='chain'?16:32),'face')}
@@ -10346,7 +10385,7 @@ function render(){sprBudget=performance.now()+4;buildLights();
   for(const it of items)if(it.x>cx-40&&it.x<cx+LW+40&&it.y>cy-40&&it.y<cy+LH+40)(MELEE[it.kind]||it.kind==='arrows')?drawItemW(it):(ITEMS[it.kind]||it.kind==='pack'||it.kind==='cash'||isG(it.kind))?drawIconItem(it):drawItem(it);
   const x0=Math.max(0,Math.floor(cx/TS)-2),x1=Math.min(MW-1,Math.floor((cx+vw)/TS)+2),y0=Math.max(0,Math.floor(cy/TS)-1),y1=Math.min(MH-1,Math.floor((cy+vh)/TS)+3);
   const pB=P.dead&&!P.fall?-1:bIdx[idx(P.x/TS|0,P.y/TS|0)];   // keep the roof off while you watch yourself fall
-  const rowsE={};const addE=(r,f,y)=>{(rowsE[r]||(rowsE[r]=[])).push([y,f])};visionFrame(cx,cy);
+  drawWet(cx,cy,pB);castShadows(cx,cy,pB);const rowsE={};const addE=(r,f,y)=>{(rowsE[r]||(rowsE[r]=[])).push([y,f])};visionFrame(cx,cy);
   if(!P.dead||P.fall)addE(P.y/TS|0,drawPlayer,P.dead?P.y-40:P.y);
   for(const z of Z)if(z.x>cx-60&&z.x<cx+vw+60&&z.y>cy-60&&z.y<cy+vh+200)addE(z.y/TS|0,()=>drawZombieV(z),z.y);
   fallsTick();for(const c of ZFALL){const z=c.z;if(z.x>cx-90&&z.x<cx+vw+90&&z.y>cy-60&&z.y<cy+vh+120&&(c.done||seesClear(z.x,z.y)))addE(z.y/TS|0,()=>drawFall(c),c.done?z.y-40:z.y)}
@@ -10390,7 +10429,7 @@ function render(){sprBudget=performance.now()+4;buildLights();
   warmFronts();
   const inHouse=pB>=0&&!!buildings[pB].house,prow=P.y/TS|0;const roofRects=[];const roofRow={};nearBld(cx-660,cy-1100,cx+vw+60,cy+vh+640,b=>{const i=b._i;if(i!==pB&&!b.upper&&!(b.roofOf&&pB>=0&&b.roofOf===buildings[pB]))(roofRow[b.y+b.h-1]||(roofRow[b.y+b.h-1]=[])).push([b,i])});
   for(let r=y0;r<=Math.min(MH-1,y1+30);r++){
-    if(r<=y1)for(let x=x0;x<=x1;x++){const ti=idx(x,r),t=map[ti];if(bIdx[ti]>=0&&bIdx[ti]!==pB&&buildings[bIdx[ti]].face===3)continue;if(inHouse&&bIdx[ti]===pB&&(t===T.WALL||t===T.DOOR)){t===T.WALL?houseWall(x,r,prow):houseDoor(x,r,prow);continue}const cut=pB>=0&&bIdx[ti]===pB&&(t===T.WALL||t===T.DOOR)&&!wallish(tAt(x,r+1))&&!(map[idx(x,r+1)]===T.FLOOR&&bIdx[idx(x,r+1)]===pB);if(t===T.WALL)cut?drawWallCut(x,r):drawWall(x,r);else if(t===T.FENCE)drawFence(x,r);else if(t===T.PAL)drawWall(x,r);else if((GSHUT||BITE_GATE)&&gateBlocks(ti))drawGate(x,r);else if(t===T.DOOR)drawDoor(x,r,cut);else if(t===T.TREE){const [px,py]=scr(x*TS,r*TS),tr=TREES[(shade[idx(x,r)]*9)|0];const tx0=px+16-tr.width,ty0=py+31-tr.height*2,tw2=tr.width*2,th2=tr.height*2,[ppx,ppy]=scr(P.x,P.y);let fade=ppx>tx0+6&&ppx<tx0+tw2-6&&ppy>ty0+20&&ppy<py+20;if(!fade)for(const z of Z){if(z.state!=='chase')continue;const [zx,zy]=scr(z.x,z.y);if(zx>tx0+6&&zx<tx0+tw2-6&&zy>ty0+20&&zy<py+20){fade=true;break}}if(fade)lc.globalAlpha=.42;lc.drawImage(tr,tx0,ty0,tw2,th2);lc.globalAlpha=1}}
+    if(r<=y1)for(let x=x0;x<=x1;x++){const ti=idx(x,r),t=map[ti];if(bIdx[ti]>=0&&bIdx[ti]!==pB&&buildings[bIdx[ti]].face===3)continue;if(inHouse&&bIdx[ti]===pB&&(t===T.WALL||t===T.DOOR)){t===T.WALL?houseWall(x,r,prow):houseDoor(x,r,prow);continue}const cut=pB>=0&&bIdx[ti]===pB&&(t===T.WALL||t===T.DOOR)&&!wallish(tAt(x,r+1))&&!(map[idx(x,r+1)]===T.FLOOR&&bIdx[idx(x,r+1)]===pB);if(t===T.WALL)cut?drawWallCut(x,r):drawWall(x,r);else if(t===T.FENCE)drawFence(x,r);else if(t===T.PAL)drawWall(x,r);else if((GSHUT||BITE_GATE)&&gateBlocks(ti))drawGate(x,r);else if(t===T.DOOR)drawDoor(x,r,cut);else if(t===T.TREE){const [px,py]=scr(x*TS,r*TS),tr=treeOf(idx(x,r));const tx0=px+16-tr.width,ty0=py+31-tr.height*2,tw2=tr.width*2,th2=tr.height*2,[ppx,ppy]=scr(P.x,P.y);let fade=ppx>tx0+6&&ppx<tx0+tw2-6&&ppy>ty0+20&&ppy<py+20;if(!fade)for(const z of Z){if(z.state!=='chase')continue;const [zx,zy]=scr(z.x,z.y);if(zx>tx0+6&&zx<tx0+tw2-6&&zy>ty0+20&&zy<py+20){fade=true;break}}if(fade)lc.globalAlpha=.42;lc.drawImage(tr,tx0,ty0,tw2,th2);lc.globalAlpha=1}}
     const es=rowsE[r];if(es){es.sort((a,b)=>a[0]-b[0]);for(const e of es){try{e[1]()}catch(err){lc.setTransform(RS,0,0,RS,0,0);lc.globalAlpha=1;lc.globalCompositeOperation='source-over';if(!drawErrSeen){drawErrSeen=1;console.error('draw error (skipped one sprite):',err)}}}}
     if(DARK.size&&r<=y1+4)for(let x=x0;x<=x1;x++){const a=DARK.get(idx(x,r));if(a)drawDark(x,r,a,prow)}
     if(roofRow[r])for(const [b,bi] of roofRow[r]){const [bx,by]=scr(b.x*TS,b.y*TS);if(bx-8<LW&&bx+b.w*32+8>0&&by-60-(b.up||0)<LH&&by+b.h*32>0){const [ppx,ppy]=scr(P.x,P.y),behind=!P.dead&&P.y<(b.y+b.h-1)*TS&&ppx>bx-6&&ppx<bx+b.w*32+6&&ppy-60<by+(b.h-1)*32&&ppy>by-90-WEX-(b.up||0);if(behind&&b.house&&b.back){for(const [ty,h,al] of [[0,by-70,.55],[by-70,LH,1]]){lc.save();lc.beginPath();lc.rect(0,ty,LW,Math.max(0,h));lc.clip();lc.globalAlpha=al;drawRoof(b,bi);lc.restore()}lc.globalAlpha=1}else{if(behind&&!b.house)lc.globalAlpha=.55;drawRoof(b,bi);lc.globalAlpha=1}{const im=roofImg(bi);roofRects.push([bx-4,by-90-WEX-(b.up||0),im.width,im.height+(b.up||0),(b.y+b.h-1)*TS,b.house])}if(b.sign&&b.signDoor){if(!b.signC)b.signC=W2.signBoard(b.sign,b.signSeed);const sc=b.signC,d=b.signDoor,sy=(d.side===0?b.y:b.y+b.h-1)*TS,[x,y]=scr(d.x*TS+16,sy);rect(Math.round(x-sc.lw/2)+3,y-62,1,6,'#1a1410');rect(Math.round(x+sc.lw/2)-4,y-62,1,6,'#1a1410');lc.drawImage(sc,Math.round(x-sc.lw/2),y-78,sc.lw,sc.lh)}}}}
@@ -10410,23 +10449,24 @@ function render(){sprBudget=performance.now()+4;buildLights();
   fgx.globalAlpha=.11+WX_CFG.fogAlpha*WX.fog;fgx.translate(-((cx+now*9)%256),-((cy+now*4)%256));fgx.fillRect(0,0,LW+512,LH+512);fgx.setTransform(1,0,0,1,0,0);
   fgx.globalAlpha=.07+WX_CFG.fogAlpha*.7*WX.fog;fgx.translate(-((cx*1.1-now*6+128)%256+256)%256,-((cy*1.1+now*2)%256+256)%256);fgx.fillRect(0,0,LW+512,LH+512);fgx.setTransform(1,0,0,1,0,0);fgx.globalAlpha=1;
 
-  drawOcclusion(cx,cy);
+  shadeOver(roofRects);drawOcclusion(cx,cy);
   // light: gray overcast days, dim rooms, cold black nights with a warm lantern that is blocked by walls
-  const DL=daylight()*wxLight(),inDoors=pB>=0||!!P.lvl;lx.globalCompositeOperation='source-over';lx.clearRect(0,0,LW,LH);lx.fillStyle=`rgba(${4+14*DL|0},${6+16*DL|0},${12+18*DL|0},${.97-(inDoors?.5:.75)*DL})`;lx.fillRect(0,0,LW,LH);lx.globalCompositeOperation='destination-out';
+  const DL=daylight()*wxLight(),inDoors=pB>=0||!!P.lvl,FK=LTN.k();SUN_C=FK>DL?'150,176,214':'190,140,72';lampsTick();lx.globalCompositeOperation='source-over';lx.clearRect(0,0,LW,LH);lx.fillStyle=`rgba(${4+14*DL|0},${6+16*DL|0},${12+18*DL|0},${(.97-(inDoors?.5-SHADE.room:.75)*DL)*(1-FK*(inDoors?.22:.93))})`;lx.fillRect(0,0,LW,LH);lx.globalCompositeOperation='destination-out';
   const flick=Math.sin(now*7)*5+Math.random()*4,lowF=P.fuel<15?.55+.45*P.fuel/15-(Math.random()<.06?.2:0):1,LR=P.lampOn?(236+flick)*lowF:78;let poly=null;
   const cut=(x,y,rr,a,soft=.55)=>{const g=lx.createRadialGradient(x,y,0,x,y,rr);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(soft,`rgba(0,0,0,${a*.78})`);g.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=g;lx.fillRect(x-rr,y-rr,rr*2,rr*2)};
   if(!P.dead){const [px,py]=scr(P.x,P.y-12);poly=visPoly(P.x,P.y-12,LR);lx.save();lx.beginPath();for(let k=0;k<poly.length;k+=2){const X=poly[k]-cx,Y=poly[k+1]-cy;k?lx.lineTo(X,Y):lx.moveTo(X,Y)}lx.closePath();lx.clip();cut(px,py,LR,P.lampOn?1:.62,.5);lx.restore();cut(px,py,34,.85,.6)}
-  const others=[[FIRE.x,FIRE.y-10,170+Math.random()*10,1]];for(const t of torches)if(Math.abs(t.x-P.x)<900&&Math.abs(t.y-P.y)<700)others.push(t.lamp?[t.x,t.y-62,135+Math.random()*4,.9]:[t.x,t.y-30,120+Math.random()*10,.92]);for(const f of flashes)others.push([f.x,f.y,330,1]);for(const r of WARM_ROOMS)others.push([r[0],r[1],r[2]+Math.random()*4,.5]);for(const n of G)if(bIdx[idx(n.x/TS|0,n.y/TS|0)]<0&&Math.abs(n.x-P.x)<900&&Math.abs(n.y-P.y)<700)others.push([n.x,n.y-30,92+Math.random()*4,.7]);for(const f of FLARES)others.push([f.x,f.y-8,190+Math.random()*25,Math.min(1,f.t/2)]);
-  for(const [wx,wy,rr,a] of others){const [x,y]=scr(wx,wy);if(x+rr<0||y+rr<0||x-rr>LW||y-rr>LH)continue;cut(x,y,rr,a)}
-  roomDaylight(DL,0);
+  const others=nearLights(roofRects);for(const [wx,wy,rr,a,pl] of others){const [x,y]=scr(wx,wy);lx.save();clipLight(lx,pl);offRoofs(lx,pl);cut(x,y,rr,a);lx.restore()}   // render/lamplight.js: every flame stops at walls
+  for(const q of roofRects){const [x,y,w,h]=roofBox(q);lx.fillStyle='rgba(0,0,0,.13)';lx.fillRect(x,y,w,h)}   // enough sky on the shingles to tell a roof from the dark
+  windowLight(0);
+  roomDaylight(Math.max(DL,FK),0);
   // vignette and film grain ride along in the light mask instead of costing their own full-screen passes
-  lx.globalCompositeOperation='destination-out';lx.globalAlpha=.9;lx.drawImage(fogCv,0,0);lx.globalAlpha=1;lx.globalCompositeOperation='source-over';lx.globalAlpha=1-.6*DL;lx.drawImage(vigC,0,0);lx.globalAlpha=1;if(!grainPat2)grainPat2=lx.createPattern(noiseC,'repeat');lx.save();lx.globalAlpha=.06;lx.translate(R(0,95),R(0,95));lx.fillStyle=grainPat2;lx.fillRect(-96,-96,LW+192,LH+192);lx.restore();
-  if(!CHEAT.bright)lc.drawImage(lightC,0,0);if(!(pB>=0||P.lvl)){drawFogWash(lc,LW,LH);drawRain(lc,LW,LH)}   /* rain falls over everything outdoors, after the light */
+  lx.globalCompositeOperation='destination-out';lx.globalAlpha=.9;lx.drawImage(fogCv,0,0);lx.globalAlpha=1;lx.globalCompositeOperation='source-over';lx.globalAlpha=1-(.6-SHADE.vig)*DL;lx.drawImage(vigC,0,0);lx.globalAlpha=1;if(!grainPat2)grainPat2=lx.createPattern(noiseC,'repeat');lx.save();lx.globalAlpha=.06;lx.translate(R(0,95),R(0,95));lx.fillStyle=grainPat2;lx.fillRect(-96,-96,LW+192,LH+192);lx.restore();
+  if(!CHEAT.bright)lc.drawImage(lightC,0,0);if(!(pB>=0||P.lvl)){drawFogWash(lc,LW,LH);drawRain(lc,LW,LH);flashWash(FK)}   /* rain falls over everything outdoors, after the light */
   lc.save();lc.globalCompositeOperation='lighter';
-  roomDaylight(DL,1);
+  roomDaylight(Math.max(DL,FK),1);windowLight(1);
   const glow=(x,y,rr,c)=>{const g=lc.createRadialGradient(x,y,0,x,y,rr);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');lc.fillStyle=g;lc.fillRect(x-rr,y-rr,rr*2,rr*2)};
   if(poly&&P.lampOn){const [px,py]=scr(P.x,P.y-12);lc.save();lc.beginPath();for(let k=0;k<poly.length;k+=2){const X=poly[k]-cx,Y=poly[k+1]-cy;k?lc.lineTo(X,Y):lc.moveTo(X,Y)}lc.closePath();lc.clip();glow(px,py,LR*.85,`rgba(120,64,22,${.2*(1-.8*DL)})`);lc.restore()}
-  for(const [wx,wy,rr] of others){const [x,y]=scr(wx,wy);glow(x,y,rr*.8,`rgba(130,60,18,${.2*(1-.75*DL)})`)}lc.restore();
+  for(const [wx,wy,rr,,pl] of others){const [x,y]=scr(wx,wy);lc.save();clipLight(lc,pl);offRoofs(lc,pl);glow(x,y,rr*.8,`rgba(130,60,18,${.2*(1-.75*DL)})`);lc.restore()}lc.restore();
   // bandits warn you before they fire: a dashed line grows brighter as the shot gets close
   for(const o of OUTLAWS)if(!o.dead&&o.aimT>0&&o.aimTarget&&o.aimA!=null){const [ox,oy]=scr(o.x,o.y-22);if(ox<-60||ox>LW+60||oy<-60||oy>LH+60)continue;
     const prog=1-clamp(o.aimT/Math.max(.001,o.aimDur||1),0,1),al=.16+.5*prog*(.72+.28*Math.sin(now*24));
@@ -10451,14 +10491,155 @@ function render(){sprBudget=performance.now()+4;buildLights();
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=false;
   drawHUD()}
 
+// ---------- lamplight and lightning ----------
+// A. Every flame stops at walls, the same way your own lantern does. It no longer shines on rooftops or through a wall.
+// B. A window is lit only when somebody is really in there and still up. A dark house is an empty one, or a sleeping one.
+// C. In a storm the lightning shows the whole field for a moment, and whoever is really standing in it. It shows you to them too.
+
+// ---- A. what one light can reach, worked out again only when the light moves or a door might have changed
+const LIT_POLY=new WeakMap();
+function lightPoly(o,x,y,r){let c=LIT_POLY.get(o);if(!c||Math.abs(c.x-x)>5||Math.abs(c.y-y)>5||now-c.t>.4||now<c.t){c={x,y,t:now+Math.random()*.15,p:visPoly(x,y,r)};LIT_POLY.set(o,c)}return c.p}
+function clipLight(g,p){g.beginPath();for(let k=0;k<p.length;k+=2){const X=p[k]-cx,Y=p[k+1]-cy;k?g.lineTo(X,Y):g.moveTo(X,Y)}g.closePath();g.clip()}
+// every light near you but your own: [x, y, radius, strength, what it can reach]. y is the flame; gy is where it stands
+// a roof is drawn over the ground behind its house, so a lamp back there must not seem to shine on top of it
+function offRoofs(g,p){if(p.off)for(const [x,y,w,h] of p.off){g.beginPath();g.rect(-400,-400,LW+800,LH+800);g.rect(x,y,w,h);g.clip('evenodd')}}
+const roofBox=q=>[q[0]+3,q[1]+26,q[2]-6,q[4]+TS-cy-q[1]-26];   // the picture has 26 px of empty sky above the shingles
+let ROOFS_ON=[];
+function nearLights(roofs){ROOFS_ON=roofs;const L=[],near=o=>Math.abs(o.x-P.x)<900&&Math.abs(o.y-P.y)<700,add=(o,x,y,r,a,gy)=>{const [sx,sy]=scr(x,y);if(sx+r<0||sy+r<0||sx-r>LW||sy-r>LH)return;const p=lightPoly(o,x,gy,r+(gy-y)+8);p.off=roofs.filter(q=>gy<q[4]&&q[0]<sx+r&&q[0]+q[2]>sx-r&&q[1]<sy+r&&q[4]+TS-cy>sy-r).map(roofBox);L.push([x,y,r,a,p])};
+  add(FIRE,FIRE.x,FIRE.y-10,170+Math.random()*10,1,FIRE.y-4);
+  for(const t of torches)if(near(t))t.lamp?add(t,t.x,t.y-62,135+Math.random()*4,.9,t.y-4):add(t,t.x,t.y-30,120+Math.random()*10,.92,t.y-4);
+  for(const f of flashes)add(f,f.x,f.y,330,1,f.y);
+  const pb=bIdx[idx(P.x/TS|0,P.y/TS|0)];for(const r of WARM_ROOMS)if(!P.lvl&&bIdx[idx(r[0]/TS|0,r[1]/TS|0)]===pb&&pb>=0)add(r,r[0],r[1],r[2]+Math.random()*4,.5,r[1]);   // a warm room lights itself. From outside you see its windows
+  for(const n of G)if(near(n)&&!n.dead&&bIdx[idx(n.x/TS|0,n.y/TS|0)]<0)add(n,n.x,n.y-30,92+Math.random()*4,.7,n.y-10);
+  for(const f of FLARES)add(f,f.x,f.y-8,190+Math.random()*25,Math.min(1,f.t/2),f.y);return L}
+
+// ---- B. who is in, and still up
+const LAMPS={t:-9,on:new Set()};
+const asleepNow=n=>n.act==='home'&&(clock>=22.5||clock<5.5);
+function lampsTick(){if(now-LAMPS.t<1&&now>=LAMPS.t)return;LAMPS.t=now;LAMPS.on.clear();if(daylight()>.45)return;for(const n of G){if(n.dead||asleepNow(n))continue;const b=buildings[bAt(n.x,n.y)];if(b&&!b.upper){LAMPS.on.add(b);if(b.wingB)LAMPS.on.add(b.wingB);if(b.roofOf)LAMPS.on.add(b.roofOf)}}}
+const winGlow=()=>clamp(1.15-daylight()*2.2,0,1);
+const flameOf=(b,k)=>.86+.09*Math.sin(now*2.3+b.x*1.7+k)+.05*Math.sin(now*7.1+b.y+k*3);
+// four panes with the sash left showing between them. gap is how tall the middle rail is
+function pane(x,y,w,h,a,gap=2){lc.save();lc.globalAlpha=(lc.globalAlpha||1)*a;const hw=(w-2)>>1,h1=((h-gap)>>1);for(const [X,Y,H,c] of [[x,y,h1,'#e0a04c'],[x+hw+2,y,h1,'#cf8c3c'],[x,y+h1+gap,h-h1-gap,'#b87530'],[x+hw+2,y+h1+gap,h-h1-gap,'#c98436']])rect(X,Y,hw,H,c);rect(x+1,y+1,3,2,'#f6d79a');lc.restore()}
+// a shop's display window: the whole sheet of glass, with the goods standing dark against it
+function shopPane(b,x,y,w,a,key){lc.save();lc.globalAlpha=(lc.globalAlpha||1)*a;if(!b.spec.awning)for(let q=0;q<w;q+=16)rect(x+q+1,y-18,Math.min(15,w-q-1),14,q%32?'#c98436':'#d8963f');rect(x,y,w,48,'#c07c34');rect(x,y,w,20,'#d8963f');rect(x,y,w,2,'#f0c070');
+  for(let k=0;k<Math.floor((w+4)/22);k++){const q=hh(k,key,8);if(q<.75){const hq=8+(hh(k,key,9)*10|0);rect(x+6+k*20,y+48-hq,10,hq,'#3a2416');rect(x+6+k*20,y+48-hq,10,1,'#8a5426')}}lc.restore()}
+// every piece of ground-floor glass in a front wall: [left edge, width, top, height, kind], measured from the west corner and up from the foot of the wall.
+// The numbers are the ones the fronts are painted with (house-front.js, bungalow-front.js, building-fronts.js). Boarded windows are left out
+const GLASS_AT=new WeakMap();
+function glassOf(b){let L=GLASS_AT.get(b);if(L)return L;L=[];const S=b.spec,W=b.w*TS;
+  if(b.face===3){if(S.show){const dc=dcOf(b);for(const [l,r] of [[12,dc-34],[dc+34,W-12]])if(r-l>24&&(S.kept||hh(l+34,S.seed,2)<.6-(S.wear||0)*.12))L.push([l+2,r-l-4,-77,48,'shop'])}
+    for(const [c,bd] of S.win||[])if(!bd)L.push(S.arch?[c-15,30,-86,62,'arch']:[c-12,24,S.tallWin?-88:-85,S.tallWin?64:52,S.barsWin?'bars':'sash']);
+    if(S.bay){const [l,r]=S.bay,w=(r-l)/2,ww=(w-18)/3;for(let k=0;k<2;k++)for(let q=0;q<3;q++)L.push([l+k*w+9+q*ww,ww-2,-82,22,'light'])}}
+  else for(const [c,bd] of b.frontWin||[])if(!bd)L.push([c-12,24,b.face===1?-81:-85,b.face===1?54:52,'sash']);
+  GLASS_AT.set(b,L);return L}
+// how far down the front of a house its porch roof hangs
+const porchHides=b=>b.face===1?FRONT.porchLip-6:b.face===2?BUNG.beam-BUNG.out-8:b.spec&&b.spec.porch?b.spec.porch.beam-b.spec.porch.out-8:999;
+// painted straight onto the wall, so the porch roof, the posts and whoever walks past all stand in front of it
+function lampPanes(b){if(!LAMPS.on.has(b))return;const a=winGlow();if(a<=.02)return;const [px,py]=scr(b.x*TS,(b.y+b.h)*TS);glassOf(b).forEach(([x,w,y,h,k],i)=>{const s=a*flameOf(b,i),X=px+Math.round(x),Y=py+y;
+  if(k==='shop')shopPane(b,X,Y,w,s,b.spec.seed);
+  else if(k==='arch'){lc.save();lc.globalCompositeOperation='lighter';lc.globalAlpha=.5*s;const c=X+w/2;for(let j=3;j<h;j++){const r=Math.round(w/2*Math.min(1,Math.sqrt(j/(w*.95))))-2;if(r>0)rect(c-r,Y+j,r*2,1,'#d08a3a')}lc.restore()}
+  else if(k==='light'){lc.save();lc.globalAlpha=s;rect(X,Y,Math.round(w),h,'#cf8c3c');rect(X,Y,Math.round(w),2,'#f0c070');lc.restore()}
+  else{pane(X,Y,w,h,s,4);if(k==='bars')for(let q=-9;q<=9;q+=6)rect(X+12+q,Y,2,h,'#17110d')}})}
+function lampTile(x,y,px,py,i){if(!winSet.has(i))return;const b=buildings[bIdx[i]];if(!b||y!==b.y+b.h-1||b.ruin||!LAMPS.on.has(b))return;const a=winGlow();if(a>.02)b.sign?pane(px+3,py-24,26,34,a*flameOf(b,x)):pane(px+7,py-24,18,32,a*flameOf(b,x))}
+// where light comes out of each lit window: [center x, the top and bottom of the glass you can see, half its width, half the width of its beam (0 = none)]
+const WIN_AT=new WeakMap();
+function winsOf(b){let L=WIN_AT.get(b);if(L)return L;L=[];const by=(b.y+b.h)*TS;if(b.face){const lip=-porchHides(b);const p=b.face===3&&b.spec.porch;let n=0;for(const [x,w,y,h,k] of glassOf(b)){const under=!p||x+w>p.x0&&x<p.x1,y0=Math.max(k==='shop'&&!b.spec.awning?y-18:y,under?lip:-999),mid=k!=='light'||n++%3===1;if(y+h-y0>4)L.push([b.x*TS+x+w/2,by+y0,by+y+h,w/2,mid?(k==='light'?w*1.5:w/2):0])}}
+  else if(!b.ruin)for(let x=b.x;x<b.x+b.w;x++)if(winSet.has(idx(x,b.y+b.h-1)))L.push([x*TS+16,by-56,by-22,b.sign?13:9]);WIN_AT.set(b,L);return L}
+// light lying on the ground outside. part 0 opens the darkness, part 1 warms it
+function windowLight(part){const a=winGlow();if(a<=.02||!LAMPS.on.size)return;const pb=P.lvl?P.lvl.base:buildings[bIdx[idx(P.x/TS|0,P.y/TS|0)]],g=part?lc:lx;
+  for(const b of LAMPS.on){const bx=(b.x+b.w/2)*TS-cx,by=(b.y+b.h)*TS-cy;if(bx+b.w*TS<-60||bx-b.w*TS>LW+60||by<-60||by>LH+240||b===pb)continue;
+    g.save();offRoofs(g,{off:ROOFS_ON.filter(q=>q[4]>(b.y+b.h)*TS&&q[1]<by+130&&q[4]-cy>by&&q[0]<bx+b.w*TS&&q[0]+q[2]>bx-b.w*TS).map(roofBox)});
+    const beam=(x,y,w0,w1,len,s)=>{const X=x-cx,Y=y-cy,q=g.createLinearGradient(0,Y,0,Y+len);s*=.45;if(part){q.addColorStop(0,`rgba(190,110,40,${.30*s})`);q.addColorStop(1,'rgba(190,110,40,0)')}else{q.addColorStop(0,`rgba(0,0,0,${.8*s})`);q.addColorStop(.5,`rgba(0,0,0,${.45*s})`);q.addColorStop(1,'rgba(0,0,0,0)')}g.fillStyle=q;for(const e of [-7,0,7]){g.beginPath();g.moveTo(X-w0-e*.4,Y);g.lineTo(X+w0+e*.4,Y);g.lineTo(X+w1+e*1.6,Y+len);g.lineTo(X-w1-e*1.6,Y+len);g.closePath();g.fill()}};
+    winsOf(b).forEach(([x,y0,y1,w,bw=w],k)=>{const s=a*flameOf(b,k);if(!part){g.fillStyle=`rgba(0,0,0,${.95*s})`;g.fillRect(x-w-cx,y0-cy,w*2,y1-y0);const h=g.createRadialGradient(x-cx,(y0+y1)/2-cy,4,x-cx,(y0+y1)/2-cy,46);h.addColorStop(0,`rgba(0,0,0,${.4*s})`);h.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=h;g.fillRect(x-cx-46,(y0+y1)/2-cy-46,92,92)}
+      if(bw)beam(x,(b.y+b.h)*TS,bw+2,bw+24,92,s)});
+    for(const d of b.doors||[])if(d.side===1&&doorOpen[idx(d.x,d.y)])beam(d.x*TS+16,(b.y+b.h)*TS,14,38,120,a);g.restore()}}
+
+// ---- C. lightning. k() is how bright the sky is this instant, 0 to 1. dist is how far off it struck, 0 to 1, for the thunder that comes later
+const LTN={next:5,at:-1e9,pow:0,dist:0,soft:(()=>{try{const s=localStorage.getItem('sallowSoftFlash');return s!=null?s==='1':matchMedia('(prefers-reduced-motion:reduce)').matches}catch(e){return false}})(),
+  k(){const e=(performance.now()-this.at)/1000;if(e<0||e>2.4)return 0;if(this.soft)return .5*this.pow*Math.sin(e/2.4*Math.PI);return this.pow*(e<.04?e/.04:e<.4?Math.exp(-(e-.04)*5.2):.72*Math.exp(-(e-.4)*4.4))}};
+function strike(dist=Math.random()){LTN.dist=dist;LTN.pow=1-.5*dist;LTN.at=performance.now()}
+function lightningTick(dt){if(WX.kind!=='storm'||WX.rain<.3){LTN.next=Math.min(LTN.next,6);return}LTN.next-=dt;if(LTN.next<=0){strike();LTN.next=6+Math.random()*12}}
+// the flash bleaches the picture; the darkness itself is lifted in render.js
+function flashWash(k){if(k<.02)return;lc.save();lc.globalCompositeOperation='color-dodge';lc.fillStyle=`rgb(${104*k|0},${112*k|0},${128*k|0})`;lc.fillRect(0,0,LW,LH);lc.restore()}
+{const b=document.getElementById('mmFlash'),show=()=>{b.textContent='Lightning: '+(LTN.soft?'Soft':'Full')};if(b){show();b.addEventListener('click',()=>{LTN.soft=!LTN.soft;try{localStorage.setItem('sallowSoftFlash',LTN.soft?'1':'0')}catch(e){}show()})}}
+// ---------- cast shadows ----------
+// Everything that stands up throws a real shadow: buildings, trees, poles, fences, cars, the living and the dead.
+// By day the sun sets the angle: short at noon, long and leaning at dawn and dusk, faint under cloud.
+// By night your lantern does: shadows point away from you, and move when you do.
+// A zombie hidden by a wall or a corner still throws its shadow (one behind your back doesn't, so there's never a bodiless shadow in plain view). If you see a shadow, something is really there.
+// sun: how black outdoor shade is; occ: how dark places you can't see into are; room: gloom away from windows; toe: how far dark colors sink; vig: edges of the view
+const SHADES={Off:{sun:0,occ:.5,room:0,toe:0,vig:0},Darker:{sun:.45,occ:.62,room:.07,toe:.25,vig:.1},Deep:{sun:.64,occ:.78,room:.16,toe:.5,vig:.25},Black:{sun:.8,occ:.92,room:.26,toe:.8,vig:.4}};
+let shadeName='Deep';const SHADE={...SHADES.Deep};
+function setShade(n){shadeName=n;Object.assign(SHADE,SHADES[n])}
+const SH_THINGS=.75;   // people and weeds in the shade go this much of the way dark, so you can still just make them out
+const SHC=document.createElement('canvas'),sg=SHC.getContext('2d');let shCam=[0,0],shAny=null,shK=0;
+// lay a standing picture down on the ground: sx, sy = how far the shadow runs for every pixel of height
+function layDown(im,x,y,w,h,fy,sx,sy){sg.setTransform(1,0,-sx,-sy,sx*fy,fy*(1+sy));sg.drawImage(im,x,y,w,h);sg.setTransform(1,0,0,1,0,0)}
+function shBox(x0,x1,yb,yf,h,sx,sy){const a=h*sx,b=h*sy,[N,F]=a>0?[x0,x1]:[x1,x0];   // N: the corner away from the lean, F: the corner it leans past
+  sg.beginPath();sg.moveTo(N,yf);sg.lineTo(N+a,yf+b);sg.lineTo(F+a,yf+b);sg.lineTo(F+a,yb+b);sg.lineTo(F,yb);sg.lineTo(F,yf);sg.closePath();sg.fill()}
+function sunLean(){const t=clamp((clock-13)/6.5,-1,1);return [.22+1.25*t,.36+.12*Math.abs(t)]}
+// how strong sunlight is right now, 0 to 1: this is the light, not the Shadows setting
+const sunK=()=>daylight()*(1-.65*clamp(WX.dark*1.8,0,1));
+// how deep in shade a spot outdoors is, 0 (open) to 1 (behind a building). Stealth reads this, so shade really hides you
+function shadeAt(x,y){if(daylight()<.12)return 0;const [SX,SY]=sunLean();let s=0;
+  nearBld(x-900,y-1100,x+400,y+200,b=>{if(s===1||b.upper)return;const h=96+(b.up||0),sx=SX*.8,sy=SY*1.15,x0=b.x*TS,x1=x0+b.w*TS,yb=b.y*TS,yf=yb+b.h*TS+(b.porchOut||0);
+    // walk back toward the sun: does the line from here pass through the building before it clears the roof?
+    for(let k=6;k<=h;k+=10){const X=x-k*sx,Y=y-k*sy;if(X>x0&&X<x1&&Y>yb&&Y<yf){s=1;return}}});if(s===1)return 1;
+  const tx=x/TS|0,ty=y/TS|0;for(let j=-5;j<=1;j++)for(let i=-9;i<=9;i++){const X=tx+i,Y=ty+j;if(X<0||Y<0||X>=MW||Y>=MH)continue;const k=idx(X,Y),t=map[k];
+    if(t===T.TREE){const fx=X*TS+16,fy=Y*TS+27,h=(y-fy)/SY,lat=x-fx-h*SX,v=(shade[k]*TREES.length)|0;if(h>50&&h<190&&Math.abs(lat)<(v>6&&v<11?46:34))s=Math.max(s,v>6&&v<11?.65:.35)}
+    else if(t===T.PAL){const h=(y-(Y*TS+30))/SY,lat=x-X*TS-h*SX;if(h>0&&h<70&&lat>-4&&lat<TS+4)s=1}}
+  return s}
+const shOf=z=>{const s=z._snap;if(s){shAny=s;return s}return shAny};
+// build this frame's shadows, then lay them on the ground before anything standing is drawn
+function castShadows(cx,cy,pB){shK=0;if(P.lvl||CHEAT.bright||!SHADE.sun)return;const DL=daylight(),day=DL>.12,lamp=!day&&P.lampOn&&!P.dead;if(!day&&!lamp)return;
+  if(SHC.width!==LW||SHC.height!==LH){SHC.width=LW;SHC.height=LH}sg.setTransform(1,0,0,1,0,0);sg.globalAlpha=1;sg.imageSmoothingEnabled=false;sg.clearRect(0,0,LW,LH);sg.fillStyle='#000';sg.strokeStyle='#000';
+  const [lx0,ly0]=scr(P.x,P.y),LR=230,[SX,SY]=sunLean(),old=shCam;shCam=[cx,cy];
+  // which way, and how strongly, a thing standing at (x, y) on screen throws its shadow
+  const lean=(x,y)=>{if(day)return [SX,SY,1];const dx=x-lx0,dy=y-ly0,d=Math.hypot(dx,dy);if(d<10||d>LR)return null;const k=Math.min(2.4,d/46)/d;let a=dx*k,b=dy*k;if(Math.abs(b)<.16)b=b<0?-.16:.16;return [a,b,1-d/LR]};
+  const put=(im,x,y,w,h,fx,fy)=>{const l=lean(fx,fy);if(!l)return;sg.globalAlpha=l[2];layDown(im,x,y,w,h,fy,l[0],l[1]);sg.globalAlpha=1};
+  const x0=Math.max(0,(cx/TS|0)-9),x1=Math.min(MW-1,((cx+LW)/TS|0)+9),y0=Math.max(0,(cy/TS|0)-5),y1=Math.min(MH-1,((cy+LH)/TS|0)+3);
+  if(day)nearBld(cx-900,cy-1100,cx+LW+400,cy+LH+200,b=>{if(b.upper)return;const [bx,by]=scr(b.x*TS,b.y*TS),h=96+(b.up||0);shBox(bx,bx+b.w*TS,by,by+b.h*TS+(b.porchOut||0)-2,h,SX*.8,SY*1.15)});
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=idx(x,y),t=map[i];
+    if(t===T.TREE){const [px,py]=scr(x*TS,y*TS),tr=treeOf(i);put(tr,px+16-tr.width,py+31-tr.height*2,tr.width*2,tr.height*2,px+16,py+27)}
+    else if(t===T.FENCE&&day){const [px,py]=scr(x*TS,y*TS),r=tAt(x+1,y)===T.FENCE,d=tAt(x,y+1)===T.FENCE,fy=py+28;sg.lineWidth=3;sg.beginPath();sg.moveTo(px+16,fy);sg.lineTo(px+16+30*SX,fy+30*SY);
+      for(const h of [12,24]){const a=px+16+h*SX,b=fy+h*SY;if(r){sg.moveTo(a,b);sg.lineTo(a+TS,b)}if(d){sg.moveTo(a,b);sg.lineTo(a,b+TS)}}sg.stroke()}
+    else if(t===T.PAL&&day&&tAt(x,y+1)!==T.PAL){const [px,py]=scr(x*TS,y*TS);shBox(px,px+TS,py,py+TS-2,70,SX,SY)}}
+  if(day)for(let gb=x0>>5;gb<=x1>>5;gb++)for(let r=y0;r<=y1;r++)for(const b of grassBlock(gb,r>>5).b[r&31]){const [x,y]=scr(b.x,b.y);put(BUSHES[b.v],x-21,y-28,42,32,x,y)}
+  for(const p of poles)if(p.x>cx-260&&p.x<cx+LW+260&&p.y>cy-140&&p.y<cy+LH+60){const [x,y]=scr(p.x,p.y);put(W2.POLE,x-20,y-152,40,156,x,y)}
+  for(const m of mills)if(m.x>cx-420&&m.x<cx+LW+420&&m.y>cy-200&&m.y<cy+LH+80){const [x,y]=scr(m.x,m.y);put(W2.MILLS[Math.floor(now*3+m.ph)%4],x-48,y-236,96,240,x,y)}
+  nearCars(cx-300,cy-300,cx+LW+300,cy+LH+200,c=>{if(!day)return;const [x,y]=scr(c.tx*TS,(c.ty+(c.h?1:3))*TS+TS),s=W2.CARS2[(c.v+c.tx)%5][c.h?0:1];shBox(x+4,x+s.lw*2-16,y-(c.h?26:90),y-2,34,SX,SY)});
+  const who=(im,X,Y,w,h,x,y)=>{if(im&&w)put(im,X,Y,w,h,x,y)};
+  if(day&&!P.dead&&P._sil&&!(pB>=0)){const s=P._sil,[x,y]=scr(P.x,P.y);who(s[0],s[1]+old[0]-cx,s[2]+old[1]-cy,s[5]||46,s[6]||72,x,y)}
+  for(const z of Z){if(z.x<cx-180||z.x>cx+LW+180||z.y<cy-120||z.y>cy+LH+60)continue;const bi=bIdx[idx(z.x/TS|0,z.y/TS|0)];if(bi>=0&&!(lamp&&bi===pB))continue;if(z._live===false&&seesClear(z.x,z.y))continue;const s=shOf(z);if(!s)continue;const [x,y]=scr(z.x,z.y);who(s.img,x+s.dx,y+s.dy,s.w,s.h,x,y)}
+  for(const n of [...G,...OUTLAWS]){if(n.dead||n.x<cx-100||n.x>cx+LW+100||n.y<cy-60||n.y>cy+LH+60||bIdx[idx(n.x/TS|0,n.y/TS|0)]>=0)continue;const s=P._sil;if(!s)continue;const [x,y]=scr(n.x,n.y),[u,v]=scr(P.x,P.y);who(s[0],s[1]+old[0]-cx-u+x,s[2]+old[1]-cy-v+y,s[5]||46,s[6]||72,x,y)}
+  if(day&&pB>=0){const b=buildings[pB],[bx,by]=scr(b.x*TS,b.y*TS);sg.clearRect(bx,by-4,b.w*TS,b.h*TS+4)}   // no outdoor shade across the floor of the room you're in
+  shK=day?SHADE.sun*sunK():Math.min(.85,SHADE.sun*1.1);
+  sg.globalCompositeOperation='source-in';sg.fillRect(0,0,LW,LH);sg.globalCompositeOperation='source-over';   // whatever was drawn becomes plain black
+  lc.save();lc.globalAlpha=1-(1-shK)/(1-shK*SH_THINGS);lc.drawImage(SHC,0,0);lc.restore()}
+// people and weeds standing inside a shadow go dark with it; the fronts of buildings face away from the sun, so they are only dull
+function shadeOver(roofs){if(!shK)return;const day=daylight()>.12;lc.save();
+  if(day&&roofs.length){lc.beginPath();for(const q of roofs){const [x,y,w,h]=roofBox(q);lc.rect(x,y,w,h)}lc.fillStyle=`rgba(8,6,4,${(shK*.36).toFixed(3)})`;lc.fill()}
+  for(const q of roofs){const [x,y,w,h]=roofBox(q);lc.beginPath();lc.rect(-10,-10,LW+20,LH+20);lc.rect(x,y,w,h);lc.clip('evenodd')}
+  lc.globalAlpha=shK*SH_THINGS;lc.drawImage(SHC,0,0);lc.restore()}
+// ---------- mud and standing water ----------
+// Puddles lie in the wheel ruts and the low spots of yards. A few never dry. WX.wet (world/weather.js) fills the rest in the rain and lets them shrink over hours.
+// PUD[shape][which][size]: shape 0 lies along an east-west rut, 1 along a north-south one, 2 is a yard puddle
+const PUD=[[46,11],[11,46],[42,20]].map(([W,H])=>[0,1,2].map(v=>[.45,.7,1].map(k=>mk(W+4,H+4,f=>{const w=W*k/2,h=H*Math.min(1,k+.2)/2,cx0=W/2+2,cy0=H/2+2;
+  for(let y=0;y<H+4;y++)for(let x=0;x<W+4;x++){const dx=(x-cx0)/w,dy=(y-cy0)/h,a=Math.atan2(dy,dx),e=Math.hypot(dx,dy)/(1+.16*Math.sin(a*3+v*2)+.1*Math.sin(a*5+v));if(e<1.18)f(x,y,1,1,e>1?'rgba(38,29,21,.75)':e>.82?'#2b2822':dy<-.25&&(x+v*3)%9<5&&y%3===0?'#85806f':'#45433c')}}))));
+function drawWet(cx,cy,pB){if(P.lvl)return;const wet=WX.wet;
+  if(wet>.03){lc.save();lc.beginPath();lc.rect(0,0,LW,LH);if(pB>=0){const b=buildings[pB],[x,y]=scr(b.x*TS,b.y*TS);lc.rect(x,y,b.w*TS,b.h*TS)}lc.clip('evenodd');lc.fillStyle=`rgba(18,13,8,${(.26*wet).toFixed(3)})`;lc.fillRect(0,0,LW,LH);lc.restore()}
+  const x0=Math.max(0,(cx/TS|0)-2),x1=Math.min(MW-1,((cx+LW)/TS|0)+2),y0=Math.max(0,(cy/TS|0)-2),y1=Math.min(MH_W-1,((cy+LH)/TS|0)+2);
+  for(let by=y0>>5;by<=y1>>5;by++)for(let bx=x0>>5;bx<=x1>>5;bx++)for(const p of grassBlock(bx,by).p){const full=p.low<.22?Math.max(.35,wet):wet-p.low*.45;if(full<.08)continue;const s=PUD[p.v][p.k][full<.4?0:full<.75?1:2],[x,y]=scr(p.x,p.y);if(x<-40||y<-40||x>LW+40||y>LH+40)continue;
+    lc.drawImage(s,Math.round(x-s.width/2),Math.round(y-s.height/2));
+    if(WX.rain>.25){const t=(now*1.7+p.low*9)%1,r=1+t*4,ox=Math.round((((now*1.7+p.low*9)|0)*7%5-2)*s.width*.12);lc.strokeStyle=`rgba(150,150,138,${(.6*(1-t)).toFixed(2)})`;lc.lineWidth=1;lc.beginPath();lc.ellipse(x+ox,y,r,r*.5,0,0,6.283);lc.stroke()}}}   // rain rings
 // ---------- look: a final shader pass over the world, and light that shapes the people in it ----------
 // The world is still drawn exactly as before onto the low-res canvas. If WebGL is missing, nothing changes.
 
 // 32 shades the whole world is pulled into: soot, earth, bone, olive, slate, old blood and lamp-flame
-const FX_PALETTE=['#0b0a09','#17130f','#221c16','#2e2620','#3d3024','#4f3d2c','#64503a','#7a6448','#927c5c','#ab9a78','#c4b693','#ddd2b4',
-  '#2b3122','#3b4430','#4f5a3d','#66704d','#828b60','#a59a52','#141a22','#1f2833','#2e3a46','#45525c','#63707a','#8b8f86',
-  '#3a1612','#5c2219','#84342a','#a8503a','#9a5a22','#c47d34','#e0a85a','#6e2c1c',
-  '#1c2a20','#26382a','#344a36','#4a6048','#3e4a5a','#5a6c80','#b8b8ac','#e8e4d8','#8a7a3a','#a89a88'];
+const FX_PALETTE=["#0a0908", "#14110e", "#1f1a15", "#2b231b", "#3b3025", "#4e3f30", "#65523d", "#7e684d", "#978566", "#b0a07f", "#c8bb9a", "#ddd3b8", "#23241a", "#343423", "#47452f", "#5c583b", "#74694a", "#8c8058", "#655a2e", "#8a7a3a", "#ab984a", "#c8b86c", "#2a2a28", "#40413d", "#5a5b55", "#777770", "#96958a", "#b6b4a6", "#0d0f0f", "#181b1a", "#252826", "#373a36", "#4a2d18", "#784a22", "#a46c30", "#c99750", "#e6c588", "#2e1613", "#4f241b", "#783627", "#985038", "#2c242a", "#463942", "#64535c", "#87747a", "#36383a", "#4f5250", "#6b6d66"];
+// DUST: the look of the whole game. tints: day/over(cast)/dusk/night; sat*: color strength; green: how far healthy greens slide to olive
+const DUST={green:1.1,day:[1.06,.97,.84],over:[1.07,.988,.85],dusk:[1.26,1.05,.64],night:[.95,.98,.97],satD:.92,satO:.58,satK:.95,satN:.62,flame:.74,pal:.85};
 const FX_CFG={grainDay:.028,grainNight:.05,dither:.05,palette:.7,satDay:.8,satNight:.58,liftDay:.035};
 const FX={gl:null,cv:null,prog:null,tex:null,u:{},ok:false,tried:false};
 
@@ -10467,7 +10648,7 @@ function fxInit(){FX.tried=true;try{
   low.parentNode.insertBefore(c,cv);const gl=c.getContext('webgl',{alpha:false,antialias:false,depth:false,premultipliedAlpha:false,preserveDrawingBuffer:false});if(!gl){c.remove();return}
   const vs=`attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}`;
   const pal=FX_PALETTE.map(h=>{const n=parseInt(h.slice(1),16);return `vec3(${((n>>16)&255)/255},${((n>>8)&255)/255},${(n&255)/255})`});
-  const fs=`precision mediump float;varying vec2 uv;uniform sampler2D t;uniform vec2 res;uniform float tm,dl,indoor,ill,grainA,dith,palA,satD,satN,lift,fear;
+  const fs=`precision mediump float;varying vec2 uv;uniform sampler2D t;uniform vec2 res;uniform float tm,dl,indoor,ill,grainA,dith,palA,satD,satN,lift,fear,ov,dk,toe,green,flm,satO,satK;uniform vec3 tD,tO,tK,tN;
   float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+tm*61.7)*43758.5453);}
   float bayer(vec2 p){vec2 q=mod(p,4.);float x=q.x,y=q.y;float b=0.;
     if(y<1.){b=x<1.?0.:x<2.?8.:x<3.?2.:10.;}else if(y<2.){b=x<1.?12.:x<2.?4.:x<3.?14.:6.;}
@@ -10479,13 +10660,13 @@ function fxInit(){FX.tried=true;try{
     if(fear>0.){vec2 o=uv-.5;o.x*=res.x/res.y;float r=length(o);float tn=smoothstep(.78-.4*fear,1.05-.32*fear,r)*fear;
       vec2 s=(uv-.5)*.018*tn;vec3 b=(texture2D(t,uv+s).rgb+texture2D(t,uv-s).rgb+texture2D(t,uv+vec2(s.y,-s.x)).rgb+texture2D(t,uv-vec2(s.y,-s.x)).rgb)*.25;
       c=mix(c,b,min(1.,tn*1.2));float lg=dot(c,vec3(.299,.587,.114));c=mix(c,vec3(lg),tn*.6);c*=1.-.82*tn;}
-    float night=1.-dl,l=dot(c,vec3(.299,.587,.114));
+    float bx=max(0.,c.b-c.r)*ov*dl;c.b-=bx;c.r+=bx*.5;float gr=max(0.,c.g-max(c.r,c.b));c.r+=gr*green*1.25;c.g-=gr*green*.22;c.b-=gr*green*.12;float night=1.-dl,l=dot(c,vec3(.299,.587,.114));
     float warm=smoothstep(.06,.22,c.r-c.b)*smoothstep(.12,.3,l);
-    float sat=mix(satD,satN,night)*(1.-.12*indoor);sat=mix(sat,.96,warm*night);
+    float sat=mix(mix(mix(satD,satO,ov),satK,dk*.8),satN,night)*(1.-.12*indoor);sat=mix(sat,flm,warm*night);
     c=mix(vec3(l),c,sat);
-    vec3 tint=mix(vec3(1.03,1.01,.9),vec3(.8,.9,1.13),night);tint=mix(tint,vec3(1.04,.98,.9),warm*night*.7);c*=tint;
-    c+=(1.-l)*vec3(-.004,.01,-.008)*dl;
-    float cr=.026*night;c=max(c-cr,0.)/(1.-cr);c=(c-.5)*1.06+.5;c+=lift*dl*(1.-l);
+    vec3 tint=mix(mix(tD,tO,ov),tK,dk);tint=mix(tint,tN,night*(1.-dk*.55));tint=mix(tint,vec3(1.03,.97,.84),warm*night*.8);c*=tint;c=mix(c,c*.86+.05,ov*dl*.8);c+=vec3(.05,.042,.012)*dk*(1.-indoor)*smoothstep(.02,.3,l)*dl;
+    
+    float cr=.026*night;c=max(c-cr,0.)/(1.-cr);c*=mix(1.,smoothstep(-.10,.30,l),toe);c=(c-.5)*1.06+.5;c+=lift*dl*(1.-l);
     c+=(hash(px)-.5)*grainA;
     vec3 q=nearest(clamp(c+bayer(px)*dith,0.,1.));
     gl_FragColor=vec4(mix(clamp(c,0.,1.),q,palA),1.);}`;
@@ -10494,7 +10675,7 @@ function fxInit(){FX.tried=true;try{
   gl.useProgram(pr);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
   const ap=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
   const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
-  for(const n of ['t','res','tm','dl','indoor','ill','grainA','dith','palA','satD','satN','lift','fear'])FX.u[n]=gl.getUniformLocation(pr,n);
+  for(const n of ['t','res','tm','dl','indoor','ill','grainA','dith','palA','satD','satN','lift','fear','ov','dk','toe','green','flm','satO','satK','tD','tO','tK','tN'])FX.u[n]=gl.getUniformLocation(pr,n);
   Object.assign(FX,{gl,cv:c,prog:pr,tex:tx,ok:true});
 }catch(e){console.warn('Shader pass off:',e);if(FX.cv)FX.cv.remove();FX.ok=false}}
 
@@ -10504,8 +10685,8 @@ function fxPresent(){if(!FX.tried)fxInit();const on=FX.ok&&!CHEAT.nofx&&started;
   c.style.width=low.style.width;c.style.height=low.style.height;c.style.display='block';low.style.visibility='hidden';
   gl.bindTexture(gl.TEXTURE_2D,FX.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,low);
   const DL=daylight(),u=FX.u,ill=clamp((P.fev?.55:0)+(P.hp<35?(35-P.hp)/35*.6:0)+(P.wounds.some(w=>w.k==='concussion')?.6:0),0,1);
-  gl.uniform1i(u.t,0);gl.uniform2f(u.res,c.width,c.height);gl.uniform1f(u.tm,now%100);gl.uniform1f(u.dl,DL);gl.uniform1f(u.indoor,(pBnow()>=0||P.lvl)?1:0);gl.uniform1f(u.ill,ill);
-  const fine=fineLook();gl.uniform1f(u.grainA,(FX_CFG.grainDay+(FX_CFG.grainNight-FX_CFG.grainDay)*(1-DL))*(1-.55*fine));gl.uniform1f(u.dith,FX_CFG.dither*(1-.75*fine));gl.uniform1f(u.palA,FX_CFG.palette*(1-.75*fine));gl.uniform1f(u.satD,FX_CFG.satDay);gl.uniform1f(u.satN,FX_CFG.satNight);gl.uniform1f(u.lift,FX_CFG.liftDay);gl.uniform1f(u.fear,fearLevel());
+  gl.uniform1i(u.t,0);gl.uniform2f(u.res,c.width,c.height);gl.uniform1f(u.tm,now%100);gl.uniform1f(u.dl,DL+(1-DL)*.55*LTN.k());gl.uniform1f(u.indoor,(pBnow()>=0||P.lvl)?1:0);gl.uniform1f(u.ill,ill);
+  const fine=fineLook();gl.uniform1f(u.grainA,(FX_CFG.grainDay+(FX_CFG.grainNight-FX_CFG.grainDay)*(1-DL))*(1-.55*fine));gl.uniform1f(u.dith,FX_CFG.dither*(1-.75*fine));{const K=DUST,bell=(a,b,c,d)=>clamp((clock-a)/(b-a),0,1)*clamp((d-clock)/(d-c),0,1);gl.uniform1f(u.palA,K.pal*(1-.4*fine));gl.uniform1f(u.satD,K.satD);gl.uniform1f(u.satO,K.satO);gl.uniform1f(u.satK,K.satK);gl.uniform1f(u.satN,K.satN*(1-.7*LTN.k()));gl.uniform1f(u.ov,clamp((WX.dark||0)*1.8,0,1));gl.uniform1f(u.dk,Math.max(bell(17,18.4,19.3,20.6),.7*bell(5,5.8,6.6,8)));gl.uniform1f(u.toe,SHADE.toe);gl.uniform1f(u.green,K.green);gl.uniform1f(u.flm,K.flame);gl.uniform3f(u.tD,...K.day);gl.uniform3f(u.tO,...K.over);gl.uniform3f(u.tK,...K.dusk);gl.uniform3f(u.tN,...K.night)}gl.uniform1f(u.lift,FX_CFG.liftDay);gl.uniform1f(u.fear,fearLevel());
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
 function pBnow(){return bIdx[idx(P.x/TS|0,P.y/TS|0)]}
 
@@ -10513,12 +10694,12 @@ function pBnow(){return bIdx[idx(P.x/TS|0,P.y/TS|0)]}
 const LIGHTS={list:[],dl:1,t:-1};
 function buildLights(){const DL=daylight(),L=[];LIGHTS.dl=DL;LIGHTS.t=now;
   if(!P.dead&&P.lampOn)L.push({x:P.x,y:P.y-12,r:240,a:1,c:[255,186,112],lamp:true});
-  L.push({x:FIRE.x,y:FIRE.y-10,r:175,a:1,c:[255,170,90]});
-  for(const t of torches)if(Math.abs(t.x-P.x)<900&&Math.abs(t.y-P.y)<700)L.push(t.lamp?{x:t.x,y:t.y-62,r:140,a:.9,c:[255,196,120]}:{x:t.x,y:t.y-30,r:125,a:.92,c:[255,160,80]});
+  L.push({x:FIRE.x,y:FIRE.y-10,gy:FIRE.y-4,r:175,a:1,c:[255,170,90]});
+  for(const t of torches)if(Math.abs(t.x-P.x)<900&&Math.abs(t.y-P.y)<700)L.push(t.lamp?{x:t.x,y:t.y-62,gy:t.y-4,r:140,a:.9,c:[255,196,120]}:{x:t.x,y:t.y-30,gy:t.y-4,r:125,a:.92,c:[255,160,80]});
   LIGHTS.list=L}
 function lightFor(wx,wy,isP){const DL=LIGHTS.dl,cy=wy-30;let vx=0,vy=0,r=0,g=0,b=0,wsum=0;
   for(const l of LIGHTS.list){if(l.lamp&&isP)continue;const dx=l.x-wx,dy=l.y-cy,d=Math.hypot(dx,dy);if(d>l.r||d<3)continue;
-    if(l.lamp&&!los(l.x,l.y,wx,wy-12))continue;const w=Math.pow(1-d/l.r,.8)*l.a*(1-.82*DL);vx+=dx/d*w;vy+=dy/d*w;r+=l.c[0]*w;g+=l.c[1]*w;b+=l.c[2]*w;wsum+=w}
+    if(!los(l.x,l.gy||l.y,wx,wy-12))continue;const w=Math.pow(1-d/l.r,.8)*l.a*(1-.82*DL);vx+=dx/d*w;vy+=dy/d*w;r+=l.c[0]*w;g+=l.c[1]*w;b+=l.c[2]*w;wsum+=w}
   if(isP&&P.lampOn&&!P.dead){const w=.5*(1-.82*DL);vx+=Math.cos(P.aim)*w;vy+=Math.sin(P.aim)*w;r+=255*w;g+=186*w;b+=112*w;wsum+=w}
   const sw=.42*DL;if(sw>0){vx+=-.5*sw;vy+=-.85*sw;r+=238*sw;g+=228*sw;b+=200*sw;wsum+=sw}
   const m=Math.hypot(vx,vy);if(m<.04||wsum<=0)return null;return {ax:vx/m,ay:vy/m,k:Math.min(.85,m*1.15),r:r/wsum,g:g/wsum,b:b/wsum}}
@@ -10545,7 +10726,7 @@ function seesClear(x,y){if(CHEAT.noOcc||P.dead)return true;const d=Math.hypot(x-
 function inFront(e){if(CHEAT.nostale||P.dead)return true;return Math.abs(angDiff(Math.atan2(e.y-P.y,e.x-P.x),P.aim))<VISION_CFG.front}
 // draw a zombie live, as a fading memory, or not at all
 function drawZombieV(z){const d=Math.hypot(z.x-P.x,z.y-P.y),clear=seesClear(z.x,z.y),
-    sensed=d<VISION_CFG.feel||z.atk>0||z.lunge||z.grabbing||z.flashT>now||now-(z.heardT||-99)<VISION_CFG.heard;
+    sensed=d<VISION_CFG.feel||z.atk>0||z.lunge||z.grabbing||z.flashT>now||now-(z.heardT||-99)<VISION_CFG.heard||LTN.k()>.25;   // lightning shows you what is behind you, too
   z._live=clear&&(inFront(z)||sensed);
   if(z._live){drawZombie(z);if(z._sil&&z._sil[3]===now){const [X,Y]=scr(z.x,z.y);z._snap={img:z._sil[0],dx:z._sil[1]-X,dy:z._sil[2]-Y,w:z._sil[5]||46,h:z._sil[6]||72,wx:z.x,wy:z.y,t:now}}return}
   const s=z._snap;if(!s)return;const age=now-s.t,T=clear?VISION_CFG.memBehind:VISION_CFG.memHidden;if(age>T)return;
@@ -10553,7 +10734,7 @@ function drawZombieV(z){const d=Math.hypot(z.x-P.x,z.y-P.y),clear=seesClear(z.x,
 function drawIfSeen(e,f){if(seesClear(e.x,e.y))f()}
 // the shade over everything you can't see from where you stand
 function drawOcclusion(cx,cy){if(!VPOLY)return;if(OCC_C.width!==LW||OCC_C.height!==LH){OCC_C.width=LW;OCC_C.height=LH}
-  const DL=daylight(),a=VISION_CFG.shadeNight+(VISION_CFG.shadeDay-VISION_CFG.shadeNight)*DL;
+  const DL=daylight(),a=SHADE.occ*(.7+.3*DL);
   OCC.globalCompositeOperation='source-over';OCC.clearRect(0,0,LW,LH);OCC.fillStyle=`rgba(8,8,12,${a.toFixed(3)})`;OCC.fillRect(0,0,LW,LH);
   OCC.globalCompositeOperation='destination-out';OCC.beginPath();const ox=P.x-cx,oy=P.y-12-cy;
   for(let k=0;k<VPOLY.length;k+=2){let X=VPOLY[k]-cx,Y=VPOLY[k+1]-cy;const dx=X-ox,dy=Y-oy,L=Math.hypot(dx,dy)||1;X+=dx/L*26;Y+=dy/L*26;k?OCC.lineTo(X,Y):OCC.moveTo(X,Y)}
@@ -10564,9 +10745,9 @@ function drawOcclusion(cx,cy){if(!VPOLY)return;if(OCC_C.width!==LW||OCC_C.height
 const fearLevel=()=>CHEAT.nofear||P.dead?0:clamp(Math.max(DGR.lv*1.1-.12,HB.lv*.9-.1),0,1);
 // ---------- drawing the tall grass ----------
 // One clump to every 16 px square, a row at a time so bodies stand in it. Just south of a path it is drawn short, or the grass in front would hide the path.
-const TG_COL=['#4a5a30','#56643a','#3f4d2a','#62703e','#6e7446','#7a7648'];
+const TG_COL=['#5a5430','#665d38','#4a4529','#70663e','#7a6f45','#85794e'];
 const TGSPR=[null,13,23,34].map((H,lv)=>!H?null:[0,1,2,3,4,5,6,7,8,9].map(v=>{const bl=[];for(let b=0;b<17;b++)bl.push([R(3,24),R(H*.62|0,H),TG_COL[(Math.random()*6)|0],Math.random()<.5?1:-1,lv>1&&Math.random()<.15,Math.random()]);bl.sort((a,b)=>b[1]-a[1]);
-  return [0,1].map(fr=>mk(28,H+5,f=>{for(const [bx,h,col,dir,seed,r] of bl){let x=bx;const y0=H+3-(r*3|0);for(let i=0;i<h;i++){if(i>h*.5&&i%4===0)x+=dir;if(fr&&(i===(h*.55|0)||i===(h*.8|0)))x+=1;f(x,y0-i,1,1,i<h*.25?'#262f1a':i<h*.5?hex2(col,-20):i>h-4?hex2(col,14):col);if(h>26&&i<h*.3)f(x+1,y0-i,1,1,'#2b351e')}
+  return [0,1].map(fr=>mk(28,H+5,f=>{for(const [bx,h,col,dir,seed,r] of bl){let x=bx;const y0=H+3-(r*3|0);for(let i=0;i<h;i++){if(i>h*.5&&i%4===0)x+=dir;if(fr&&(i===(h*.55|0)||i===(h*.8|0)))x+=1;f(x,y0-i,1,1,i<h*.25?'#2c291a':i<h*.5?hex2(col,-20):i>h-4?hex2(col,14):col);if(h>26&&i<h*.3)f(x+1,y0-i,1,1,'#322e1d')}
     if(seed){const y=y0-h;f(x,y-4,1,5,'#7e7a50');f(x-1,y-3,1,2,'#8c8860');f(x+1,y-2,1,2,'#6c6844');if(v===7&&r<.45)f(x+(r<.2?1:-1),y-2,1,2,'#2c2230')}}}))}));
 // pressed flat: pale undersides, lying the way they were pushed
 const TGFLAT=[0,1,2,3].map(d=>[0,1,2].map(()=>mk(24,20,f=>{const [dx,dy]=[[1,0],[1,.6],[0,.8],[1,-.6]][d];for(let k=0;k<16;k++)f(R(2,16),R(3,15),R(3,6),R(1,2),pick(['#2f3823','#39442a','#3a3a26']));for(let k=0;k<17;k++){let x=R(2,15)+(dx?0:3),y=R(3,11)+(dy<0?6:dy?0:3);const n=R(5,10),c=pick(['#a09c6c','#8f8f60','#7d8052','#b0aa7c']);for(let i=0;i<n;i++){f(Math.round(x),Math.round(y),1,1,c);x+=dx;y+=dy}}})));

@@ -184,7 +184,7 @@ function wallTile(i,flat){const WK=flat?-1-i:i;let c=wallCache.get(WK);if(c)retu
     weeds(96)})();if(U)tallBand(F0,bb0,x,y,U)});
   if(wallCache.size>5000)wallCache.clear();wallCache.set(WK,c);return c}
 const upOf=i=>{const b=buildings[bIdx[i]];return b&&b.up?b.up:0};
-function drawWall(x,y){const [px,py]=scr(x*TS,y*TS),i=idx(x,y);lc.drawImage(wallTile(i),px,py-64-WEX-upOf(i))}
+function drawWall(x,y){const [px,py]=scr(x*TS,y*TS),i=idx(x,y);lc.drawImage(wallTile(i),px,py-64-WEX-upOf(i));lampTile(x,y,px,py,i)}
 function drawWallCut(x,y){const [px,py]=scr(x*TS,y*TS),c=wallTile(idx(x,y));lc.drawImage(c,0,0,32,12,px,py-12,32,12);lc.drawImage(c,0,c.height-10,32,10,px,py,32,10);rect(px,py-1,32,1,'#1a1612')}
 function drawDoor(x,y,cut){drawDoor0(x,y,cut);const i=idx(x,y);if(BLUE.includes(i)&&!doorOpen[i]){const [px,py]=scr(x*TS,y*TS);lc.save();lc.globalAlpha=.62;if(cut)rect(px,py+23,32,9,'#24506e');else if(wallish(tAt(x-1,y))&&wallish(tAt(x+1,y)))rect(px+4,py-48,24,80,'#24506e');else rect(px,py-64-WEX,32,32,'#24506e');lc.restore()}}
 function drawDoor0(x,y,cut,flat){const i=idx(x,y),open=doorOpen[i],[px,py]=scr(x*TS,y*TS),horiz=wallish(tAt(x-1,y))&&wallish(tAt(x+1,y)),U=cut||flat?0:upOf(i),T0=py-64-WEX-(horiz?0:U);

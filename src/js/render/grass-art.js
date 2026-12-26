@@ -1,8 +1,8 @@
 // ---------- drawing the tall grass ----------
 // One clump to every 16 px square, a row at a time so bodies stand in it. Just south of a path it is drawn short, or the grass in front would hide the path.
-const TG_COL=['#4a5a30','#56643a','#3f4d2a','#62703e','#6e7446','#7a7648'];
+const TG_COL=['#5a5430','#665d38','#4a4529','#70663e','#7a6f45','#85794e'];
 const TGSPR=[null,13,23,34].map((H,lv)=>!H?null:[0,1,2,3,4,5,6,7,8,9].map(v=>{const bl=[];for(let b=0;b<17;b++)bl.push([R(3,24),R(H*.62|0,H),TG_COL[(Math.random()*6)|0],Math.random()<.5?1:-1,lv>1&&Math.random()<.15,Math.random()]);bl.sort((a,b)=>b[1]-a[1]);
-  return [0,1].map(fr=>mk(28,H+5,f=>{for(const [bx,h,col,dir,seed,r] of bl){let x=bx;const y0=H+3-(r*3|0);for(let i=0;i<h;i++){if(i>h*.5&&i%4===0)x+=dir;if(fr&&(i===(h*.55|0)||i===(h*.8|0)))x+=1;f(x,y0-i,1,1,i<h*.25?'#262f1a':i<h*.5?hex2(col,-20):i>h-4?hex2(col,14):col);if(h>26&&i<h*.3)f(x+1,y0-i,1,1,'#2b351e')}
+  return [0,1].map(fr=>mk(28,H+5,f=>{for(const [bx,h,col,dir,seed,r] of bl){let x=bx;const y0=H+3-(r*3|0);for(let i=0;i<h;i++){if(i>h*.5&&i%4===0)x+=dir;if(fr&&(i===(h*.55|0)||i===(h*.8|0)))x+=1;f(x,y0-i,1,1,i<h*.25?'#2c291a':i<h*.5?hex2(col,-20):i>h-4?hex2(col,14):col);if(h>26&&i<h*.3)f(x+1,y0-i,1,1,'#322e1d')}
     if(seed){const y=y0-h;f(x,y-4,1,5,'#7e7a50');f(x-1,y-3,1,2,'#8c8860');f(x+1,y-2,1,2,'#6c6844');if(v===7&&r<.45)f(x+(r<.2?1:-1),y-2,1,2,'#2c2230')}}}))}));
 // pressed flat: pale undersides, lying the way they were pushed
 const TGFLAT=[0,1,2,3].map(d=>[0,1,2].map(()=>mk(24,20,f=>{const [dx,dy]=[[1,0],[1,.6],[0,.8],[1,-.6]][d];for(let k=0;k<16;k++)f(R(2,16),R(3,15),R(3,6),R(1,2),pick(['#2f3823','#39442a','#3a3a26']));for(let k=0;k<17;k++){let x=R(2,15)+(dx?0:3),y=R(3,11)+(dy<0?6:dy?0:3);const n=R(5,10),c=pick(['#a09c6c','#8f8f60','#7d8052','#b0aa7c']);for(let i=0;i<n;i++){f(Math.round(x),Math.round(y),1,1,c);x+=dx;y+=dy}}})));

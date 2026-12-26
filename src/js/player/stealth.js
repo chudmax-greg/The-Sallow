@@ -2,14 +2,15 @@
 // PVIS is how visible and noisy you are right now (0 hidden .. 1 stands out): light on you, moving, crouching, noise.
 // Every zombie keeps its own awareness of you. Seeing you fills it, at a rate set by PVIS, distance and how sharp it is.
 // Halfway it turns and comes to look. Full, it has you. Out of sight it slowly forgets.
-const STEALTH_CFG={rate:2.4,forget:.2,suspect:.45,crouchMul:.38,moveMin:.32,sprintMul:1.25,noiseDecay:1.1,dayRange:260,nightRange:150,touch:36,
+const STEALTH_CFG={rate:2.4,forget:.2,suspect:.45,crouchMul:.38,moveMin:.32,sprintMul:1.25,noiseDecay:1.1,dayRange:260,nightRange:150,touch:36,shade:.35,
   smart:{intelligent:1.3,aggressive:1.1,runner:1.1,standard:1,brute:.85,shambler:.7}};
 let PVIS=0,PNOISE=0;
 const EYE={show:0,shown:0,linger:0,wasCrouch:false};
 
-function lightOnPlayer(){const DL=daylight(),inB=bAt(P.x,P.y)>=0||!!P.lvl;let L=DL*(inB?.55:1);
+function lightOnPlayer(){const DL=daylight(),inB=bAt(P.x,P.y)>=0||!!P.lvl;let L=DL*(inB?.55:1);if(!inB&&!P.lampOn)L*=1-STEALTH_CFG.shade*shadeAt(P.x,P.y)*sunK();   // standing in shade; weaker under cloud, when shadows are faint
   if(P.lampOn)L=Math.max(L,1);
-  for(const l of LIGHTS.list){if(l.lamp)continue;const d=Math.hypot(l.x-P.x,l.y-P.y);if(d<l.r)L=Math.max(L,(1-d/l.r)*.95)}
+  for(const l of LIGHTS.list){if(l.lamp)continue;const d=Math.hypot(l.x-P.x,l.y-P.y);if(d<l.r&&los(l.x,l.gy||l.y,P.x,P.y-12))L=Math.max(L,(1-d/l.r)*.95)}
+  if(!inB)L=Math.max(L,.9*LTN.k());   // the lightning shows you to them as well
   return clamp(L,.07,1)}
 function stealthTick(dt){if(P.dead){PVIS=0;return}
   PNOISE=Math.max(0,PNOISE-dt*STEALTH_CFG.noiseDecay);

@@ -31,7 +31,7 @@ function frontWin(f,cx,y,h,kind,trim,trimD){const x=cx-15;f(x-4,y-5,38,4,trim);f
 // shingles between two sloping edges, drawn a row at a time
 function shingleRows(y0,y1,xl,xr,cols,key){for(let y=y0,r=0;y<y1;y+=1,r++){const a=Math.round(xl(y)),z=Math.round(xr(y));if(z<=a)continue;const row=r/6|0,edge=r%6===5;for(let x=a;x<z;){const n=((x+row*5)/10|0),e=Math.min(z,(n+1)*10-row*5);const w=Math.max(1,e-x);rect(x,y,w,1,edge?'#1a1614':cols[(hh(n,row,key)*cols.length)|0]);x+=w}}}
 function drawFront(b,al){const [px,py]=scr(b.x*TS,(b.y+b.h)*TS),W=b.w*TS,H=104+b.up,top=py-H,M=px+W/2,d=b.doors[0];
-  lc.globalAlpha=1;lc.drawImage(frontImg(b),px,top);
+  lc.globalAlpha=1;lc.drawImage(frontImg(b),px,top);lampPanes(b);
   // the real door, open or shut, in a proper frame
   lc.save();lc.beginPath();lc.rect(px,py-84,W,92);lc.clip();drawDoor0(d.x,d.y,false,true);lc.restore();
   const [dx]=scr(d.x*TS,0);for(const x of [dx-4,dx+32]){rect(x,py-86,4,84,'#c6beac');rect(x+3,py-86,1,84,'#8a8272')}rect(dx-7,py-91,46,6,'#c6beac');rect(dx-7,py-91,46,1,'#dcd4c2');rect(dx-7,py-85,46,1,'#5a5042');

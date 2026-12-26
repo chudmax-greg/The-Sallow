@@ -126,9 +126,10 @@ function sideDoor0(x,y,px,py,open){const F='#8d7852',HI='#b39d74',LO='#5e4d34',W
 let fineK=0;const fineLook=()=>fineK+=(inRoomArt()-fineK)*.07;
 const inRoomArt=()=>{const i=bIdx[idx(P.x/TS|0,P.y/TS|0)];return !P.dead&&i>=0&&buildings[i].art?1:0};
 // daylight through the side windows: slanting patches on the floor. cut(poly, alpha) opens the darkness, glow(poly, alpha) warms it
+let SUN_C='190,140,72';   // cold when it is lightning coming through
 function roomDaylight(DL,part){if(DL<.08||!inRoomArt())return;for(const R0 of roomsIn.get(bIdx[idx(P.x/TS|0,P.y/TS|0)])||[]){if(P.lvl||roomShut(R0.x,R0.y))continue;const [x0,y0]=scr(R0.x*TS,R0.y*TS),w=R0.w*TS,h=R0.h*TS,g=part?lc:lx,shown=h-((P.y/TS|0)>=R0.y+R0.h?104:0);   // a tall wall between you and the room covers the bottom of it
     g.save();g.beginPath();g.rect(x0,y0-104,w,shown+104);g.clip();
     if(!part){g.fillStyle=`rgba(0,0,0,${.5*DL})`;g.fillRect(x0,y0-104,w,h+104)}
-    if(R0.east!=null&&doorOpen[idx(R0.x+R0.w,R0.y+R0.east)]){const t=y0+R0.east*TS,e=x0+w;g.fillStyle=part?`rgba(190,140,72,${.16*DL})`:`rgba(0,0,0,${.6*DL})`;g.beginPath();[[e,t],[e,t+26],[e-62,t+50],[e-62,t+20]].forEach(([X,Y],i)=>i?g.lineTo(Math.round(X),Math.round(Y)):g.moveTo(Math.round(X),Math.round(Y)));g.closePath();g.fill()}
-    for(const [V,E] of [[R0.winW,0],[R0.winE,1]])for(const wy of V||[])for(let q=0;q<2;q++)for(let r=0;r<2;r++){const a=14+q*35,b=a+32,t=y0+wy*TS+4+r*15,s=.42,pt=(d,y)=>[E?x0+w-d:x0+d,y+d*s];g.fillStyle=part?`rgba(190,140,72,${.2*DL})`:`rgba(0,0,0,${.75*DL})`;g.beginPath();[pt(a,t),pt(b,t),pt(b,t+13),pt(a,t+13)].forEach(([X,Y],i)=>i?g.lineTo(Math.round(X),Math.round(Y)):g.moveTo(Math.round(X),Math.round(Y)));g.closePath();g.fill()}
+    if(R0.east!=null&&doorOpen[idx(R0.x+R0.w,R0.y+R0.east)]){const t=y0+R0.east*TS,e=x0+w;g.fillStyle=part?`rgba(${SUN_C},${.16*DL})`:`rgba(0,0,0,${.6*DL})`;g.beginPath();[[e,t],[e,t+26],[e-62,t+50],[e-62,t+20]].forEach(([X,Y],i)=>i?g.lineTo(Math.round(X),Math.round(Y)):g.moveTo(Math.round(X),Math.round(Y)));g.closePath();g.fill()}
+    for(const [V,E] of [[R0.winW,0],[R0.winE,1]])for(const wy of V||[])for(let q=0;q<2;q++)for(let r=0;r<2;r++){const a=14+q*35,b=a+32,t=y0+wy*TS+4+r*15,s=.42,pt=(d,y)=>[E?x0+w-d:x0+d,y+d*s];g.fillStyle=part?`rgba(${SUN_C},${.2*DL})`:`rgba(0,0,0,${.75*DL})`;g.beginPath();[pt(a,t),pt(b,t),pt(b,t+13),pt(a,t+13)].forEach(([X,Y],i)=>i?g.lineTo(Math.round(X),Math.round(Y)):g.moveTo(Math.round(X),Math.round(Y)));g.closePath();g.fill()}
     g.restore()}}

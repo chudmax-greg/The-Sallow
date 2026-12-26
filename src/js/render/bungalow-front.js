@@ -33,7 +33,7 @@ function bungImg(b){let c=bungCache.get(b);if(c)return c;const W=b.w*TS,H=104,G=
     // creeper up the east corner
     for(let k=0;k<9;k++){let x=OX+W-3-(hh(k,1,b.x)*30|0);const t=OY-26-(hh(k,2,b.x)*66|0);for(let y=OY-1;y>t;y--){f(x,y,1,1,'#2a3420');if(hh(y,k,5)<.6){const q=x-4+(hh(y,k,6)*8|0);f(q,y,3,2,['#3d5a2a','#34502a','#4a6632','#2e4422'][(hh(y,k,7)*4)|0])}if(hh(y,k,8)<.3)x+=hh(y,k,9)<.5?-1:1}}});
   c._ox=OX;c._oy=OY;bungCache.set(b,c);return c}
-function drawBungalow(b){const [px,py]=scr(b.x*TS,(b.y+b.h)*TS),im=bungImg(b),d=b.doors[0];lc.drawImage(im,px-im._ox,py-im._oy);
+function drawBungalow(b){const [px,py]=scr(b.x*TS,(b.y+b.h)*TS),im=bungImg(b),d=b.doors[0];lc.drawImage(im,px-im._ox,py-im._oy);lampPanes(b);
   lc.save();lc.beginPath();lc.rect(px,py-84,b.w*TS,92);lc.clip();drawDoor0(d.x,d.y,false,true);lc.restore();
   const [dx]=scr(d.x*TS,0);for(const x of [dx-4,dx+32]){rect(x,py-86,4,84,CREAM);rect(x+3,py-86,1,84,CREAM_LO)}rect(dx-7,py-91,46,6,CREAM);rect(dx-7,py-91,46,1,CREAM_HI);rect(dx-7,py-85,46,1,'#3b2f22');
   drawBar(d.x,d.y,dx,py-(BARS.get(idx(d.x,d.y))&&BARS.get(idx(d.x,d.y)).t==='chain'?16:32),'face');

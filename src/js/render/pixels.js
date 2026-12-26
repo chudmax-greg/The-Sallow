@@ -10,27 +10,43 @@ function blob(f,cx0,cy0,r,col,dens=1){for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x+
 const MOSS=['#3d4a2a','#4a5a32','#34402a','#55683a'];
 function canopy(f,bl,pal){const [dk,md,lt,hl,edge]=pal;for(const [x,y,r] of bl)blob(f,x,y+2,r+1,edge);for(const [x,y,r] of bl)blob(f,x,y,r,dk);for(const [x,y,r] of bl)blob(f,x-2,y-2,Math.round(r*.72),md,.92);for(const [x,y,r] of bl)blob(f,x-4,y-4,Math.round(r*.4),lt,.85);for(const [x,y,r] of bl)blob(f,x-5,y-5,Math.max(1,Math.round(r*.16)),hl,.7);
   for(const [x,y,r] of bl)for(let k=0;k<r*2;k++){const a=Math.random()*6.28,d=r*(.75+Math.random()*.3);f(Math.round(x+Math.cos(a)*d),Math.round(y+Math.sin(a)*d),1,1,Math.random()<.5?edge:dk)}}
-const TREES=[0,1,2,3,4,5,6,7,8].map(v=>{
-  if(v<3)return mk(72,96,f=>{f(22,92,28,3,'rgba(0,0,0,.35)');
-    const br=(x,y,a,l,w,dpt)=>{const n=Math.ceil(l);for(let i=0;i<n;i++){const px=Math.round(x+Math.cos(a)*i),py=Math.round(y+Math.sin(a)*i),ww=Math.max(1,Math.round(w*(1-i/n*.5)));f(px-(ww>>1),py,ww,1,'#2a2019');if(ww>1)f(px-(ww>>1),py,1,1,'#4a3a2c');if(ww>2)f(px+(ww>>1)-1,py,1,1,'#1c1510')}
-      if(dpt<4){const ex=x+Math.cos(a)*l,ey=y+Math.sin(a)*l;br(ex,ey,a-.35-Math.random()*.4,l*.62,w*.6,dpt+1);br(ex,ey,a+.3+Math.random()*.4,l*.58,w*.6,dpt+1);if(Math.random()<.4)br(ex,ey,a+(Math.random()-.5)*.3,l*.5,w*.5,dpt+1)}};
-    for(let y=58;y<94;y++){const w=y>88?9:6;f(36-(w>>1),y,w,1,'#2a2019');f(36-(w>>1),y,2,1,'#4a3a2c');f(36+(w>>1)-2,y,2,1,'#1c1510');if(Math.random()<.2)f(35,y,1,2,'#1c1510')}
-    br(36,60,-1.57-.55,22,5,0);br(37,62,-1.57+.6,20,5,0);br(36,58,-1.57+.05,24,5,0);
-    if(v>0)for(let y=62;y<92;y++)if(Math.random()<.6)f(32+R(0,8),y,1,1,MOSS[R(0,3)]);
-    if(v===2)for(let k=0;k<9;k++){const x=R(14,58);let y=R(10,30);for(let j=0;j<R(6,16);j++){f(x+(j%3?0:1),y+j,1,1,'#2e4422');if(j%2)f(x-1,y+j,1,1,'#4a6a32')}}
-    for(let k=0;k<18;k++)f(R(10,62),R(4,52),2,1,['#4a4030','#5a4a32','#3e3a26'][k%3])});
-  if(v<6)return mk(64,100,f=>{f(18,96,28,3,'rgba(0,0,0,.35)');for(let y=74;y<96;y++){f(29,y,6,1,'#2a2019');f(29,y,2,1,'#3e3024')}
-    for(let t=0;t<5;t++){const y0=6+t*14,w0=8+t*6;for(let r=0;r<18;r++){const ww=Math.round(w0*(r+3)/20)+(Math.random()<.4?1:0);const y=y0+r;f(32-ww,y,ww*2,1,'#1c2a1a');f(32-ww,y,Math.max(1,ww-2),1,r%4===0?'#2c3e24':'#24341f');f(32-ww,y,2,1,'#3a4e2e');f(32+ww-2,y,2,1,'#141e12');if(r%3===0&&ww>3){f(32-ww-1,y,1,1,'#24341f');f(32+ww,y,1,1,'#141e12')}}}
-    for(let k=0;k<40;k++)f(R(12,52),R(10,82),1,1,['#3a4e2e','#141e12','#2c3e24'][k%3]);if(v===5)for(let k=0;k<12;k++)f(R(14,50),R(20,80),1,1,'#4a3a2a')});
-  return mk(88,104,f=>{f(22,99,46,4,'rgba(0,0,0,.35)');for(let y=58;y<100;y++){const w=y>94?14:9;f(44-(w>>1),y,w,1,'#2c221b');f(44-(w>>1),y,2,1,'#463628');f(44+(w>>1)-2,y,2,1,'#1c1510');if(Math.random()<.25)f(42+R(0,3),y,1,2,'#1c1510')}
-    f(34,97,6,3,'#2c221b');f(48,97,7,3,'#2c221b');f(39,70,4,2,'#2c221b');
-    const bl=[[44,36,22],[24,44,15],[64,44,15],[44,18,15],[30,26,13],[58,26,13],[36,52,12],[54,52,12]];canopy(f,bl,['#1c2a18','#273a20','#34492a','#45603a','#0e1610']);
-    for(let k=0;k<(v===8?10:5);k++){const x=R(18,70);for(let y=R(46,58);y<R(62,82);y++){f(x+(y%5?0:1),y,1,1,'#2e4422');if(y%3===0)f(x-1,y,1,1,'#4a6a32')}}
-    if(v===7)for(let k=0;k<14;k++)f(R(16,72),R(10,60),2,2,'#6a3a24')})});
-const BUSHES=[0,1,2].map(v=>mk(42,32,f=>{f(6,28,30,3,'rgba(0,0,0,.3)');const bl=[[21,18,11],[11,20,8],[31,20,8],[18,10,8],[27,11,7]];canopy(f,bl,v===2?['#26301c','#323e24','#404e2c','#55663a','#10160c']:['#1e2c1a','#28381f','#34482a','#4a6238','#0e140c']);
-  if(v===1)for(let k=0;k<12;k++){const x=R(6,34),y=R(6,24);f(x,y,2,2,'#7a2a2a');f(x,y,1,1,'#a84a40')}if(v===2)for(let k=0;k<9;k++){const x=R(6,34),y=R(4,22);f(x,y,2,2,'#c8c090');f(x+1,y+1,1,1,'#8a7a40')}}));
-const GRASS=[0,1,2,3,4,5].map(v=>{const bl=[];for(let b=0;b<R(8,14);b++)bl.push([R(2,15),R(6,v>3?20:13),Math.random()<.2,['#4a5a30','#5a6a38','#3d4a28','#62703e','#6e7a46'][R(0,4)],Math.random()<.5?1:-1]);
-  return [0,1].map(fr_=>mk(18,22,f=>{for(const [bx,h,seedy,col,dir] of bl){let x=bx;for(let i=0;i<h;i++){if(i>h*.45&&i%3===0)x+=(fr_?1:0)*dir+(i>h*.7?(fr_?1:0):0)*(dir>0?1:0);f(x,21-i,1,1,i<3?'#2e3a20':(i>h-3?hex2(col,14):col))}if(seedy){f(x,21-h-2,1,3,'#8a7a4a');f(x-1,21-h-1,1,1,'#9a8a5a')}}}))});
+// ---------- a dying county: trees, brush and weeds ----------
+// 0-2 bare, 3-6 dying (broken crowns, a few leaves that won't let go, bark coming off), 7 the odd one still in leaf, 8-10 pines browning from the bottom up, 11 a snapped trunk
+const DEADLEAF=['#5a4a2a','#6a5a30','#4c4426','#7a6636'],BARK=['#2a2019','#4a3a2c','#1c1510'];
+const treeFoot=(f,cx,y,w)=>{f(cx-w,y,w*2,2,'rgba(0,0,0,.28)');f(cx-(w*.6|0),y+2,(w*1.2)|0,1,'rgba(0,0,0,.2)')};
+function treeLimbs(f,tips,o){const br=(x,y,a,l,w,d)=>{const n=Math.ceil(l),cut=d>0&&Math.random()<o.broken;for(let i=0;i<(cut?n*.5:n);i++){const px=Math.round(x+Math.cos(a)*i),py=Math.round(y+Math.sin(a)*i),ww=Math.max(1,Math.round(w*(1-i/n*.45)));f(px-(ww>>1),py,ww,1,BARK[0]);if(ww>1)f(px-(ww>>1),py,1,1,BARK[1]);if(ww>2)f(px+(ww>>1)-1,py,1,1,BARK[2])}
+    if(cut)return;const ex=x+Math.cos(a)*l,ey=y+Math.sin(a)*l;if(d>=o.depth){tips.push([ex,ey]);return}
+    br(ex,ey,a-.3-Math.random()*.45,l*.64,w*.62,d+1);br(ex,ey,a+.28+Math.random()*.45,l*.6,w*.62,d+1);if(Math.random()<.45)br(ex,ey,a+(Math.random()-.5)*.35,l*.55,w*.5,d+1)};
+  for(const [x,y,a,l,w] of o.limbs)br(x,y,a,l,w,0)}
+function treeTrunk(f,cx,y0,y1,w,peel){for(let y=y0;y<y1;y++){const k=y>y1-6?w+(y-(y1-6)):w;f(cx-(k>>1),y,k,1,BARK[0]);f(cx-(k>>1),y,2,1,BARK[1]);f(cx+(k>>1)-2,y,2,1,BARK[2]);if(Math.random()<.22)f(cx-1+R(-1,1),y,1,2,BARK[2])}
+  for(let k=0;k<peel;k++){const y=R(y0+3,y1-14),h=R(3,7),x=cx-(w>>1)+R(1,Math.max(1,w-4));f(x,y,2,h,'#43362a');f(x,y+1,1,h-2,'#54463a');f(x+2,y+h-2,1,3,'#1c1510')}
+  f(cx-w+1,y1-3,w>>1,3,BARK[0]);f(cx+(w>>1),y1-2,(w>>1)+1,2,BARK[0])}
+const TREES=[0,1,2,3,4,5,6,7,8,9,10,11].map(v=>{
+  if(v<3)return mk(72,96,f=>{treeFoot(f,36,92,9);treeLimbs(f,[],{depth:4,broken:.06,limbs:[[36,60,-2.12,22,5],[37,62,-.97,20,5],[36,58,-1.52,24,5]]});treeTrunk(f,36,58,94,6,v)});
+  if(v<7)return mk(92,112,f=>{const tips=[];treeFoot(f,46,107,12);
+    treeLimbs(f,tips,{depth:4,broken:v===5?.22:.12,limbs:[[45,66,-2.3,26,7],[47,68,-.8,v===4?14:25,7],[46,62,-1.75,27,7],[47,62,-1.25,v===6?12:23,6]]});treeTrunk(f,46,60,109,10,3+(v&1));
+    const keep=[.1,.2,.06,.28][v-3];for(const [x,y] of tips)if(Math.random()<keep)for(let k=0;k<R(4,9);k++)f(Math.round(x)+R(-4,4),Math.round(y)+R(-3,5),R(1,2),R(1,2),DEADLEAF[R(0,3)]);
+    for(let k=0;k<12;k++)f(46+R(-26,26),R(103,110),2,1,DEADLEAF[R(0,3)])});   // what has already come down
+  if(v===7)return mk(88,104,f=>{const tips=[];treeFoot(f,44,99,12);treeLimbs(f,tips,{depth:3,broken:.05,limbs:[[43,60,-2.2,22,6],[45,60,-.9,22,6],[44,56,-1.57,24,6]]});treeTrunk(f,44,56,100,9,1);
+    const bl=[[44,38,17],[26,46,12],[62,45,12],[44,20,12],[31,29,10],[58,28,9]];canopy(f,bl,['#2c2718','#3e3520','#52452a','#665735','#16130c']);
+    for(let k=0;k<130;k++){const b=bl[R(0,5)],a=Math.random()*6.28,d=Math.random()*b[2];f(Math.round(b[0]+Math.cos(a)*d),Math.round(b[1]+Math.sin(a)*d),2,1,DEADLEAF[R(0,3)])}});
+  if(v<11)return mk(64,100,f=>{treeFoot(f,32,95,9);f(31,12,2,64,'#33281e');for(let y=22;y<96;y++){f(29,y,6,1,'#2a2019');f(29,y,2,1,'#3e3024')}
+    const sick=[2.6,1.6,3.4][v-8],P0=[['#26261a','#333123','#423e2c','#171610'],['#33291a','#4a3b22','#5e4c2c','#1f180e']];
+    for(let t=0;t<5;t++){const y0=6+t*14,w0=8+t*6,gapL=Math.random()<.18*t,gapR=Math.random()<.18*t;for(let r=0;r<18;r++){const y=y0+r,full=Math.round(w0*(r+3)/20),brown=t+r/18+Math.random()*1.1>sick,[a,b,c,d]=P0[brown?1:0];
+        if(t>=sick+.6&&r%3){if(r%3===1){const l=(full*.8)|0;f(32-l,y,l*2,1,'#2a2019')}continue}   // the lowest boughs have dropped their needles
+        const L=gapL&&r>5?full>>1:full+(Math.random()<.4?1:0),Q=gapR&&r>7?full>>1:full+(Math.random()<.4?1:0);
+        f(32-L,y,L+Q,1,a);f(32-L,y,Math.max(1,L+Q-3),1,r%4===0?b:a);f(32-L,y,2,1,c);f(32+Q-2,y,2,1,d);if(r%3===0&&full>3){f(32-L-1,y,1,1,b);f(32+Q,y,1,1,d)}}}
+    for(let k=0;k<34;k++)f(32+R(-22,22),R(92,98),R(1,3),1,['#5e4c2c','#4a3b22'][k&1])});
+  return mk(60,72,f=>{treeFoot(f,30,67,11);treeLimbs(f,[],{depth:2,broken:.4,limbs:[[26,46,-2.7,13,4],[34,40,-.4,11,4]]});treeTrunk(f,30,30,69,10,4);for(let k=0;k<10;k++){const h=Math.max(1,Math.round(17-k*1.7+R(-2,2)));f(25+k,31-h,1,h,k<2?BARK[1]:k>7?BARK[2]:BARK[0]);if(k>1&&k<8&&k%2)f(25+k,31-h,1,R(2,4),'#5e4e3a')}})});
+const treeOf=i=>TREES[(shade[i]*TREES.length)|0];
+// dead brush: a tangle of canes; 1 keeps a few shriveled berries, 3 still holds its dead leaves
+const BUSHES=[0,1,2,3].map(v=>mk(42,32,f=>{f(12,28,18,2,'rgba(0,0,0,.28)');const tips=[],cane=(x,y,a,l,w)=>{for(let i=0;i<l;i++){const px=Math.round(x+Math.cos(a)*i),py=Math.round(y+Math.sin(a)*i+i*i*.012);f(px,py,w,1,i%4===0?'#5e4c38':'#33281e');if(i>4&&Math.random()<.17){const s=Math.random()<.5?-1:1;for(let j=1;j<R(3,6);j++)f(px+s*j,py-j,1,1,'#40332a')}}tips.push([x+Math.cos(a)*l,y+Math.sin(a)*l+l*l*.012])};
+  for(let k=0;k<(v===2?13:19);k++)cane(21+R(-5,5),28,-1.57+(k/(v===2?12:18)-.5)*2.5+(Math.random()-.5)*.25,R(10,v===2?17:21),k%4===0?2:1);
+  if(v===3)for(let k=0;k<70;k++){const [x,y]=fpick(tips);f(Math.round(x+(21-x)*Math.random()*.7)+R(-3,3),Math.round(y+(26-y)*Math.random()*.6)+R(-2,3),R(1,3),R(1,2),DEADLEAF[R(0,3)])}
+  else for(let k=0;k<7;k++){const [x,y]=fpick(tips);f(Math.round(x),Math.round(y),2,1,DEADLEAF[R(0,3)])}
+  if(v===1)for(let k=0;k<6;k++){const [x,y]=fpick(tips);f(Math.round(x),Math.round(y)+1,2,2,'#3a1a1a');f(Math.round(x),Math.round(y)+1,1,1,'#5c2c28')}}));
+const GRASS=[0,1,2,3,4,5].map(v=>{const bl=[];for(let b=0;b<R(5,10);b++)bl.push([R(2,15),R(6,v>3?20:13),Math.random()<.2,['#5c5532','#6b623a','#4a4429','#776c42','#82764c'][R(0,4)],Math.random()<.5?1:-1]);
+  return [0,1].map(fr_=>mk(18,22,f=>{for(const [bx,h,seedy,col,dir] of bl){let x=bx;for(let i=0;i<h;i++){if(i>h*.45&&i%3===0)x+=(fr_?1:0)*dir+(i>h*.7?(fr_?1:0):0)*(dir>0?1:0);f(x,21-i,1,1,i<3?'#363220':(i>h-3?hex2(col,14):col))}if(seedy){f(x,21-h-2,1,3,'#8a7a4a');f(x-1,21-h-1,1,1,'#9a8a5a')}}}))});
 const CARS=[['#6e3a22','#5a2e1a'],['#4f4438','#40372d'],['#3d4a4e','#31393c'],['#5e5226','#4a401d']].map(([a,b])=>{const A=hex2(a,14),B2=hex2(a,-22);return[
   mk(70,48,f=>{f(4,42,62,5,'rgba(0,0,0,.4)');f(2,20,66,20,a);f(2,20,66,2,A);f(2,36,66,4,b);f(2,38,66,2,B2);f(0,26,3,10,'#3a3632');f(67,26,3,10,'#3a3632');
     f(16,6,36,16,b);f(18,6,32,2,hex2(b,16));f(18,8,14,12,'#141a1e');f(35,8,14,12,'#141a1e');f(20,9,4,8,'#3a4a52');f(37,9,3,7,'#2e3c44');f(33,8,2,12,b);

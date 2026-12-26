@@ -120,6 +120,9 @@ render/room-maker.js
 render/building-fronts.js
 render/town-art.js
 render/render.js
+render/lamplight.js
+render/shadows.js
+render/puddles.js
 render/post.js
 render/vision.js
 render/grass-art.js
