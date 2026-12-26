@@ -25,6 +25,7 @@ world/more-buildings.js
 world/hollow-creek.js
 world/town-plans.js
 world/new-warwick.js
+world/road-bends.js
 render/ground.js
 audio/audio.js
 audio/atmosphere.js
@@ -85,6 +86,8 @@ world/kept-in.js
 zombies/town-dead.js
 zombies/migration.js
 world/tall-grass.js
+npcs/traces.js
+zombies/follower.js
 world/drifter-marks.js
 npcs/the-fallen.js
 items/looting.js

@@ -56,5 +56,5 @@ function packUsed(){return INV.slots.filter(Boolean).length}
 // death: the pack spills where you fell; your equipment, bank and stash stay yours
 function spillPack(){const stacks=INV.slots.filter(Boolean);INV.slots.fill(null);invDirty=1;if(stacks.length)items.push({x:P.x,y:P.y,kind:'pack',stacks,fell:1});return stacks}
 function pickupPack(o){const left=[];for(const s of o.stacks){const r=invAdd(s.k,s.n||1,s.dur);if(r>0)left.push(isW(s.k)?s:{k:s.k,n:r})}
-  if(left.length){o.stacks=left;msg('You took what fit. The rest is still in the pack.')}else{items.splice(items.indexOf(o),1);msg('You got your pack back.')}sfx('loot')}
+  if(left.length){o.stacks=left;msg('You took what fit. The rest is still in the pack.')}else{items.splice(items.indexOf(o),1);msg(o.tr?'That was all there was in it.':'You got your pack back.')}sfx('loot')}
 

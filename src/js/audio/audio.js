@@ -98,7 +98,7 @@ function audioTick(dt){if(!AC||MUTED)return;
   const night=clock>=20||clock<5,rural=urb(P.x/TS|0,P.y/TS|0)<.2&&!P.lvl&&!indoor;
   if(rural&&!night&&!ENV.hush&&clock>=6&&clock<18.5&&Math.random()<dt*.18)sfx('bird',rnd(.5,1),P.x+rnd(-700,700),P.y+rnd(-500,500));
   for(const t of torches)if(!t.lamp&&Math.abs(t.x-P.x)<300&&Math.abs(t.y-P.y)<300&&Math.random()<dt*2)sfx('crackle',.7,t.x,t.y);
-  if(Math.random()<dt*.22){const c=Z.filter(z=>!z.dormant&&z.state!=='chase'&&Math.abs(z.x-P.x)<950&&Math.abs(z.y-P.y)<950);if(c.length)sfx('moan',rnd(.6,1),...(z=>[z.x,z.y])(c[Math.random()*c.length|0]))}
+  if(Math.random()<dt*.22){const c=Z.filter(z=>!z.dormant&&z.state!=='chase'&&z.state!=='shadow'&&Math.abs(z.x-P.x)<950&&Math.abs(z.y-P.y)<950);if(c.length)sfx('moan',rnd(.6,1),...(z=>[z.x,z.y])(c[Math.random()*c.length|0]))}
   // footsteps: yours, the dead's (a dragging shuffle), townsfolk
   if(!P.dead){const m=Math.hypot(P.x-(P._sx??P.x),P.y-(P._sy??P.y));P._sx=P.x;P._sy=P.y;P._sw=(P._sw||0)+m;const run=m>dt*190;if(P._sw>(run?40:30)){P._sw=0;{const sf=surfOf(P.x,P.y);sfx(sf,run?.55:.32);if(sf==='step_wood')boardCreak(P.x,P.y,0)}}}
   let zs=0;for(const z of Z){if(z.dormant||Math.abs(z.x-P.x)>300||Math.abs(z.y-P.y)>300)continue;const m=Math.hypot(z.x-(z._sx??z.x),z.y-(z._sy??z.y));z._sx=z.x;z._sy=z.y;z._sw=(z._sw||0)+m;if(z._sw>44&&zs<4){z._sw=0;zs++;sfx('zstep',.8,z.x,z.y);if(surfOf(z.x,z.y)==='step_wood')boardCreak(z.x,z.y,1)}}

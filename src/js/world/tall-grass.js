@@ -3,13 +3,13 @@
 // So a path is always there because something went that way: you, the living, or the dead. Do not draw one for show.
 // The dead who were already somewhere when you came get the path they came in on (cameIn), and it ends where they are.
 // Grass is kept in 16 px squares, stamped with the hour it was last walked on. GRASS_AREA is where it grows; widen that to cover more of the map.
-const GRASS_AREA=[40,1345,405,1531],TG_CFG={cover:.545,flat:11,low:19,bent:27};   // hours: flat until, then low, then bent, then as before
+const GRASS_AREA=[40,1345,586,1531],TG_CFG={cover:.545,flat:11,low:19,bent:27};   // hours: flat until, then low, then bent, then as before
 const TALL=new Uint8Array(MW*MH_W);
 (()=>{const [X0,Y0,X1,Y1]=GRASS_AREA,near=(x,y,m,f)=>{for(let j=-m;j<=m;j++)for(let i=-m;i<=m;i++)if(f(idx(clamp(x+i,0,MW-1),clamp(y+j,0,MH_W-1))))return true;return false};
   const v=(x,y,c,k)=>{const fx=x/c,fy=y/c,ix=fx|0,iy=fy|0,tx=fx-ix,ty=fy-iy,s=t=>t*t*(3-2*t),a=hh(ix,iy,k),b=hh(ix+1,iy,k),d=hh(ix,iy+1,k),e=hh(ix+1,iy+1,k);return (a+(b-a)*s(tx))*(1-s(ty))+(d+(e-d)*s(tx))*s(ty)};
   for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const k=idx(x,y);if(map[k]!==T.GROUND||bIdx[k]>=0)continue;
     if(SETTLEMENTS.some(s=>Math.abs(s.cx/TS-x)<s.rx/TS+5&&Math.abs(s.cy/TS-y)<s.ry/TS+5))continue;
-    const n=v(x,y,17,71)*.62+v(x,y,6,72)*.38+(near(x,y,7,q=>map[q]===T.DIRT||map[q]===T.ROAD)?.05:0);if(n<TG_CFG.cover)continue;
+    const n=v(x,y,17,71)*.62+v(x,y,6,72)*.38+(near(x,y,7,q=>map[q]===T.DIRT||map[q]===T.ROAD)?.05:0);if(n<TG_CFG.cover-(x>=ROAD_WEST?inBend(x,y)?.2:.05:0)||x>TOWN.x0-12&&y>1492||x>ROAD_WEST&&SETTLEMENTS_NEAR(x,y))continue;
     if(near(x,y,1,q=>map[q]===T.ROAD||map[q]===T.DIRT||map[q]===T.DOOR||COB[q])||near(x,y,2,q=>bIdx[q]>=0||map[q]===T.PAL))continue;TALL[k]=1}})();
 const TGB=new Map(),tgKey=(cx,cy)=>(cy>>6)*4096+(cx>>6),tgI=(cx,cy)=>(cy&63)*64+(cx&63),isTall=(x,y)=>x>=0&&y>=0&&x<MW*TS&&y<MH_W*TS&&TALL[idx(x/TS|0,y/TS|0)]===1;
 function tgStamp(cx,cy,hr,d){if(!TALL[idx(cx>>1,cy>>1)])return;const k=tgKey(cx,cy);let b=TGB.get(k);if(!b)TGB.set(k,b={t:new Float32Array(4096),d:new Uint8Array(4096)});const i=tgI(cx,cy);if(hr>=b.t[i]){b.t[i]=hr;b.d[i]=d}}
@@ -38,7 +38,7 @@ function grassPost(p){const hr=worldHr();if(hr-(p.trk==null?-99:p.trk)<20)return
 function livingWay(x,y,hr){const tx=x/TS|0,ty=y/TS|0;let r0=null;for(let r=1;r<46&&!r0;r++)for(let i=-r;i<=r&&!r0;i++)for(const [a,b] of [[i,-r],[i,r],[-r,i],[r,i]]){const X=tx+a,Y=ty+b;if(X<0||Y<0||X>=MW||Y>=MH_W)continue;const t=map[idx(X,Y)];if(t===T.DIRT||t===T.ROAD){r0=[X,Y];break}}
   if(!r0)return;const w=findPath(r0[0]*TS+16,r0[1]*TS+16,x,y,(a,b)=>passZ(a,b)&&bIdx[idx(a,b)]<0,20000);if(!w)return;let q={x:r0[0]*TS+16,y:r0[1]*TS+16};for(let k=2;k<w.length+3;k+=4){const p=w[Math.min(k,w.length-1)],d=Math.hypot(p.x-q.x,p.y-q.y),a=Math.atan2(p.y-q.y,p.x-q.x);for(let i=0;i<=d;i+=9)trample(q.x+(p.x-q.x)*i/Math.max(1,d),q.y+(p.y-q.y)*i/Math.max(1,d),a,9,hr);q=p}}
 const wayDone=new WeakSet();
-function grassLiving(){const [X0,Y0,X1,Y1]=GRASS_AREA;for(const L of [HAP,LOST])for(const o of L){if(wayDone.has(o)||!(o.x>X0*TS&&o.x<X1*TS&&o.y>Y0*TS&&o.y<Y1*TS)||Math.hypot(o.x-P.x,o.y-P.y)>2000)continue;wayDone.add(o);livingWay(o.x,o.y,worldHr()-R(0,3))}}
+function grassLiving(){const [X0,Y0,X1,Y1]=GRASS_AREA;for(const L of [HAP,LOST])for(const o of L){if(wayDone.has(o)||o.tr||!(o.x>X0*TS&&o.x<X1*TS&&o.y>Y0*TS&&o.y<Y1*TS)||Math.hypot(o.x-P.x,o.y-P.y)>2000)continue;wayDone.add(o);livingWay(o.x,o.y,worldHr()-R(0,3))}}
 // ---- saving: only what has not grown back, newest first
 function saveGrass(){const hr=worldHr(),L=[];for(const [k,b] of TGB)for(let i=0;i<4096;i++)if(b.t[i]&&hr-b.t[i]<TG_CFG.bent)L.push([k,i,b.t[i],b.d[i]]);L.sort((a,b)=>b[2]-a[2]);const o={};for(const [k,i,t,d] of L.slice(0,9000))(o[k]||(o[k]=[])).push((i*4+d).toString(36)+'.'+Math.round((hr-t)*2).toString(36));for(const k in o)o[k]=o[k].join(' ');return{hr:Math.round(hr*100)/100,o}}
 function loadGrass(s){TGB.clear();tgEnds.clear();for(const p of TOWN_DEAD.values())p.trk=null;if(!s||!s.o)return;for(const k in s.o){const b={t:new Float32Array(4096),d:new Uint8Array(4096)};for(const q of s.o[k].split(' ')){const [a,h]=q.split('.'),v=parseInt(a,36);b.t[v>>2]=s.hr-parseInt(h,36)/2;b.d[v>>2]=v&3}TGB.set(+k,b)}for(const p of TOWN_DEAD.values())p.trk=s.hr}

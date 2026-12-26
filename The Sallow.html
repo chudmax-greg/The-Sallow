@@ -395,9 +395,22 @@ const mapEl=document.getElementById('mapOv'),mapCanvas=document.getElementById('
 const low=document.createElement('canvas'),lc=low.getContext('2d',{alpha:false}),vigC=document.createElement('canvas'),fogCv=document.createElement('canvas'),fgx=fogCv.getContext('2d'),lightC=document.createElement('canvas'),lx=lightC.getContext('2d');
 low.id='low';cv.parentNode.insertBefore(low,cv);
 let VW=0,VH=0,DPR=1,Sd=2,LW=0,LH=0,EW=0,EH=0,KS=1;const RS=2;
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;cv.style.width=VW+'px';cv.style.height=VH+'px';
-  Sd=Math.max(1,Math.round(Math.min(VW*DPR/(760*RS),VH*DPR/(480*RS))));LW=Math.ceil(VW*DPR/Sd/(2*RS))*2;LH=Math.ceil(VH*DPR/Sd/(2*RS))*2;EW=LW/2;EH=LH/2;KS=Sd*RS/DPR;low.width=LW*RS;low.height=LH*RS;lightC.width=LW;lightC.height=LH;fogCv.width=LW;fogCv.height=LH;low.style.width=(LW*RS*Sd/DPR)+'px';low.style.height=(LH*RS*Sd/DPR)+'px';
+// ---- how much of the world you see. It is the same on every screen: VIEW_AREA is in world pixels, and the window only decides its shape and how big it is drawn.
+// VIEW.z: the zoom now, VIEW.to: where it is gliding to. Any further out than min and you could see the dead being placed (640 px, wakeCell in zombies/county-dead.js).
+// ZW x ZH is what the player sees. LW x LH is the picture that is drawn: a little larger while the zoom is moving, and cut to size at the end (render/post.js), so nothing has to be made anew each frame.
+const VIEW_AREA=960*540,VIEW={z:1.25,to:1.25,min:.9,max:2.2,home:1.25,t:0,rest:0};let ZW=0,ZH=0;
+try{const v=+localStorage.getItem('sallow_zoom');if(v>=VIEW.min&&v<=VIEW.max)VIEW.z=VIEW.to=v}catch(e){}
+const viewSize=z=>{const a=Math.max(.2,VW/Math.max(1,VH)),h=Math.sqrt(VIEW_AREA/a)/z;return[h*a,h]};
+function viewNow(){[ZW,ZH]=viewSize(VIEW.z);KS=VW/ZW;Object.assign(low.style,{width:LW*KS+'px',height:LH*KS+'px',left:-(LW-ZW)/2*KS+'px',top:-(LH-ZH)/2*KS+'px'})}
+function viewBuffer(z){const [w,h]=viewSize(z);LW=Math.ceil(w/2-.001)*2;LH=Math.ceil(h/2-.001)*2;EW=LW/2;EH=LH/2;low.width=LW*RS;low.height=LH*RS;lightC.width=LW;lightC.height=LH;fogCv.width=LW;fogCv.height=LH;
   vigC.width=LW;vigC.height=LH;const vx=vigC.getContext('2d'),vgr=vx.createRadialGradient(LW/2,LH/2,Math.min(LW,LH)*.35,LW/2,LH/2,Math.max(LW,LH)*.75);vgr.addColorStop(0,'rgba(0,0,0,0)');vgr.addColorStop(1,'rgba(0,0,0,.7)');vx.fillStyle=vgr;vx.fillRect(0,0,LW,LH)}
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;cv.style.width=VW+'px';cv.style.height=VH+'px';viewBuffer(Math.min(VIEW.z,VIEW.to));VIEW.rest=VIEW.z===VIEW.to?0:1;viewNow()}
+function zoomBy(k){const z=Math.max(VIEW.min,Math.min(VIEW.max,VIEW.to*k));if(z===VIEW.to)return;VIEW.to=z;VIEW.rest=1;try{localStorage.setItem('sallow_zoom',z.toFixed(3))}catch(e){}}
+// every frame, before anything is drawn
+function zoomTick(){const t=performance.now(),dt=Math.min(.05,(t-VIEW.t)/1000);VIEW.t=t;if(started&&!mapOpen&&(K.Equal||K.Minus)&&!(K.Equal&&K.Minus))zoomBy(Math.exp((K.Equal?1:-1)*dt*1.1));if(!VIEW.rest)return;
+  const g=Math.log(VIEW.to/VIEW.z);if(Math.abs(g)<.0006){VIEW.z=VIEW.to;VIEW.rest+=dt;if(VIEW.rest>1.25){VIEW.rest=0;viewBuffer(VIEW.z)}}else{VIEW.rest=1;VIEW.z*=Math.exp(g*(1-Math.exp(-dt*8)));
+    const need=viewSize(Math.min(VIEW.z,VIEW.to));if(need[0]>LW+.01||need[1]>LH+.01)viewBuffer(Math.max(VIEW.min,Math.floor(Math.min(VIEW.z,VIEW.to)*8)/8))}
+  viewNow()}
 addEventListener('resize',resize);resize();
 
 const TS=32,MW=3520,MH_W=1664,MH=MH_W+160,STRIP_Y0=MH_W+24,TOWN_W=120,TOWN_H=1570,GOAL=60;
@@ -446,7 +459,7 @@ function keyLabel(c){return c.replace(/^Key|^Digit/,'').replace('ShiftLeft','Shi
 const kn=id=>keyLabel(BIND[id]||'');
 function renderKeys(){for(const k of document.querySelectorAll('[data-kn]'))k.textContent=kn(k.dataset.kn);
   const btn=id=>`<button data-rb="${id}" class="${LISTEN===id?'on':''}">${LISTEN===id?'Press a key':kn(id)||'None'}</button>`,row=(k,t)=>`<div class="k"><span>${k}</span><span>${t}</span></div>`,fix=t=>`<kbd>${t}</kbd>`;
-  const G=[['Moving',[[['up','left','down','right'],'Move'],['sprint','Sprint. Makes noise'],['crouch','Crouch. Slow and quiet'],['dodge','Dodge'],['shove','Shove, break free of a grab']]],['Fighting',[[0,'Aim, click to attack','Mouse'],[0,'Hold to aim a gun','Right click'],['block','Block'],['reload','Reload, clear a jam'],['throw','Throw a brick'],[0,'Switch weapon','1 2 3'],['stow','Put weapon away']]],['Doing things',[['interact','Talk, search, open, take'],['leave','Leave what you found'],['heal','Use a bandage'],['lamp','Lantern'],['arrange','Arrange furniture at home']]],['Menus',[['inv','Pack, health, journal, map'],[0,'Pause, or close','Esc'],['mute','Sound'],[0,'Cheats, for testing','F2']]]];
+  const G=[['Moving',[[['up','left','down','right'],'Move'],['sprint','Sprint. Makes noise'],['crouch','Crouch. Slow and quiet'],['dodge','Dodge'],['shove','Shove, break free of a grab']]],['Fighting',[[0,'Aim, click to attack','Mouse'],[0,'Hold to aim a gun','Right click'],['block','Block'],['reload','Reload, clear a jam'],['throw','Throw a brick'],[0,'Switch weapon','1 2 3'],['stow','Put weapon away']]],['Doing things',[['interact','Talk, search, open, take'],['leave','Leave what you found'],['heal','Use a bandage'],['lamp','Lantern'],['arrange','Arrange furniture at home']]],['Menus',[['inv','Pack, health, journal, map'],[0,'Zoom out, zoom in','- ='],[0,'Zoom, smoothly','Ctrl + wheel'],[0,'Pause, or close','Esc'],['mute','Sound'],[0,'Cheats, for testing','F2']]]];
   const col=q=>'<div>'+q.map(([h,L])=>`<h2>${h}</h2>`+L.map(([id,t,k])=>row(k?fix(k):Array.isArray(id)?id.map(btn).join(''):btn(id),t)).join('')).join('')+'</div>';
   for(const el of document.querySelectorAll('.keyList'))el.innerHTML=col([G[0],G[2]])+col([G[1],G[3]])+`<div class="k"><span><button data-rb="reset">Reset</button></span><span>Put every key back</span></div>`}
 function bindKey(id,code){const other=ACTIONS.find(a=>a[0]!==id&&BIND[a[0]]===code);if(other)BIND[other[0]]=BIND[id];BIND[id]=code;try{localStorage.setItem(KEYS_AT,JSON.stringify(BIND))}catch(e){}}
@@ -2130,6 +2143,28 @@ const NW=(()=>{const keep=seed;seed=71932;const X=552,Y=1500,W0=X-20,made=[],
   stations.push({...W.market,kind:'market',label:'Browse the market stalls',noDraw:1},{...W.board,kind:'bounty',label:'Read the bounty board'});
   {const el=STRUCTS.find(q=>q.kind==='elevator'&&q.x>W0);if(el)SITES.elevator={x:(el.x+el.w/2)*TS,y:(el.y+el.h)*TS+40};SITES.depot={x:(X+69)*TS,y:(S+1)*TS+4}}
   seed=keep;return{...W,made}})();
+// ---------- the road out of Warwick, bent ----------
+// The highway from the north gate to Hollow Creek used to be ruled straight, so everything on it was in plain sight. Here it swings round old ground, and what is inside each swing blocks the view.
+// The old line through every bend is left as rough ground: walking straight on is shorter, and you cannot see through it.
+// BENDS: [first x, last x, how many rows it swings (minus is north)]. Keep them clear of farm fences and of the gate. Runs after the towns are laid out and calls nothing that would move the rest of the county.
+const BENDS=[[525,574,-9],[483,524,8],[409,444,-7],[388,408,7]],ROAD_Y=HWY[3],ROAD_WEST=346,ROAD_EAST=586;
+// top row of the road at this x
+function roadRow(x){for(const [a,b,k] of BENDS)if(x>=a&&x<=b){const e=Math.min((b-a)*.38,16),t=clamp(Math.min(x-a,b-x)/e,0,1);return Math.round(ROAD_Y+k*t*t*(3-2*t))}return ROAD_Y}
+const inBend=(x,y)=>{if(!BENDS.some(b=>x>=b[0]&&x<=b[1]))return false;const r=roadRow(x);return r<ROAD_Y?y>r+3&&y<=ROAD_Y+4:y<r-1&&y>=ROAD_Y-3};
+(()=>{const soft=k=>bIdx[k]<0&&[T.GROUND,T.DIRT,T.TREE].includes(map[k]);
+  for(const [a,b] of BENDS)for(let x=a;x<=b;x++)for(let y=ROAD_Y;y<ROAD_Y+3;y++)if(map[idx(x,y)]===T.DIRT)map[idx(x,y)]=T.GROUND;
+  for(const [a,b] of BENDS)for(let x=a-1;x<=b+1;x++){const r=roadRow(x),q=roadRow(x-1),y0=Math.min(r,q),y1=Math.max(r,q)+2;for(let y=y0-1;y<=y1+1;y++){const k=idx(x,y);if(!soft(k))continue;if(y>=y0&&y<=y1)map[k]=T.DIRT;else if(map[k]===T.TREE)map[k]=T.GROUND}}
+  // two empty places on the old line. The road goes round them now, past the front door
+  const E=[placeBuilding('cabin',498,1481,{seed:611,life:'poor',roofC:'shake',wear:3}),placeBuilding('lumber',392,1480,{seed:612,wear:3,paint:'#6b5d4c',trim:'#8b8370',roofC:'tin'})];
+  const by=(x,y,m)=>E.some(e=>{const b=e.b;return x>=b.x-m&&x<b.x+b.w+m&&y>=b.y-m-2&&y<b.y+b.h+m+3});
+  // hedgerow gone wild inside each bend, thick enough to hide a man, with gaps to push through
+  for(let x=ROAD_WEST;x<=ROAD_EAST;x++)for(let y=ROAD_Y-14;y<=ROAD_Y+13;y++){const k=idx(x,y);if(map[k]!==T.GROUND||bIdx[k]>=0||by(x,y,1))continue;let dirt=false;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(map[idx(x+i,y+j)]===T.DIRT)dirt=true;if(dirt)continue;
+    const r=roadRow(x),row=inBend(x,y),edge=Math.min(Math.abs(y-r),Math.abs(y-r-2));
+    // in the bends: two broken lines of trees. Elsewhere: a stand here and there close to the road
+    const clump=hh(x>>3,y>>2,611),odds=row?(edge<=3?.36:.13):edge<=5&&clump>.66?.24:0;
+    if(odds&&hh(x,y,612)<odds&&!(y>=1493&&SETTLEMENTS_NEAR(x,y)))map[k]=T.TREE}})();
+// the two farms people live on: their yards stay open
+function SETTLEMENTS_NEAR(x,y){return DISTRICTS.some(d=>d.way&&x>=d.x0-3&&x<=d.x1+3&&y>=d.y0-3&&y<=d.y1+3)}
 // noise is sampled straight from the hash: the map is far too big to keep a lattice for every scale in memory
 const FN=(()=>{const field=(cell,k)=>(x,y)=>{const fx=x/cell,fy=y/cell,ix=fx|0,iy=fy|0,tx=fx-ix,ty=fy-iy,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty),a=hh(ix,iy,k),b=hh(ix+1,iy,k),c=hh(ix,iy+1,k),d=hh(ix+1,iy+1,k);return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy};
   return{n1:field(170,1),n2:field(38,2),n3:field(9,3)}})();
@@ -2365,7 +2400,7 @@ function audioTick(dt){if(!AC||MUTED)return;
   const night=clock>=20||clock<5,rural=urb(P.x/TS|0,P.y/TS|0)<.2&&!P.lvl&&!indoor;
   if(rural&&!night&&!ENV.hush&&clock>=6&&clock<18.5&&Math.random()<dt*.18)sfx('bird',rnd(.5,1),P.x+rnd(-700,700),P.y+rnd(-500,500));
   for(const t of torches)if(!t.lamp&&Math.abs(t.x-P.x)<300&&Math.abs(t.y-P.y)<300&&Math.random()<dt*2)sfx('crackle',.7,t.x,t.y);
-  if(Math.random()<dt*.22){const c=Z.filter(z=>!z.dormant&&z.state!=='chase'&&Math.abs(z.x-P.x)<950&&Math.abs(z.y-P.y)<950);if(c.length)sfx('moan',rnd(.6,1),...(z=>[z.x,z.y])(c[Math.random()*c.length|0]))}
+  if(Math.random()<dt*.22){const c=Z.filter(z=>!z.dormant&&z.state!=='chase'&&z.state!=='shadow'&&Math.abs(z.x-P.x)<950&&Math.abs(z.y-P.y)<950);if(c.length)sfx('moan',rnd(.6,1),...(z=>[z.x,z.y])(c[Math.random()*c.length|0]))}
   // footsteps: yours, the dead's (a dragging shuffle), townsfolk
   if(!P.dead){const m=Math.hypot(P.x-(P._sx??P.x),P.y-(P._sy??P.y));P._sx=P.x;P._sy=P.y;P._sw=(P._sw||0)+m;const run=m>dt*190;if(P._sw>(run?40:30)){P._sw=0;{const sf=surfOf(P.x,P.y);sfx(sf,run?.55:.32);if(sf==='step_wood')boardCreak(P.x,P.y,0)}}}
   let zs=0;for(const z of Z){if(z.dormant||Math.abs(z.x-P.x)>300||Math.abs(z.y-P.y)>300)continue;const m=Math.hypot(z.x-(z._sx??z.x),z.y-(z._sy??z.y));z._sx=z.x;z._sy=z.y;z._sw=(z._sw||0)+m;if(z._sw>44&&zs<4){z._sw=0;zs++;sfx('zstep',.8,z.x,z.y);if(surfOf(z.x,z.y)==='step_wood')boardCreak(z.x,z.y,1)}}
@@ -3436,6 +3471,7 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
   }
   if(z.stun>0){z.stun=Math.max(0,z.stun-dt);moveCircle(z,z.kx*dt,z.ky*dt,true);z.kx*=.85;z.ky*=.85;return}
   if(z.daze>0){z.daze=Math.max(0,z.daze-dt);z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.recT=0;z.lunge=null;z.dir+=Math.sin(now*3+z.id)*dt*3;moveCircle(z,Math.cos(z.dir)*14*dt,Math.sin(z.dir)*14*dt,true);return}
+  if(FOL.z===z&&shadowMind(z,dt))return;
   // pick whatever this zombie can see or hear: the player, any NPC, or a bandit, all by the same rules
   z.tscan=(z.tscan||0)-dt;
   if(z.tgt&&!zTgtLive(z.tgt)){z.tgt=null;z.prey=null}
@@ -3596,7 +3632,7 @@ function updPacks(dt){const g=gpos();for(let i=PACKS.length-1;i>=0;i--){const pk
     stepPack(pk,dt);if(pk.n<=0&&!pk.live)PACKS.splice(i,1)}}
 // a gunshot carries: packs within earshot turn toward it
 function packHear(x,y,rad){for(const pk of PACKS)if(!pk.live&&Math.hypot(pk.x-x,pk.y-y)<rad*4){pk.route=[[x/TS,y/TS]];pk.wait=0;pk.goal='';pk.rounds=0}}
-function countyHour(){const g=gpos();migrateHour(g);for(let i=0;i<cellLoud.length;i++)if(cellLoud[i]>0)cellLoud[i]=cellLoud[i]<.15?0:cellLoud[i]*.88;if(PACKS.length<PACK_MAX&&Math.random()<.11)makePack();if((clock|0)===9)resettle();hapHour();refillLoot();roadRisks();jobHour()}
+function countyHour(){const g=gpos();migrateHour(g);for(let i=0;i<cellLoud.length;i++)if(cellLoud[i]>0)cellLoud[i]=cellLoud[i]<.15?0:cellLoud[i]*.88;if(PACKS.length<PACK_MAX&&Math.random()<.11)makePack();if((clock|0)===9)resettle();hapHour();traceHour();refillLoot();roadRisks();jobHour()}
 function updCounty(dt){updPacks(dt);countyT-=dt;if(countyT>0)return;countyT=.4;const g=gpos(),cx=g.x/TS/CELL|0,cy=g.y/TS/CELL|0,S=CELL*TS,first=!countyHr;
   if(countyHr!==(clock|0)+1){countyHr=(clock|0)+1;countyHour()}
   const gap=(x,y)=>Math.hypot(Math.max(x*S-g.x,0,g.x-(x+1)*S),Math.max(y*S-g.y,0,g.y-(y+1)*S));
@@ -4111,7 +4147,7 @@ function packUsed(){return INV.slots.filter(Boolean).length}
 // death: the pack spills where you fell; your equipment, bank and stash stay yours
 function spillPack(){const stacks=INV.slots.filter(Boolean);INV.slots.fill(null);invDirty=1;if(stacks.length)items.push({x:P.x,y:P.y,kind:'pack',stacks,fell:1});return stacks}
 function pickupPack(o){const left=[];for(const s of o.stacks){const r=invAdd(s.k,s.n||1,s.dur);if(r>0)left.push(isW(s.k)?s:{k:s.k,n:r})}
-  if(left.length){o.stacks=left;msg('You took what fit. The rest is still in the pack.')}else{items.splice(items.indexOf(o),1);msg('You got your pack back.')}sfx('loot')}
+  if(left.length){o.stacks=left;msg('You took what fit. The rest is still in the pack.')}else{items.splice(items.indexOf(o),1);msg(o.tr?'That was all there was in it.':'You got your pack back.')}sfx('loot')}
 
 // ---------- money and trade: cash is carried (and dropped when you die) unless it's in the bank ----------
 P.cash=0;let BANK_BAL=0,lostCash=0,TRADE=null;const trEl=document.getElementById('trade');
@@ -5034,7 +5070,7 @@ function ailNPC(n,h){if(n.lostId)return;const safe=n.settler||inOutpost(n)||!!n.
   if(n.thirst>=1){n.inv=n.inv||{};if(safe){if(npcPay(n,1))wellFee(n);n.thirst=0;if(n.scav)n.inv.water=Math.max(2,n.inv.water||0)}else if((n.inv.water||0)>0){n.inv.water--;n.thirst=0}else n.hp-=h*HOUR*SURV.parch*n.maxHp/100}   /* parched: the same drain as the player, scaled to their health */
   const W0=n.wounds;if(W0&&W0.length){const calm=!(n.threatT>now-6);
     for(let i=W0.length-1;i>=0;i--){const w=W0[i];
-      if((w.k==='cut'||w.k==='gash')&&!w.on&&w.clot>0){w.clot-=h*HOUR;n.hp-=h*HOUR*(w.k==='gash'?.5:.22);if(!far&&Math.random()<.5)paintBlood(n.x+R(-5,5),n.y+R(-2,5),2)}
+      if((w.k==='cut'||w.k==='gash')&&!w.on&&w.clot>0){w.clot-=h*HOUR;n.hp-=h*HOUR*(w.k==='gash'?.5:.22);if((!far||!inOutpost(n))&&Math.random()<.5)paintBlood(n.x+R(-5,5),n.y+R(-2,5),2)}
       if(!w.on&&calm){w.t=(w.t||0)+h;if(w.t>.2){w.t=0;n.inv=n.inv||{};if((n.inv.bandages||0)>0){n.inv.bandages--;w.on=1}else if(safe&&Math.random()<.5&&npcPay(n,6)){w.on=1;const dc=G.find(d=>d.role==='doctor'&&!d.dead);if(dc&&inOutpost(n))dc.cash=(dc.cash||0)+6}}}
       if(w.on){w.h-=h*(safe?1:.6)*((n.hunger||0)<.8?1:.5);if(w.h<=0)W0.splice(i,1)}}
     // a bite in town does not stay a secret for ever
@@ -5047,7 +5083,8 @@ function ailNPC(n,h){if(n.lostId)return;const safe=n.settler||inOutpost(n)||!!n.
   if(n.hp<=0&&!n.dead){if(f&&sickDrain(npcFev(n))>0)ailDeath(n,'died of a fever',`${n.name} was bitten, and somebody made sure of it before the fever could.`);else if(npcOpen(n,'cut'))ailDeath(n,'bled out',`${n.name} was cut up by somebody, and nobody will say who.`);else ailDeath(n,n.scav&&!inOutpost(n)?'went down on the road':'died of their wounds',`${n.name} just sat down and did not get up.`)}}
 function tickAil(n,dt){n.ailT=(n.ailT||0)+dt;if(n.ailT<1)return;const t=n.ailT;n.ailT=0;ailNPC(n,gameH(t))}
 // work outside the walls is dangerous whether you are watching or not
-function roadRisks(){for(const n of [...G])if(n.scav&&!n.dead&&!inOutpost(n)&&!nearYou(n.x,n.y,1100)){const r=Math.random();if(r<.006)woundNPC(n,'bite');else if(r<.022)woundNPC(n,Math.random()<.3?'ribs':'cut')}}
+function roadRisks(){for(const n of [...G])if(n.scav&&!n.dead&&!inOutpost(n)&&!nearYou(n.x,n.y,1100)){const r=Math.random();if(r<.022)for(let k=0;k<4;k++)trBlood(n.x+R(-22,22),n.y+R(-12,12),R(3,6));   /* it happened somewhere: the place shows it */
+    if(r<.006)woundNPC(n,'bite');else if(r<.022)woundNPC(n,Math.random()<.3?'ribs':'cut')}}
 function ailText(n){const o=[];if(npcOpen(n,'cut'))o.push('bleeding');if(npcOpen(n,'bite'))o.push('hiding one arm');if(npcFev(n)>.45)o.push('flushed and sweating');if(n.wounds&&n.wounds.some(w=>w.k==='ribs'))o.push('holding their side');if(!o.length&&n.wounds&&n.wounds.length)o.push('bandaged');return o.join(', ')}
 function ailLine(n){const k=npcOpen(n,'bite')?'bite':npcFev(n)>.45?'fever':npcOpen(n,'cut')?'cut':n.wounds&&n.wounds.some(w=>w.k==='ribs')?'ribs':null;return k&&Math.random()<.75?pick(AIL_LINES[k]):null}
 // you can help, if you can spare it
@@ -5643,6 +5680,7 @@ function chRender(){const tg=(k,l)=>`<button data-c="t:${k}" class="${CHEAT[k]?'
   <h4>Give</h4><div class="chrow">${b('cash','$100')}${b('ammo','Ammo of every kind')}${b('med','5 bandages')}${b('scrap','25 scrap')}${b('food','Food and oil')}${b('powder','10 powder')}${b('heal','Full health')}</div>
   <div class="chrow"><select id="chGun">${guns}</select>${b('gun','Give gun')}<select id="chMel">${mel}</select>${b('mel','Give weapon')}</div>
   <h4>The dead</h4><div class="chrow">${b('z1','Spawn one, charging')}${b('z10','Horde of 10')}${b('z30','Horde of 30')}${b('dorm','Sleeper at my feet')}${b('kill','Kill everything nearby')}${b('killall','Kill every awake one')}</div>
+  <h4>The road</h4><div class="chrow">${b('road','Go to the road')}${b('fol','Have the nearest one follow me')}${b('tr:gone','Trail near me: nobody there')}${b('tr:dead','a body')}${b('tr:hurt','somebody hurt')}${b('tr:risen','one that got up')}</div>
   <h4>Sound board</h4><div class="chrow"><select id="chSnd">${Object.keys(SFX).map(k=>`<option>${k}</option>`).join('')}</select>${b('snd','Play')}${b('hb','Heartbeat test')}${b('mute',MUTED?'Unmute':'Mute')}</div>
   <h4>Warwick</h4><div class="chrow">${b('breach','Breach the east gate')}${b('repair','Repair every wall')}${b('stash','Stash to 59/60')}${b('npckill','Kill nearest townsperson')}${b('npcheal','Heal all townsfolk')}${b('restock','Restock traders')}${b('deaths',CH_DEATHS?'Hide death log':'Death log')}</div>${CH_DEATHS?deathLogHTML():''}`;
   chDrawMap();chInfo()}
@@ -5653,6 +5691,9 @@ function cheatAct(c){const near=(n)=>{const o=[];for(let i=0;i<n;i++){const z=sp
   if(c.startsWith('t:')){const k=c.slice(2);CHEAT[k]=!CHEAT[k];if(k==='god'&&CHEAT.god){P.hp=100;for(const z of [...P.grabs])releaseGrab(z)}msg(`${k}: ${CHEAT[k]?'on':'off'}`)}
   else if(c.startsWith('tp:')){const p=CH_PLACES()[+c.slice(3)];chTeleport(p[1],p[2])}
   else if(c.startsWith('look:')){try{localStorage.setItem('sallowTestLook'+c[5],c.slice(7));location.reload()}catch(e){msg('Could not switch the farmhouse here.')}}
+  else if(c==='road')chTeleport(580*TS,(roadRow(580)+1)*TS);
+  else if(c==='fol'){const z=Z.filter(z=>folFit(z)&&Math.hypot(z.x-P.x,z.y-P.y)<1400).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];if(z){if(FOL.z)folEnd(FOL.z);folStart(z)}msg(z?'One of them has noticed you.':'None of them close enough. Walk on a little and try again.')}
+  else if(c.startsWith('tr:')){const t=makeTrace(c.slice(3),clamp((P.x/TS|0)+R(-14,14),ROAD_WEST+4,ROAD_EAST-6),1);msg(t?`It starts on the road, ${Math.round(Math.abs(t.way[0][0]-P.x)/TS)} steps ${t.way[0][0]<P.x?'west':'east'} of you.`:'No room for one here. Stand on the road to Hollow Creek.')}
   else if(c==='zap')strike(0);else if(c.startsWith('sh:')){setShade(c.slice(3));chRender()}
   else if(c==='kept')msg(keptInfo());
   else if(c==='htest'){resetTestHouses();msg('Both test houses are back the way they were.')}else if(c==='cutters'){if(invAdd('cutters',1))msg('Pack is full.');else msg('Bolt cutters are in your pack.')}
@@ -6268,7 +6309,7 @@ function fixWeapon(){if(P.repairkit<=0){msg('No repair kit.');return}const t=wor
 function heal(){if(P.action||P.dead||P.atk||P.dodge||P.blocking||P.grabs.length)return;if(P.bandages<=0){msg('No bandages.');return}if(!needBandage())return;sfx('rip');startAction('heal',1.6,'Bandaging',()=>{P.bandages--;applyBandage()})}
 function needBandage(){if(P.hp<hpCap()-.5||P.wounds.some(w=>!w.on)||(P.dirty||0)>.2)return true;msg(P.wounds.length?'A bandage can do no more. Rest, or see a doctor.':"You're not hurt.");return false}
 function applyBandage(){P.band=Math.min(3,P.band+1);const before=P.hp,dw=dressWound(),hurt=P.hp<hpCap()-.5||dw;P.hp=Math.max(P.hp,Math.min(hpCap(),P.hp+20));if(dw)msg(`${WOUND[dw.k].n} dressed. It needs time now.`);P.dirty=Math.max(0,(P.dirty||0)-.55);if(!hurt)msg('You clean the worst of the filth off.');if(P.hp>before)floatAt(P.x,P.y-44,`+${Math.round(P.hp-before)||1}`,'#9fb08a')}
-function itemName(it){if(it.kind==='cash')return`$${it.n} in cash`;if(it.kind==='pack')return'your dropped pack';if(isG(it.kind))return'the '+gunName(it.kind).toLowerCase();if(it.kind==='bandages')return it.n>1?`${it.n} bandages`:'a bandage';if(it.kind==='shells')return`${it.n} shell${it.n>1?'s':''}`;if(MELEE[it.kind])return(it.kind==='brick'||it.kind==='board'?'a ':'the ')+MELEE[it.kind].name.toLowerCase();return{rifle:`${it.n} rifle round${it.n>1?'s':''}`,flares:`${it.n} flare${it.n>1?'s':''}`,rounds:`${it.n} pistol round${it.n>1?'s':''}`,scrap:`${it.n} scrap`,arrows:`${it.n} arrow${it.n>1?'s':''}`,food:`${it.n} tin${it.n>1?'s':''} of food`,water:`${it.n} canteen${it.n>1?'s':''} of water`,booze:it.n>1?`${it.n} bottles of whiskey`:'a bottle of whiskey',drugs:it.n>1?`${it.n} bottles of laudanum`:'a bottle of laudanum',repairkit:it.n>1?`${it.n} repair kits`:'a repair kit',pork:it.n>1?`${it.n} slabs of salt pork`:'a slab of salt pork',fever:it.n>1?`${it.n} packets of fever powder`:'a packet of fever powder',bread:it.n>1?`${it.n} loaves of bread`:'a loaf of bread',veg:'some vegetables',powder:`${it.n} pinch${it.n>1?'es':''} of black powder`,oil:`${it.n} tin${it.n>1?'s':''} of lamp oil`}[it.kind]||`${it.n||1} × ${ITEMS[it.kind]?ITEMS[it.kind].name.toLowerCase():it.kind}`}
+function itemName(it){if(it.kind==='cash')return`$${it.n} in cash`;if(it.kind==='pack')return it.tr?'a dropped pack':'your dropped pack';if(isG(it.kind))return'the '+gunName(it.kind).toLowerCase();if(it.kind==='bandages')return it.n>1?`${it.n} bandages`:'a bandage';if(it.kind==='shells')return`${it.n} shell${it.n>1?'s':''}`;if(MELEE[it.kind])return(it.kind==='brick'||it.kind==='board'?'a ':'the ')+MELEE[it.kind].name.toLowerCase();return{rifle:`${it.n} rifle round${it.n>1?'s':''}`,flares:`${it.n} flare${it.n>1?'s':''}`,rounds:`${it.n} pistol round${it.n>1?'s':''}`,scrap:`${it.n} scrap`,arrows:`${it.n} arrow${it.n>1?'s':''}`,food:`${it.n} tin${it.n>1?'s':''} of food`,water:`${it.n} canteen${it.n>1?'s':''} of water`,booze:it.n>1?`${it.n} bottles of whiskey`:'a bottle of whiskey',drugs:it.n>1?`${it.n} bottles of laudanum`:'a bottle of laudanum',repairkit:it.n>1?`${it.n} repair kits`:'a repair kit',pork:it.n>1?`${it.n} slabs of salt pork`:'a slab of salt pork',fever:it.n>1?`${it.n} packets of fever powder`:'a packet of fever powder',bread:it.n>1?`${it.n} loaves of bread`:'a loaf of bread',veg:'some vegetables',powder:`${it.n} pinch${it.n>1?'es':''} of black powder`,oil:`${it.n} tin${it.n>1?'s':''} of lamp oil`}[it.kind]||`${it.n||1} × ${ITEMS[it.kind]?ITEMS[it.kind].name.toLowerCase():it.kind}`}
 function getInteract(){let best=null,bd=1e9;const consider=(o,d,lim,kind,label)=>{if(d<lim&&d<bd){bd=d;best={o,kind,label}}};
   for(const it of items)consider(it,dist(P,it),34,'item',`Pick up ${itemName(it)}`);
   nearConts(P.x-90,P.y-90,P.x+90,P.y+90,c=>{if(!c.searched&&!c.off)consider(c,dist(P,c),c.car?72:c.wagon?60:46,'cont',c.car?'Search the car':c.kind==='Cellar'?'Open the root cellar':c.kind==='Outhouse'?'Search the outhouse':`Search the ${c.kind.toLowerCase()}`)});
@@ -6573,13 +6614,13 @@ function trekOn(z){const T0=z.trek,dx=T0.x-z.x,dy=T0.y-z.y,d=Math.hypot(dx,dy);
 // So a path is always there because something went that way: you, the living, or the dead. Do not draw one for show.
 // The dead who were already somewhere when you came get the path they came in on (cameIn), and it ends where they are.
 // Grass is kept in 16 px squares, stamped with the hour it was last walked on. GRASS_AREA is where it grows; widen that to cover more of the map.
-const GRASS_AREA=[40,1345,405,1531],TG_CFG={cover:.545,flat:11,low:19,bent:27};   // hours: flat until, then low, then bent, then as before
+const GRASS_AREA=[40,1345,586,1531],TG_CFG={cover:.545,flat:11,low:19,bent:27};   // hours: flat until, then low, then bent, then as before
 const TALL=new Uint8Array(MW*MH_W);
 (()=>{const [X0,Y0,X1,Y1]=GRASS_AREA,near=(x,y,m,f)=>{for(let j=-m;j<=m;j++)for(let i=-m;i<=m;i++)if(f(idx(clamp(x+i,0,MW-1),clamp(y+j,0,MH_W-1))))return true;return false};
   const v=(x,y,c,k)=>{const fx=x/c,fy=y/c,ix=fx|0,iy=fy|0,tx=fx-ix,ty=fy-iy,s=t=>t*t*(3-2*t),a=hh(ix,iy,k),b=hh(ix+1,iy,k),d=hh(ix,iy+1,k),e=hh(ix+1,iy+1,k);return (a+(b-a)*s(tx))*(1-s(ty))+(d+(e-d)*s(tx))*s(ty)};
   for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const k=idx(x,y);if(map[k]!==T.GROUND||bIdx[k]>=0)continue;
     if(SETTLEMENTS.some(s=>Math.abs(s.cx/TS-x)<s.rx/TS+5&&Math.abs(s.cy/TS-y)<s.ry/TS+5))continue;
-    const n=v(x,y,17,71)*.62+v(x,y,6,72)*.38+(near(x,y,7,q=>map[q]===T.DIRT||map[q]===T.ROAD)?.05:0);if(n<TG_CFG.cover)continue;
+    const n=v(x,y,17,71)*.62+v(x,y,6,72)*.38+(near(x,y,7,q=>map[q]===T.DIRT||map[q]===T.ROAD)?.05:0);if(n<TG_CFG.cover-(x>=ROAD_WEST?inBend(x,y)?.2:.05:0)||x>TOWN.x0-12&&y>1492||x>ROAD_WEST&&SETTLEMENTS_NEAR(x,y))continue;
     if(near(x,y,1,q=>map[q]===T.ROAD||map[q]===T.DIRT||map[q]===T.DOOR||COB[q])||near(x,y,2,q=>bIdx[q]>=0||map[q]===T.PAL))continue;TALL[k]=1}})();
 const TGB=new Map(),tgKey=(cx,cy)=>(cy>>6)*4096+(cx>>6),tgI=(cx,cy)=>(cy&63)*64+(cx&63),isTall=(x,y)=>x>=0&&y>=0&&x<MW*TS&&y<MH_W*TS&&TALL[idx(x/TS|0,y/TS|0)]===1;
 function tgStamp(cx,cy,hr,d){if(!TALL[idx(cx>>1,cy>>1)])return;const k=tgKey(cx,cy);let b=TGB.get(k);if(!b)TGB.set(k,b={t:new Float32Array(4096),d:new Uint8Array(4096)});const i=tgI(cx,cy);if(hr>=b.t[i]){b.t[i]=hr;b.d[i]=d}}
@@ -6608,10 +6649,91 @@ function grassPost(p){const hr=worldHr();if(hr-(p.trk==null?-99:p.trk)<20)return
 function livingWay(x,y,hr){const tx=x/TS|0,ty=y/TS|0;let r0=null;for(let r=1;r<46&&!r0;r++)for(let i=-r;i<=r&&!r0;i++)for(const [a,b] of [[i,-r],[i,r],[-r,i],[r,i]]){const X=tx+a,Y=ty+b;if(X<0||Y<0||X>=MW||Y>=MH_W)continue;const t=map[idx(X,Y)];if(t===T.DIRT||t===T.ROAD){r0=[X,Y];break}}
   if(!r0)return;const w=findPath(r0[0]*TS+16,r0[1]*TS+16,x,y,(a,b)=>passZ(a,b)&&bIdx[idx(a,b)]<0,20000);if(!w)return;let q={x:r0[0]*TS+16,y:r0[1]*TS+16};for(let k=2;k<w.length+3;k+=4){const p=w[Math.min(k,w.length-1)],d=Math.hypot(p.x-q.x,p.y-q.y),a=Math.atan2(p.y-q.y,p.x-q.x);for(let i=0;i<=d;i+=9)trample(q.x+(p.x-q.x)*i/Math.max(1,d),q.y+(p.y-q.y)*i/Math.max(1,d),a,9,hr);q=p}}
 const wayDone=new WeakSet();
-function grassLiving(){const [X0,Y0,X1,Y1]=GRASS_AREA;for(const L of [HAP,LOST])for(const o of L){if(wayDone.has(o)||!(o.x>X0*TS&&o.x<X1*TS&&o.y>Y0*TS&&o.y<Y1*TS)||Math.hypot(o.x-P.x,o.y-P.y)>2000)continue;wayDone.add(o);livingWay(o.x,o.y,worldHr()-R(0,3))}}
+function grassLiving(){const [X0,Y0,X1,Y1]=GRASS_AREA;for(const L of [HAP,LOST])for(const o of L){if(wayDone.has(o)||o.tr||!(o.x>X0*TS&&o.x<X1*TS&&o.y>Y0*TS&&o.y<Y1*TS)||Math.hypot(o.x-P.x,o.y-P.y)>2000)continue;wayDone.add(o);livingWay(o.x,o.y,worldHr()-R(0,3))}}
 // ---- saving: only what has not grown back, newest first
 function saveGrass(){const hr=worldHr(),L=[];for(const [k,b] of TGB)for(let i=0;i<4096;i++)if(b.t[i]&&hr-b.t[i]<TG_CFG.bent)L.push([k,i,b.t[i],b.d[i]]);L.sort((a,b)=>b[2]-a[2]);const o={};for(const [k,i,t,d] of L.slice(0,9000))(o[k]||(o[k]=[])).push((i*4+d).toString(36)+'.'+Math.round((hr-t)*2).toString(36));for(const k in o)o[k]=o[k].join(' ');return{hr:Math.round(hr*100)/100,o}}
 function loadGrass(s){TGB.clear();tgEnds.clear();for(const p of TOWN_DEAD.values())p.trk=null;if(!s||!s.o)return;for(const k in s.o){const b={t:new Float32Array(4096),d:new Uint8Array(4096)};for(const q of s.o[k].split(' ')){const [a,h]=q.split('.'),v=parseInt(a,36);b.t[v>>2]=s.hr-parseInt(h,36)/2;b.d[v>>2]=v&3}TGB.set(+k,b)}for(const p of TOWN_DEAD.values())p.trk=s.hr}
+// ---------- traces: what is left where something happened to somebody ----------
+// People come through on the road who are not from Warwick. Now and then one of them gets hurt. It is settled first, somewhere you are not looking: who it was, where they went, how it ended. The blood, the pack and the path in the grass are what that leaves.
+// Nobody mentions it, nothing marks it, and a good share of the time there is nobody at the end. Do not make any of it pay off more often: a trail you can predict is not worth following.
+const TR_CFG={max:4,start:3,hourly:.07,keep:52,ends:{gone:.4,dead:.22,hurt:.18,risen:.2}},TRACES=[];let trSeq=1,trSeeded=0;const trDone=new Set();
+const trOut=(x,y)=>passZ(x,y)&&bIdx[idx(x,y)]<0&&map[idx(x,y)]!==T.DOOR;
+const trYard=(x,y,m)=>SETTLEMENTS_NEAR(x,y)||x>TOWN.x0-m&&x<TOWN.x1+m&&y>TOWN.y0-m;
+// off the road, by foot, to somewhere out of sight of it
+function traceWay(x0){for(let t=0;t<70;t++){const x=x0!=null?x0:R(ROAD_WEST+6,ROAD_EAST-8),y=roadRow(x)+1;if(trYard(x,y,9))continue;const s=Math.random()<.5?-1:1,tx=x+R(-9,9),ty=y+s*R(8,16);if(!trOut(tx,ty)||map[idx(tx,ty)]!==T.GROUND||trYard(tx,ty,9))continue;
+    let hid=false;for(let j=-1;j<=4;j++)for(let i=-2;i<=2;i++)if(map[idx(tx+i,ty+j)]===T.TREE)hid=true;if(hid)continue;   /* never where a tree would stand in front of it */
+    if(TRACES.some(q=>Math.hypot(q.x/TS-tx,q.y/TS-ty)<26||Math.abs(q.way[0][0]/TS-x)<22))continue;const p=findPath(x*TS+16,y*TS+16,tx*TS+16,ty*TS+16,trOut,3500);if(!p||p.length<7||p.length>34)continue;return[{x:x*TS+16,y:y*TS+16},...p]}return null}
+function makeTrace(end,x0,aged){const way=traceWay(x0);if(!way)return null;if(!end){let r=Math.random();for(const k in TR_CFG.ends){end=k;if((r-=TR_CFG.ends[k])<0)break}}
+  const last=way[way.length-1],hr=worldHr()-(aged!=null?aged:R(1,7)),t={id:trSeq++,born:hr,end,x:last.x,y:last.y,way:way.map(p=>[Math.round(p.x),Math.round(p.y)]),seed:R(1,1e6)};
+  if(end!=='gone'){const [first,lastN]=freshName(),sex=Math.random()<.42?'f':'m',look=npcLook(sex,{pack:0}),l=addLost({name:`${first} ${lastN}`,first,look,x:t.x,y:t.y,state:end,src:'road',dead:R(30,54),trouble:pick(['cut','cut','ribs','bite']),kin:null,tr:1});l.born=hr;
+    if(end==='hurt'){const n=joinTown({first,last:lastN,sex,look,x:t.x,y:t.y},'resident','Traveller');l.npc=n.name;putLost(n,l)}t.lid=l.id}
+  else{const e=[];for(let k=0;k<30&&!e.length;k++){const x=clamp(t.x/TS+R(-16,16)|0,ROAD_WEST,ROAD_EAST),p=findPath(t.x,t.y,x*TS+16,(roadRow(x)+1)*TS+16,trOut,3500);if(p&&Math.hypot(x*TS-t.way[0][0],0)>150)e.push(...p)}t.back=e.map(p=>[Math.round(p.x),Math.round(p.y)])}
+  // what they let go of. The pack is where it fell, not where they ended up
+  if(Math.random()<.6){const p=t.way[Math.max(1,Math.round(t.way.length*(.15+Math.random()*.4)))],L=[[pick(['food','scrap','cigs','bandages']),1]];if(Math.random()<.35)L.push([pick(['scrap','rounds','water']),R(1,2)]);items.push({x:p[0]+R(-9,9),y:p[1]+R(-4,8),kind:'pack',tr:t.id,stacks:L.map(([k,n])=>({k,n}))})}
+  TRACES.push(t);layTrace(t,1);return t}
+function trTread(w,hr,r){for(let k=1;k<w.length;k++){const [ax,ay]=w[k-1],[bx,by]=w[k],d=Math.hypot(bx-ax,by-ay),a=Math.atan2(by-ay,bx-ax);for(let i=0;i<=d;i+=9)trample(ax+(bx-ax)*i/Math.max(1,d),ay+(by-ay)*i/Math.max(1,d),a,r,hr)}}
+// put it on the ground: once, and again when a save is opened, since the ground is painted fresh each time
+function layTrace(t,fresh){if(fresh){trTread(t.way,t.born,12);if(t.back)trTread(t.back,t.born+.6,9);for(const [i,j] of [[-10,-4],[10,-4],[0,6]])trample(t.x+i,t.y+j,0,13,t.born+.4)}
+  const key=t.id+'|'+t.born;if(trDone.has(key))return;trDone.add(key);const rnd=seeded(t.seed),old=Math.random;Math.random=rnd;
+  try{const w=t.way;trBlood(w[0][0],w[0][1],13);trBlood(w[0][0]+R(-26,26),w[0][1]+R(-12,12),7);trBlood(w[0][0]+R(-34,34),w[0][1]+R(-14,14),4);
+    // whoever tied it up stopped dripping half way
+    let next=20;const stop=t.end==='gone'?.62:1,N=w.length-1;for(let k=1;k<=N*stop;k++){const [ax,ay]=w[k-1],[bx,by]=w[k],d=Math.hypot(bx-ax,by-ay);for(let i=0;i<d;i+=4){next-=4;if(next>0)continue;next=R(13,34);trBlood(ax+(bx-ax)*i/d+R(-6,6),ay+(by-ay)*i/d+R(-4,4),Math.random()<.25?R(5,7):R(2,4))}}
+    if(t.end==='gone'){const [x,y]=w[Math.floor(N*stop)];for(const [i,j,q,c] of [[-9,0,9,'#8f866a'],[-7,2,11,'#a1977a'],[0,4,8,'#7c7359'],[-4,1,4,'#5e1610'],[3,3,3,'#4a100c']])fr(x+i,y+j,q,2,c)}
+    else trBlood(t.x+R(-6,6),t.y+4,t.end==='risen'?8:12)}finally{Math.random=old}}
+function traceHour(){const g=gpos(),t=worldHr();for(let i=TRACES.length-1;i>=0;i--)if(t-TRACES[i].born>TR_CFG.keep&&Math.hypot(TRACES[i].x-g.x,TRACES[i].y-g.y)>1500){const id=TRACES[i].id,k=items.findIndex(q=>q.tr===id);if(k>=0)items.splice(k,1);TRACES.splice(i,1)}
+  if(!trSeeded){trSeeded=1;makeTrace(pick(['dead','hurt','risen']));for(let i=1;i<TR_CFG.start;i++)makeTrace()}
+  else if(TRACES.length<TR_CFG.max&&Math.random()<TR_CFG.hourly){let x=null;for(let k=0;k<20&&x==null;k++){const q=R(ROAD_WEST+6,ROAD_EAST-8);if(Math.hypot(q*TS-g.x,ROAD_Y*TS-g.y)>1300)x=q}if(x!=null)makeTrace(null,x,R(0,1))}}
+// brighter than the blood of a fight: it has to be seen from the road, on mud
+function trBlood(x,y,n){x=Math.round(x);y=Math.round(y);const cs=['#7a1f14','#96301e','#5c150e'],r=Math.max(1,n*.55);for(let j=-r;j<=r;j++){const w=Math.round(r*1.5*Math.sqrt(Math.max(0,1-(j/r)**2)));if(w>0)fr(x-w,y+Math.round(j*.6),w*2,1,cs[j<0?0:2])}for(let k=0;k<n*1.6;k++){const a=Math.random()*6.283,d=r+Math.random()*n*1.5,q=R(1,2);fr(Math.round(x+Math.cos(a)*d),Math.round(y+Math.sin(a)*d*.6),q,q,cs[(Math.random()*3)|0])}}
+const saveTraces=()=>JSON.parse(JSON.stringify({list:TRACES,seq:trSeq,seeded:trSeeded}));
+function loadTraces(d){TRACES.length=0;d=d||{};TRACES.push(...(d.list||[]));trSeq=d.seq||1;trSeeded=d.seeded||0;for(const t of TRACES)layTrace(t,0)}
+// ---------- the one that follows ----------
+// Now and then one of the dead that has noticed you does not come for you. It keeps back, goes when you go, and stops a moment after you stop. It is always one that was already there: never make one for this.
+// It is never explained and nothing announces it. You find out from the grass, from its feet, or by turning round.
+// The view is about 384 px either side of the player and 216 up and down (VIEW in core/setup.js), so its distance sits toward the edge of sight.
+const FOL_CFG={odds:.45,wait:[110,260],stay:[45,140],far:285,min:96,corner:66,quitNear:12},FOL={z:null,next:20,t:0,phase:'',crumbs:[],chk:0,still:0,side:1,seenT:0,cover:null,stuck:0,runs:0};
+const folFit=z=>!z.dormant&&!z.grabbing&&!z.crawler&&!z.limp&&!z.pack&&!z.horde&&!z.post&&!z.held&&z.up==null&&!z.trek&&!z.atk&&!z.inside&&z.kind!=='brute'&&z.hp>z.maxHp*.5;
+const folTown=(x,y)=>x/TS>TOWN.x0-FOL_CFG.quitNear&&x/TS<TOWN.x1+FOL_CFG.quitNear&&y/TS>TOWN.y0-FOL_CFG.quitNear;
+function folStart(z){FOL.z=z;FOL.phase='trail';FOL.t=R(...FOL_CFG.stay);FOL.side=Math.random()<.5?-1:1;FOL.still=0;FOL.seenT=0;FOL.cover=null;FOL.stuck=0;FOL.runs++;z.state='shadow';z.tgt=null;z.prey=null;z.path=[];z.aw=0;z.mark=0;z.trek=null}
+function folEnd(z,how){if(FOL.z===z){FOL.z=null;FOL.next=now+R(...FOL_CFG.wait)}if(!z||!Z.includes(z))return;z.path=[];z.aw=0;if(how==='turn'){z.state='chase';z.tgt=P;z.lastSeen=now;z.lk={x:P.x,y:P.y};z.mark=1.1}else if(z.state==='shadow'){z.state='wander';z.idle=R(2,5)}}
+function folReset(){FOL.z=null;FOL.next=now+20;FOL.crumbs.length=0;FOL.phase=''}
+// who might: one that lost you, or one that half noticed you and never made up its mind
+function updFollower(dt){const inB=!!P.lvl||bAt(P.x,P.y)>=0;
+  if(!inB&&!P.dead){const c=FOL.crumbs,l=c[c.length-1];if(l&&Math.hypot(l.x-P.x,l.y-P.y)>400)c.length=0;if(!l||Math.hypot(l.x-P.x,l.y-P.y)>26){c.push({x:P.x,y:P.y});if(c.length>60)c.shift()}}
+  if(FOL.z&&!Z.includes(FOL.z))folEnd(FOL.z);
+  if((FOL.chk-=dt)>0)return;FOL.chk=.5;if(FOL.z||now<FOL.next||P.dead||inB||inOutpost(P)||folTown(P.x,P.y)||CHEAT.ghost||P.grabs.length)return;
+  if(Z.some(z=>z.state==='chase'&&z.tgt===P&&now-z.lastSeen<2))return;
+  for(const z of Z){const d=Math.hypot(z.x-P.x,z.y-P.y);if(d<150||d>620||!folFit(z)||z.folR)continue;const lost=z.state==='chase'&&z.tgt===P||z.state==='investigate'&&now-(z.lastSeen||-99)<25,half=(z.aw||0)>.12;if(!lost&&!half)continue;z.folR=1;if(Math.random()<FOL_CFG.odds){folStart(z);return}}}
+// a spot within a few steps that you could not see it in
+function folCover(z){let best=null,bd=1e9;const tx=z.x/TS|0,ty=z.y/TS|0;for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){const x=tx+i,y=ty+j;if(!passZ(x,y)||bIdx[idx(x,y)]>=0)continue;const X=x*TS+16,Y=y*TS+16,dp=Math.hypot(X-P.x,Y-P.y);if(dp<130||los(P.x,P.y-12,X,Y-12)||!wayClear(z.x,z.y,X,Y,z.r-1))continue;const d=Math.hypot(X-z.x,Y-z.y);if(d<bd){bd=d;best={x:X,y:Y}}}return best}
+// true while it is this that moves it, and nothing else in updZ should
+function shadowMind(z,dt){if(FOL.z!==z)return false;if(z.state==='chase'||P.dead||z.hp<z.maxHp*.5){folEnd(z,z.state==='chase'?'':'turn');return false}   // hurt, or after somebody else
+  z.state='shadow';z.hearAt=0;const inB=!!P.lvl||bAt(P.x,P.y)>=0,dx=P.x-z.x,dy=P.y-z.y,d=P.lvl?9999:Math.hypot(dx,dy),clear=!P.lvl&&d<560&&los(P.x,P.y-12,z.x,z.y-12);
+  const turned=clear&&Math.abs(angDiff(Math.atan2(-dy,-dx),P.aim))<.95,dark=1-daylight();
+  const face=()=>{z.dir+=angDiff(Math.atan2(dy,dx),z.dir)*Math.min(1,dt*4)},go=(x,y,sp)=>{const ox=z.x,oy=z.y;if(!goAround(z,x,y,sp,dt))steer(z,x,y,sp,dt);return Math.hypot(z.x-ox,z.y-oy)};
+  FOL.t-=dt*(inB?.35:1);
+  if(FOL.phase==='go'){if(d>700||(FOL.t<-14)){folEnd(z);return true}const a=Math.atan2(-dy,-dx)+FOL.side*.5;go(z.x+Math.cos(a)*90,z.y+Math.sin(a)*90,58);return true}
+  if(FOL.t<=0||d>860&&!inB){FOL.phase='go';FOL.t=0;return true}
+  // you came right up to it
+  if(d<FOL_CFG.corner&&clear){folEnd(z,'turn');return false}
+  // weak, winded or in the dark without a lamp: it comes in closer. Nearly finished: that is when it stops being careful
+  const weak=clamp((60-P.hp)/60,0,1),want=Math.max(FOL_CFG.min,FOL_CFG.far*(1-.42*weak)*(P.tired?.86:1)*(dark>.6&&!P.lampOn?.8:1)+Math.sin(now*.35+z.id)*16+(turned&&P.aiming?90:0));
+  if(P.hp<22&&!turned&&d<190&&!inB){folEnd(z,'turn');return false}
+  if(folTown(z.x+dx*.2,z.y+dy*.2)&&d>90){face();FOL.t-=dt*2;return true}   // it will not come under the guns
+  if(inB){if(d>want+30&&!folTown(P.x,P.y))go(P.x,P.y,70);else face();return true}
+  // you are coming at it: it gives ground, facing you as long as it can
+  if(turned&&d<want*.72){const a=Math.atan2(-dy,-dx)+(FOL.stuck>.15?FOL.side*1.25:0),m=go(z.x+Math.cos(a)*60,z.y+Math.sin(a)*60,118);if(m<dt*20){FOL.stuck+=dt;if(FOL.stuck>1){if(d<125){folEnd(z,'turn');return false}FOL.side*=-1;FOL.stuck=.16}}else if(FOL.stuck<=.15)FOL.stuck=0;return true}FOL.stuck=0;
+  // you are looking at it: behind something if there is something, otherwise it stands there
+  if(turned){FOL.seenT+=dt;if(!FOL.cover&&FOL.seenT>.35)FOL.cover=folCover(z)||{none:1};const c=FOL.cover;if(c&&!c.none&&Math.hypot(c.x-z.x,c.y-z.y)>10){go(c.x,c.y,104);return true}
+    if(FOL.seenT>3.2&&c&&c.none){const a=Math.atan2(-dy,-dx);go(z.x+Math.cos(a)*60,z.y+Math.sin(a)*60,40);return true}face();return true}
+  if(clear||FOL.seenT>0&&(FOL.seenT-=dt)<=0){FOL.seenT=0;FOL.cover=null}
+  // it goes when you go, and is a moment late to stop
+  if(P.moving)FOL.still=0;else FOL.still+=dt;
+  if(!P.moving&&FOL.still>.75){face();return true}
+  if(d<=want){if(P.moving||!P.moving&&d<want-40)face();return true}
+  const C=FOL.crumbs;let t=null;for(let k=C.length-1;k>=0;k--)if(Math.hypot(C[k].x-P.x,C[k].y-P.y)>=want*.86){t=C[k];const n=C[Math.max(0,k-2)],a=Math.atan2(t.y-n.y,t.x-n.x)+Math.PI/2*FOL.side,X=t.x+Math.cos(a)*74,Y=t.y+Math.sin(a)*74;if(passZ(X/TS|0,Y/TS|0)&&bIdx[idx(X/TS|0,Y/TS|0)]<0)t={x:X,y:Y};break}   // beside the way you came, not on it
+  if(!t||Math.hypot(t.x-z.x,t.y-z.y)<14)t={x:P.x,y:P.y};
+  go(t.x,t.y,clamp(60+(d-want)*1.5,70,158));return true}
 // ---------- drifters' marks ----------
 // People on the road leave these for whoever comes next, chalked or painted on a wall by the door, or on the fence. Only a handful of houses have one.
 // A mark says what is truly in that building in this playthrough (see trueMark). Fresh ones are nearly always right. Faded ones are about a coin flip: things have changed since.
@@ -6938,7 +7060,10 @@ cv.addEventListener('mousemove',e=>{mouse.sx=e.clientX;mouse.sy=e.clientY});
 cv.addEventListener('mousedown',e=>{if(HC_OVER){location.reload();return}if(ARR.on&&running){arrClick(e.button);return}if(e.button===0){mouse.down=true;mouse.fresh=true}else if(e.button===2)mouse.aim=true});   // right button: hold to aim (bricks are on their own key)
 addEventListener('mouseup',e=>{if(e.button===0)mouse.down=false;else if(e.button===2)mouse.aim=false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('wheel',e=>{if(!running||(P.action&&P.action.kind==='reload')||P.atk)return;const dir=e.deltaY>0?1:-1;for(let k=1;k<=3;k++){const n=(P.slot+dir*k+30)%3;if(W[n].owned){if(P.stowed)drawWeapon(n);else P.slot=n;break}}},{passive:true});
+// Ctrl and the wheel, or - and =, move the view in and out. Not let through, or the browser would scale the whole page as well
+addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();if(started&&!mapOpen)zoomBy(Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.0012))},{passive:false});
+addEventListener('keydown',e=>{if(e.ctrlKey&&(e.code==='Equal'||e.code==='Minus'||e.code==='Digit0'))e.preventDefault()});
+cv.addEventListener('wheel',e=>{if(e.ctrlKey||!running||(P.action&&P.action.kind==='reload')||P.atk)return;const dir=e.deltaY>0?1:-1;for(let k=1;k<=3;k++){const n=(P.slot+dir*k+30)%3;if(W[n].owned){if(P.stowed)drawWeapon(n);else P.slot=n;break}}},{passive:true});
 function pause(){if(MENU.open)closeMenu();tcClear();running=false;P.charge=null;mapBtn.hidden=true;if(invOpen)toggleInv(false);diceEl.style.visibility='hidden';for(const k in K)K[k]=false;mouse.down=false;document.getElementById('ttl').textContent='Paused';
   document.getElementById('lede').textContent=`Day ${day}. Carrying ${P.scrap} scrap, ${stash}/${GOAL} in the stash.`;goBtn.textContent='Resume';relook.hidden=false;contBtn.hidden=true;saveBtn.hidden=false;saveAsBtn.hidden=false;menuBtn.hidden=false;noteEl.textContent='';ov.hidden=false;pauseTo('save');tableTick()}
 function resume(){ov.hidden=true;closeSaves();mainMenu.hidden=true;mmPanelWrap.hidden=true;stopMenuMusic();mapOpen=false;mapEl.hidden=true;mapBtn.hidden=!started;running=true;diceEl.style.visibility='';if(AC&&AC.state==='suspended')AC.resume()}
@@ -7039,7 +7164,7 @@ function buildSave(){
   const doors=[];for(let i=0;i<doorOpen.length;i++)if(doorOpen[i]!==DOOR0[i])doors.push(i,doorOpen[i]);
   const walls=[];for(const r of WALL_REPAIRS)if(r.fixed||r.breached)walls.push([r.id,r.fixed?1:0,r.breached?1:0]);
   const lvlS=P.lvl?STAIRS.findIndex(st=>st.lvl===P.lvl):-1;
-  return {v:SAVE_V,bars:saveBars(),map:MAP_ID,t:Date.now(),furn:saveFurn(),supply:saveSupply(),wx:saveWeather(),chests:JSON.parse(JSON.stringify(CHESTS)),market:{list:MARKET.list.map(l=>({...l})),bought:{...MARKET.bought},id:MARKET.id,day:MARKET.day,tick:MARKET.tick,wagon:MARKET.wagon||0},the_dead:saveDead(),jobs:saveJobs(),town:saveTown(),wounds:P.wounds.map(w=>({k:w.k,on:w.on,doc:w.doc?1:0,h:Math.round(w.h*100)/100,clot:Math.round(w.clot)})),wells:P.wells||{},lost:saveLost(),life:JSON.parse(JSON.stringify({journal:P.journal,notes:P.notes,seen:P.seen,leads:P.leads,trust:P.trust,owe:P.owe,fev:P.fev,trails:P.trails||{},radioOff:P.radioOff||[],haps:HAP,hapSeq,hapSeeded,leadq:LEADQ})),slept:P.slept?{...P.slept}:null,chase:BOUNTY.active?{...BOUNTY.active}:null,day,clock:Math.round(clock*100)/100,stash,bank:BANK_BAL|0,lvlS,look:JSON.parse(JSON.stringify(LOOK)),W:JSON.parse(JSON.stringify(W)),INV:JSON.parse(JSON.stringify(INV)),P:pp,items:JSON.parse(JSON.stringify(items)),cons,doors,walls,bandit:{groups:JSON.parse(JSON.stringify(BANDIT_GROUPS)),bounties:JSON.parse(JSON.stringify(BOUNTIES)),hunters:JSON.parse(JSON.stringify(HUNTERS.map(h=>{const c={...h};delete c.path;return c}))),seq:{bg:bgSeq,b:bSeq,h:hunterSeq,o:oid},lastDay:lastBanditDay},tax:JSON.parse(JSON.stringify(TAX)),estate:serializeEstate(),news:JSON.parse(JSON.stringify(NEWS)),npcs:saveNPCs(),dead:Object.keys(DEAD_NPCS),breach:[BREACH.on?1:0,WEAK.indexOf(BREACH.pt),Math.round(BREACH.clearT*10)/10]};
+  return {v:SAVE_V,bars:saveBars(),map:MAP_ID,t:Date.now(),furn:saveFurn(),supply:saveSupply(),wx:saveWeather(),chests:JSON.parse(JSON.stringify(CHESTS)),market:{list:MARKET.list.map(l=>({...l})),bought:{...MARKET.bought},id:MARKET.id,day:MARKET.day,tick:MARKET.tick,wagon:MARKET.wagon||0},the_dead:saveDead(),jobs:saveJobs(),town:saveTown(),wounds:P.wounds.map(w=>({k:w.k,on:w.on,doc:w.doc?1:0,h:Math.round(w.h*100)/100,clot:Math.round(w.clot)})),wells:P.wells||{},lost:saveLost(),life:JSON.parse(JSON.stringify({journal:P.journal,notes:P.notes,seen:P.seen,leads:P.leads,trust:P.trust,owe:P.owe,fev:P.fev,trails:P.trails||{},radioOff:P.radioOff||[],haps:HAP,traces:saveTraces(),hapSeq,hapSeeded,leadq:LEADQ})),slept:P.slept?{...P.slept}:null,chase:BOUNTY.active?{...BOUNTY.active}:null,day,clock:Math.round(clock*100)/100,stash,bank:BANK_BAL|0,lvlS,look:JSON.parse(JSON.stringify(LOOK)),W:JSON.parse(JSON.stringify(W)),INV:JSON.parse(JSON.stringify(INV)),P:pp,items:JSON.parse(JSON.stringify(items)),cons,doors,walls,bandit:{groups:JSON.parse(JSON.stringify(BANDIT_GROUPS)),bounties:JSON.parse(JSON.stringify(BOUNTIES)),hunters:JSON.parse(JSON.stringify(HUNTERS.map(h=>{const c={...h};delete c.path;return c}))),seq:{bg:bgSeq,b:bSeq,h:hunterSeq,o:oid},lastDay:lastBanditDay},tax:JSON.parse(JSON.stringify(TAX)),estate:serializeEstate(),news:JSON.parse(JSON.stringify(NEWS)),npcs:saveNPCs(),dead:Object.keys(DEAD_NPCS),breach:[BREACH.on?1:0,WEAK.indexOf(BREACH.pt),Math.round(BREACH.clearT*10)/10]};
 }
 function saveGame(n){n=n||SLOT;if(!n)return false;if(P.hardcore&&P.dead)return false;try{localStorage.setItem(slotKey(n),JSON.stringify(buildSave()));saveWarned=false;return true}catch(e){console.warn('save failed',e);if(!saveWarned&&running){saveWarned=true;msg('The game could not be saved. Browser storage is full or blocked.')}return false}}
 function applySave(s){
@@ -7082,7 +7207,7 @@ function applySave(s){
   hunterT=Math.min(hunterT||12,20);
   (useNewFolk(s.the_dead&&s.the_dead.county&&s.the_dead.county.folk),restoreNPCs(s));
   if(s.estate)restorePropertyEstate(s.estate);else initPropertyEstate(true);
-  P.slept=s.slept||null;P.wounds=(s.wounds||[]).filter(w=>w&&WOUND[w.k]);P.wells=s.wells||{};{const l=s.life||{};P.journal=l.journal||[];P.notes=l.notes||[];P.seen=l.seen||{};P.leads=l.leads||[];P.trust=l.trust||{};P.owe=l.owe||{};P.fev=l.fev||null;P.trails=l.trails||{};P.radioOff=l.radioOff||[];atmoReset();P.doseT=s.P&&s.P.doseT!=null?s.P.doseT:null;clearPops();HAP.length=0;HAP.push(...(l.haps||[]));hapSeq=l.hapSeq||1;hapSeeded=l.hapSeeded||0;LEADQ.length=0;LEADQ.push(...(l.leadq||[]));closeJournal()}loadLost(s.lost);loadChests(s.chests);loadTown(s.town);loadJobs(s.jobs);loadDead(s.the_dead);
+  P.slept=s.slept||null;P.wounds=(s.wounds||[]).filter(w=>w&&WOUND[w.k]);P.wells=s.wells||{};{const l=s.life||{};P.journal=l.journal||[];P.notes=l.notes||[];P.seen=l.seen||{};P.leads=l.leads||[];P.trust=l.trust||{};P.owe=l.owe||{};P.fev=l.fev||null;P.trails=l.trails||{};P.radioOff=l.radioOff||[];atmoReset();P.doseT=s.P&&s.P.doseT!=null?s.P.doseT:null;clearPops();HAP.length=0;HAP.push(...(l.haps||[]));hapSeq=l.hapSeq||1;hapSeeded=l.hapSeeded||0;loadTraces(l.traces);folReset();LEADQ.length=0;LEADQ.push(...(l.leadq||[]));closeJournal()}loadLost(s.lost);loadChests(s.chests);loadTown(s.town);loadJobs(s.jobs);loadDead(s.the_dead);
   if(s.market){MARKET.list.length=0;for(const l of s.market.list||[])MARKET.list.push({...l});MARKET.bought={...s.market.bought};MARKET.id=s.market.id||1;MARKET.day=s.market.day||0;MARKET.tick=s.market.tick||3;MARKET.wagon=s.market.wagon||0}
   BOUNTY.active=s.chase&&BOUNTIES.some(b=>b.id===s.chase.id&&(b.state==='ACCEPTED'||b.state==='ACTIVE'))?{...s.chase}:null;
   if(P.brandHot)P.brandHot+=now;
@@ -7154,7 +7279,7 @@ function update(dt){now+=dt;
     if(cw.type==='melee'){if(P.charge){if(mouse.down)tickCharge(dt);else releaseCharge()}else if(mouse.down)beginCharge()}else{if(P.charge)cancelCharge();if((mouse.down||mouse.fresh)&&cw.type!=='bow'&&(cw.auto||mouse.fresh))tryAttack()}}mouse.fresh=false;refreshCombatState()}
   updProjectiles(dt);
   audioTick(dt);if(CHEAT.stam){P.st=100;P.stMax=100;P.tired=false;P.fuel=100}if(CHEAT.open){chT-=dt;if(chT<=0){chT=.5;chDrawMap();chInfo()}}
-  if(!CHEAT.freeze)for(const z of [...Z])updZ(z,dt);updCounty(dt);updGrass(dt);
+  if(!CHEAT.freeze)for(const z of [...Z])updZ(z,dt);updCounty(dt);updGrass(dt);updFollower(dt);
   // nobody burns oil in daylight on purpose
   if(started&&!P.dead&&P.lampOn&&!P.lvl&&daylight()>.5&&!(bIdx[idx(clamp(P.x/TS|0,0,MW-1),clamp(P.y/TS|0,0,MH-1))]>=0)){P.dayLamp=(P.dayLamp||0)+dt;if(P.dayLamp>2.5){P.dayLamp=0;P.lampOn=false;sfx('lamp_off');clearPlayerSprites();msg('It is light out. You put the lantern out.')}}else P.dayLamp=0;
   if(started&&!P.dead&&P.lampOn){const f0=P.fuel;P.fuel=Math.max(0,P.fuel-dt*.25);if(f0>20&&P.fuel<=20)msg('The lantern is running low.');
@@ -8578,7 +8703,7 @@ function zedPose(z,d){const arm1=z.zx.oneArm?1:0;
   if(z.stun>0||z.snapT>now)return armed?A(null,{sink:2,hy:1}):arm1?{...bare,o:{arm1,sink:2,hy:2}}:{id:'fists',up:'pg',o:{sink:2}};        // hands up over the face
   if(z.recT>0&&z.recDur>0){const t=z.recDur-z.recT;if(t<ZED_CFG.follow){if(z.lastK==='grab'||z.lastK==='lunge')return armed?A(null):grab;return armed?A(two?(t<ZED_CFG.strike?'as':'af'):t<ZED_CFG.strike?'hs':'hf'):{id:'hammer',up:t<ZED_CFG.strike?'hs':'hf',o:{arm1}}}}
   const hunt=z.state==='chase',base=armed?{id:z.weapon,up:null}:bare,ex=armed?{armed:1}:arm1?{arm1}:{};
-  if(z.mark>.75||z.state==='investigate'&&!z.moving)return{...base,leg:z.moving?1+Math.floor(z.walk/ZED_CFG.run)%8:0,o:{...ex,stoop:0,ang:-6}};             // it has heard something: up straight, listening. For a moment almost well
+  if(z.mark>.75||(z.state==='investigate'||z.state==='shadow')&&!z.moving)return{...base,leg:z.moving?1+Math.floor(z.walk/ZED_CFG.run)%8:0,o:{...ex,stoop:0,ang:-6}};             // it has heard something: up straight, listening. For a moment almost well
   if(z.moving){if(hunt){const l=Math.floor(z.walk/ZED_CFG.run)%8,o={...ex,ang:l<4?4:-3,hy:l%4===2?1:0};return armed?{...base,leg:l+1,o}:{id:'fists',up:'pj',leg:l+1,o}}
     const l=ZED_STEP[Math.floor(z.walk/ZED_CFG.wander+z.id*5)%12];return{...base,leg:l,o:{...ex,hy:l%4===3?1:0}}}
   if(hunt)return armed?{...base,leg:0,o:{...ex,stoop:1}}:{id:'fists',up:'pj',leg:0,o:ex};
@@ -10246,12 +10371,13 @@ Object.assign(STRUCT_SPR,{
     f(6,20,96,26,'#17110d');for(let k=0;k<3;k++){f(7,21+k*8,94,8,tone(C,k*-6));f(7,21+k*8,94,1,tone(C,22))}for(const x of [12,52,92]){f(x,14,5,34,'#17110d');f(x+1,15,3,32,tone(C,16))}wheel(28,66,20);wheel(82,66,20);
     for(let k=0;k<70;k++){f(16+k,2+k*.5|0,2,7,'#17110d');f(16+k,3+k*.5|0,2,5,'#8a7456')}for(let k=0;k<60;k++){f(96-k,6+k*.6|0,2,6,'#17110d');f(96-k,7+k*.6|0,2,4,'#7a6248')}f(40,46,30,18,'#17110d');f(41,47,28,16,'#7a6a4e');f(41,47,28,1,'#a08c66');f(54,47,1,16,'#4a3c2a')})})}
 // ---------- render ----------
-function render(){sprBudget=performance.now()+4;buildLights();
-  const vw=LW,vh=LH,ww=MW*TS,wh=(P.lvl?MH:MH_W)*TS;
+let vX=0,vY=0;   // the world spot at the top left of the window
+function render(){zoomTick();sprBudget=performance.now()+4;buildLights();
+  const vw=LW,vh=LH,mx=(LW-ZW)/2,my=(LH-ZH)/2,ww=MW*TS,wh=(P.lvl?MH:MH_W)*TS;
   P._aimK=(P._aimK||0)+((P.aiming?1:0)-(P._aimK||0))*.12;const lead=.15+(AIM_CFG.lead-.15)*P._aimK;   // aiming leans the view toward the cursor
-  cam.x=vw>=ww?(ww-vw)/2:clamp(P.x-vw/2+(mouse.sx-VW/2)/KS*lead,0,ww-vw);cam.y=vh>=wh?(wh-vh)/2:clamp(P.y-24-vh/2+(mouse.sy-VH/2)/KS*lead,0,wh-vh);
+  cam.x=clamp(P.x-vw/2+(mouse.sx-VW/2)/KS*lead,-mx,ww-vw+mx);cam.y=clamp(P.y-24-vh/2+(mouse.sy-VH/2)/KS*lead,-my,wh-vh+my);
   cam.x+=(Math.random()-.5)*shake;cam.y+=(Math.random()-.5)*shake;cx=Math.round(cam.x);cy=Math.round(cam.y);
-  mouse.wx=cx+mouse.sx/KS;mouse.wy=cy+mouse.sy/KS;
+  vX=cx+mx;vY=cy+my;mouse.wx=vX+mouse.sx/KS;mouse.wy=vY+mouse.sy/KS;
   lc.setTransform(RS,0,0,RS,0,0);lc.imageSmoothingEnabled=false;if(LW>MW*TS||LH>MH*TS)rect(0,0,LW,LH,'#0a0908');
   drawFloor(cx,cy);
   const tallHere=grassFrame(cx,cy,vw,vh);
@@ -10333,7 +10459,7 @@ function render(){sprBudget=performance.now()+4;buildLights();
   windowLight(0);
   roomDaylight(Math.max(DL,FK),0);
   // vignette and film grain ride along in the light mask instead of costing their own full-screen passes
-  lx.globalCompositeOperation='destination-out';lx.globalAlpha=.9;lx.drawImage(fogCv,0,0);lx.globalAlpha=1;lx.globalCompositeOperation='source-over';lx.globalAlpha=1-(.6-SHADE.vig)*DL;lx.drawImage(vigC,0,0);lx.globalAlpha=1;if(!grainPat2)grainPat2=lx.createPattern(noiseC,'repeat');lx.save();lx.globalAlpha=.06;lx.translate(R(0,95),R(0,95));lx.fillStyle=grainPat2;lx.fillRect(-96,-96,LW+192,LH+192);lx.restore();
+  lx.globalCompositeOperation='destination-out';lx.globalAlpha=.9;lx.drawImage(fogCv,0,0);lx.globalAlpha=1;lx.globalCompositeOperation='source-over';lx.globalAlpha=1-(.6-SHADE.vig)*DL;lx.drawImage(vigC,mx,my,ZW,ZH);lx.globalAlpha=1;if(!grainPat2)grainPat2=lx.createPattern(noiseC,'repeat');lx.save();lx.globalAlpha=.06;lx.translate(R(0,95),R(0,95));lx.fillStyle=grainPat2;lx.fillRect(-96,-96,LW+192,LH+192);lx.restore();
   if(!CHEAT.bright)lc.drawImage(lightC,0,0);if(!(pB>=0||P.lvl)){drawFogWash(lc,LW,LH);drawRain(lc,LW,LH);flashWash(FK)}   /* rain falls over everything outdoors, after the light */
   lc.save();lc.globalCompositeOperation='lighter';
   roomDaylight(Math.max(DL,FK),1);windowLight(1);
@@ -10517,11 +10643,11 @@ const FX_CFG={grainDay:.028,grainNight:.05,dither:.05,palette:.7,satDay:.8,satNi
 const FX={gl:null,cv:null,prog:null,tex:null,u:{},ok:false,tried:false};
 
 function fxInit(){FX.tried=true;try{
-  const c=document.createElement('canvas');c.id='fx';c.style.cssText='position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none;background:#000';
+  const c=document.createElement('canvas');c.id='fx';c.style.cssText='position:fixed;left:0;top:0;pointer-events:none;background:#000';
   low.parentNode.insertBefore(c,cv);const gl=c.getContext('webgl',{alpha:false,antialias:false,depth:false,premultipliedAlpha:false,preserveDrawingBuffer:false});if(!gl){c.remove();return}
   const vs=`attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}`;
   const pal=FX_PALETTE.map(h=>{const n=parseInt(h.slice(1),16);return `vec3(${((n>>16)&255)/255},${((n>>8)&255)/255},${(n&255)/255})`});
-  const fs=`precision mediump float;varying vec2 uv;uniform sampler2D t;uniform vec2 res;uniform float tm,dl,indoor,ill,grainA,dith,palA,satD,satN,lift,fear,ov,dk,toe,green,flm,satO,satK;uniform vec3 tD,tO,tK,tN;
+  const fs=`precision mediump float;varying vec2 uv;uniform sampler2D t;uniform vec2 res,crop;uniform float tm,dl,indoor,ill,grainA,dith,palA,satD,satN,lift,fear,ov,dk,toe,green,flm,satO,satK;uniform vec3 tD,tO,tK,tN;
   float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+tm*61.7)*43758.5453);}
   float bayer(vec2 p){vec2 q=mod(p,4.);float x=q.x,y=q.y;float b=0.;
     if(y<1.){b=x<1.?0.:x<2.?8.:x<3.?2.:10.;}else if(y<2.){b=x<1.?12.:x<2.?4.:x<3.?14.:6.;}
@@ -10529,8 +10655,8 @@ function fxInit(){FX.tried=true;try{
   vec3 nearest(vec3 c){vec3 best=vec3(0.);float bd=9.;${pal.map(v=>`{vec3 q=${v};vec3 d=c-q;float e=dot(d*d,vec3(.32,.5,.18));if(e<bd){bd=e;best=q;}}`).join('')}return best;}
   void main(){vec2 px=floor(gl_FragCoord.xy/2.);vec3 c=texture2D(t,uv).rgb;
     // edges smear when you're feverish or badly hurt
-    if(ill>0.){vec2 o=uv-.5;float e=smoothstep(.28,.62,length(o))*ill;vec2 s=o*.012*e+vec2(sin(tm*1.7),cos(tm*1.3))*.002*e;c=mix(c,(texture2D(t,uv+s).rgb+texture2D(t,uv-s).rgb)*.5,e);}
-    if(fear>0.){vec2 o=uv-.5;o.x*=res.x/res.y;float r=length(o);float tn=smoothstep(.78-.4*fear,1.05-.32*fear,r)*fear;
+    if(ill>0.){vec2 o=(uv-.5)/crop;float e=smoothstep(.28,.62,length(o))*ill;vec2 s=o*.012*e+vec2(sin(tm*1.7),cos(tm*1.3))*.002*e;c=mix(c,(texture2D(t,uv+s).rgb+texture2D(t,uv-s).rgb)*.5,e);}
+    if(fear>0.){vec2 o=(uv-.5)/crop;o.x*=res.x/res.y;float r=length(o);float tn=smoothstep(.78-.4*fear,1.05-.32*fear,r)*fear;
       vec2 s=(uv-.5)*.018*tn;vec3 b=(texture2D(t,uv+s).rgb+texture2D(t,uv-s).rgb+texture2D(t,uv+vec2(s.y,-s.x)).rgb+texture2D(t,uv-vec2(s.y,-s.x)).rgb)*.25;
       c=mix(c,b,min(1.,tn*1.2));float lg=dot(c,vec3(.299,.587,.114));c=mix(c,vec3(lg),tn*.6);c*=1.-.82*tn;}
     float bx=max(0.,c.b-c.r)*ov*dl;c.b-=bx;c.r+=bx*.5;float gr=max(0.,c.g-max(c.r,c.b));c.r+=gr*green*1.25;c.g-=gr*green*.22;c.b-=gr*green*.12;float night=1.-dl,l=dot(c,vec3(.299,.587,.114));
@@ -10548,19 +10674,32 @@ function fxInit(){FX.tried=true;try{
   gl.useProgram(pr);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
   const ap=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
   const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
-  for(const n of ['t','res','tm','dl','indoor','ill','grainA','dith','palA','satD','satN','lift','fear','ov','dk','toe','green','flm','satO','satK','tD','tO','tK','tN'])FX.u[n]=gl.getUniformLocation(pr,n);
-  Object.assign(FX,{gl,cv:c,prog:pr,tex:tx,ok:true});
+  for(const n of ['t','res','crop','tm','dl','indoor','ill','grainA','dith','palA','satD','satN','lift','fear','ov','dk','toe','green','flm','satO','satK','tD','tO','tK','tN'])FX.u[n]=gl.getUniformLocation(pr,n);
+  // second step: the finished picture, cut to the view and laid over the whole window. Edges of the big pixels stay sharp at any size
+  const p2=gl.createProgram();gl.attachShader(p2,sh(gl.VERTEX_SHADER,`attribute vec2 p;varying vec2 v;void main(){v=p*.5;gl_Position=vec4(p,0.,1.);}`));
+  gl.attachShader(p2,sh(gl.FRAGMENT_SHADER,`#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+  #else
+  precision mediump float;
+  #endif
+  varying vec2 v;uniform sampler2D t;uniform vec2 res,crop;uniform float k;
+  void main(){vec2 q=(v*crop+.5)*res,i=floor(q),f=q-i;f=clamp(f*k,0.,.5)+clamp((f-1.)*k+.5,0.,.5);gl_FragColor=vec4(texture2D(t,(i+f)/res).rgb,1.);}`));
+  gl.bindAttribLocation(p2,ap,'p');gl.linkProgram(p2);if(!gl.getProgramParameter(p2,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p2));
+  const t2=gl.createTexture(),fb=gl.createFramebuffer();gl.bindTexture(gl.TEXTURE_2D,t2);for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  Object.assign(FX,{gl,cv:c,prog:pr,tex:tx,ok:true,p2,t2,fb,fw:0,fh:0,u2:{t:gl.getUniformLocation(p2,'t'),res:gl.getUniformLocation(p2,'res'),crop:gl.getUniformLocation(p2,'crop'),k:gl.getUniformLocation(p2,'k')}});
 }catch(e){console.warn('Shader pass off:',e);if(FX.cv)FX.cv.remove();FX.ok=false}}
 
 function fxPresent(){if(!FX.tried)fxInit();const on=FX.ok&&!CHEAT.nofx&&started;
   if(!on){if(FX.cv)FX.cv.style.display='none';low.style.visibility='visible';return}
-  const gl=FX.gl,c=FX.cv;if(c.width!==low.width||c.height!==low.height){c.width=low.width;c.height=low.height;gl.viewport(0,0,c.width,c.height)}
-  c.style.width=low.style.width;c.style.height=low.style.height;c.style.display='block';low.style.visibility='hidden';
+  const gl=FX.gl,c=FX.cv,dw=Math.max(1,Math.round(VW*DPR)),dh=Math.max(1,Math.round(VH*DPR)),W0=low.width,H0=low.height;if(c.width!==dw||c.height!==dh){c.width=dw;c.height=dh}
+  if(FX.fw!==W0||FX.fh!==H0){FX.fw=W0;FX.fh=H0;gl.bindTexture(gl.TEXTURE_2D,FX.t2);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W0,H0,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,FX.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,FX.t2,0)}
+  c.style.width=VW+'px';c.style.height=VH+'px';c.style.display='block';low.style.visibility='hidden';gl.useProgram(FX.prog);gl.bindFramebuffer(gl.FRAMEBUFFER,FX.fb);gl.viewport(0,0,W0,H0);
   gl.bindTexture(gl.TEXTURE_2D,FX.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,low);
   const DL=daylight(),u=FX.u,ill=clamp((P.fev?.55:0)+(P.hp<35?(35-P.hp)/35*.6:0)+(P.wounds.some(w=>w.k==='concussion')?.6:0),0,1);
-  gl.uniform1i(u.t,0);gl.uniform2f(u.res,c.width,c.height);gl.uniform1f(u.tm,now%100);gl.uniform1f(u.dl,DL+(1-DL)*.55*LTN.k());gl.uniform1f(u.indoor,(pBnow()>=0||P.lvl)?1:0);gl.uniform1f(u.ill,ill);
+  gl.uniform1i(u.t,0);gl.uniform2f(u.res,W0,H0);gl.uniform2f(u.crop,ZW/LW,ZH/LH);gl.uniform1f(u.tm,now%100);gl.uniform1f(u.dl,DL+(1-DL)*.55*LTN.k());gl.uniform1f(u.indoor,(pBnow()>=0||P.lvl)?1:0);gl.uniform1f(u.ill,ill);
   const fine=fineLook();gl.uniform1f(u.grainA,(FX_CFG.grainDay+(FX_CFG.grainNight-FX_CFG.grainDay)*(1-DL))*(1-.55*fine));gl.uniform1f(u.dith,FX_CFG.dither*(1-.75*fine));{const K=DUST,bell=(a,b,c,d)=>clamp((clock-a)/(b-a),0,1)*clamp((d-clock)/(d-c),0,1);gl.uniform1f(u.palA,K.pal*(1-.4*fine));gl.uniform1f(u.satD,K.satD);gl.uniform1f(u.satO,K.satO);gl.uniform1f(u.satK,K.satK);gl.uniform1f(u.satN,K.satN*(1-.7*LTN.k()));gl.uniform1f(u.ov,clamp((WX.dark||0)*1.8,0,1));gl.uniform1f(u.dk,Math.max(bell(17,18.4,19.3,20.6),.7*bell(5,5.8,6.6,8)));gl.uniform1f(u.toe,SHADE.toe);gl.uniform1f(u.green,K.green);gl.uniform1f(u.flm,K.flame);gl.uniform3f(u.tD,...K.day);gl.uniform3f(u.tO,...K.over);gl.uniform3f(u.tK,...K.dusk);gl.uniform3f(u.tN,...K.night)}gl.uniform1f(u.lift,FX_CFG.liftDay);gl.uniform1f(u.fear,fearLevel());
-  gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,dw,dh);gl.useProgram(FX.p2);gl.bindTexture(gl.TEXTURE_2D,FX.t2);gl.uniform1i(FX.u2.t,0);gl.uniform2f(FX.u2.res,W0,H0);gl.uniform2f(FX.u2.crop,ZW/LW,ZH/LH);gl.uniform1f(FX.u2.k,Math.max(1,KS*DPR/RS));gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
 function pBnow(){return bIdx[idx(P.x/TS|0,P.y/TS|0)]}
 
 // ---------- light that shapes people: the side toward the flame is lit, the far side falls away ----------
@@ -10652,7 +10791,7 @@ function drawMark(m){if(m.H&&!m.fence){if(!m.at)markSpot(m);const [x,y]=scr(m.x,
   rect(x-19,y-38,38,27,'#0e0b09');rect(x-18,y-37,36,25,'#54442f');rect(x-18,y-37,36,1,'#86704e');rect(x-18,y-28,36,1,'#3d3122');rect(x-18,y-19,36,1,'#3d3122');rect(x-15,y-35,1,1,'#0e0b09');rect(x+14,y-35,1,1,'#0e0b09');lc.drawImage(MARK_ART(m.k,m.old,'#ddd6c0'),x-16,y-38)}
 // ---------- HUD ----------
 const F=(w,s)=>`${w} ${s}px "Pixelify Sans",ui-monospace,monospace`;
-const toS=(wx,wy)=>[(wx-cx)*KS,(wy-cy)*KS];
+const toS=(wx,wy)=>[(wx-vX)*KS,(wy-vY)*KS];
 function portraitState(){return{inj:P.dead?1:Math.max(P.vinj,1-P.hp/100),grime:P.grime,band:P.band,dead:P.dead}}
 function drawPortraitHUD(BONE,DIM){if(!started)return;const s=VH>=560&&VW>=640?2:1,pw=PW*s,ph=PH*s,x0=14,y0=VH-92-12-ph-34;if(y0<100)return;
   panel(x0,y0,pw+16,ph+40);let ox=0,oy=0;if(P.hurt>0&&!P.dead){ox=Math.round((Math.random()-.5)*4*s/2)*1;oy=Math.round((Math.random()-.5)*3)}

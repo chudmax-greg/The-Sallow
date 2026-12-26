@@ -1,10 +1,11 @@
 // ---------- render ----------
-function render(){sprBudget=performance.now()+4;buildLights();
-  const vw=LW,vh=LH,ww=MW*TS,wh=(P.lvl?MH:MH_W)*TS;
+let vX=0,vY=0;   // the world spot at the top left of the window
+function render(){zoomTick();sprBudget=performance.now()+4;buildLights();
+  const vw=LW,vh=LH,mx=(LW-ZW)/2,my=(LH-ZH)/2,ww=MW*TS,wh=(P.lvl?MH:MH_W)*TS;
   P._aimK=(P._aimK||0)+((P.aiming?1:0)-(P._aimK||0))*.12;const lead=.15+(AIM_CFG.lead-.15)*P._aimK;   // aiming leans the view toward the cursor
-  cam.x=vw>=ww?(ww-vw)/2:clamp(P.x-vw/2+(mouse.sx-VW/2)/KS*lead,0,ww-vw);cam.y=vh>=wh?(wh-vh)/2:clamp(P.y-24-vh/2+(mouse.sy-VH/2)/KS*lead,0,wh-vh);
+  cam.x=clamp(P.x-vw/2+(mouse.sx-VW/2)/KS*lead,-mx,ww-vw+mx);cam.y=clamp(P.y-24-vh/2+(mouse.sy-VH/2)/KS*lead,-my,wh-vh+my);
   cam.x+=(Math.random()-.5)*shake;cam.y+=(Math.random()-.5)*shake;cx=Math.round(cam.x);cy=Math.round(cam.y);
-  mouse.wx=cx+mouse.sx/KS;mouse.wy=cy+mouse.sy/KS;
+  vX=cx+mx;vY=cy+my;mouse.wx=vX+mouse.sx/KS;mouse.wy=vY+mouse.sy/KS;
   lc.setTransform(RS,0,0,RS,0,0);lc.imageSmoothingEnabled=false;if(LW>MW*TS||LH>MH*TS)rect(0,0,LW,LH,'#0a0908');
   drawFloor(cx,cy);
   const tallHere=grassFrame(cx,cy,vw,vh);
@@ -86,7 +87,7 @@ function render(){sprBudget=performance.now()+4;buildLights();
   windowLight(0);
   roomDaylight(Math.max(DL,FK),0);
   // vignette and film grain ride along in the light mask instead of costing their own full-screen passes
-  lx.globalCompositeOperation='destination-out';lx.globalAlpha=.9;lx.drawImage(fogCv,0,0);lx.globalAlpha=1;lx.globalCompositeOperation='source-over';lx.globalAlpha=1-(.6-SHADE.vig)*DL;lx.drawImage(vigC,0,0);lx.globalAlpha=1;if(!grainPat2)grainPat2=lx.createPattern(noiseC,'repeat');lx.save();lx.globalAlpha=.06;lx.translate(R(0,95),R(0,95));lx.fillStyle=grainPat2;lx.fillRect(-96,-96,LW+192,LH+192);lx.restore();
+  lx.globalCompositeOperation='destination-out';lx.globalAlpha=.9;lx.drawImage(fogCv,0,0);lx.globalAlpha=1;lx.globalCompositeOperation='source-over';lx.globalAlpha=1-(.6-SHADE.vig)*DL;lx.drawImage(vigC,mx,my,ZW,ZH);lx.globalAlpha=1;if(!grainPat2)grainPat2=lx.createPattern(noiseC,'repeat');lx.save();lx.globalAlpha=.06;lx.translate(R(0,95),R(0,95));lx.fillStyle=grainPat2;lx.fillRect(-96,-96,LW+192,LH+192);lx.restore();
   if(!CHEAT.bright)lc.drawImage(lightC,0,0);if(!(pB>=0||P.lvl)){drawFogWash(lc,LW,LH);drawRain(lc,LW,LH);flashWash(FK)}   /* rain falls over everything outdoors, after the light */
   lc.save();lc.globalCompositeOperation='lighter';
   roomDaylight(Math.max(DL,FK),1);windowLight(1);

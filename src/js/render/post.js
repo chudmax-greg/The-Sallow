@@ -9,11 +9,11 @@ const FX_CFG={grainDay:.028,grainNight:.05,dither:.05,palette:.7,satDay:.8,satNi
 const FX={gl:null,cv:null,prog:null,tex:null,u:{},ok:false,tried:false};
 
 function fxInit(){FX.tried=true;try{
-  const c=document.createElement('canvas');c.id='fx';c.style.cssText='position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none;background:#000';
+  const c=document.createElement('canvas');c.id='fx';c.style.cssText='position:fixed;left:0;top:0;pointer-events:none;background:#000';
   low.parentNode.insertBefore(c,cv);const gl=c.getContext('webgl',{alpha:false,antialias:false,depth:false,premultipliedAlpha:false,preserveDrawingBuffer:false});if(!gl){c.remove();return}
   const vs=`attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}`;
   const pal=FX_PALETTE.map(h=>{const n=parseInt(h.slice(1),16);return `vec3(${((n>>16)&255)/255},${((n>>8)&255)/255},${(n&255)/255})`});
-  const fs=`precision mediump float;varying vec2 uv;uniform sampler2D t;uniform vec2 res;uniform float tm,dl,indoor,ill,grainA,dith,palA,satD,satN,lift,fear,ov,dk,toe,green,flm,satO,satK;uniform vec3 tD,tO,tK,tN;
+  const fs=`precision mediump float;varying vec2 uv;uniform sampler2D t;uniform vec2 res,crop;uniform float tm,dl,indoor,ill,grainA,dith,palA,satD,satN,lift,fear,ov,dk,toe,green,flm,satO,satK;uniform vec3 tD,tO,tK,tN;
   float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+tm*61.7)*43758.5453);}
   float bayer(vec2 p){vec2 q=mod(p,4.);float x=q.x,y=q.y;float b=0.;
     if(y<1.){b=x<1.?0.:x<2.?8.:x<3.?2.:10.;}else if(y<2.){b=x<1.?12.:x<2.?4.:x<3.?14.:6.;}
@@ -21,8 +21,8 @@ function fxInit(){FX.tried=true;try{
   vec3 nearest(vec3 c){vec3 best=vec3(0.);float bd=9.;${pal.map(v=>`{vec3 q=${v};vec3 d=c-q;float e=dot(d*d,vec3(.32,.5,.18));if(e<bd){bd=e;best=q;}}`).join('')}return best;}
   void main(){vec2 px=floor(gl_FragCoord.xy/2.);vec3 c=texture2D(t,uv).rgb;
     // edges smear when you're feverish or badly hurt
-    if(ill>0.){vec2 o=uv-.5;float e=smoothstep(.28,.62,length(o))*ill;vec2 s=o*.012*e+vec2(sin(tm*1.7),cos(tm*1.3))*.002*e;c=mix(c,(texture2D(t,uv+s).rgb+texture2D(t,uv-s).rgb)*.5,e);}
-    if(fear>0.){vec2 o=uv-.5;o.x*=res.x/res.y;float r=length(o);float tn=smoothstep(.78-.4*fear,1.05-.32*fear,r)*fear;
+    if(ill>0.){vec2 o=(uv-.5)/crop;float e=smoothstep(.28,.62,length(o))*ill;vec2 s=o*.012*e+vec2(sin(tm*1.7),cos(tm*1.3))*.002*e;c=mix(c,(texture2D(t,uv+s).rgb+texture2D(t,uv-s).rgb)*.5,e);}
+    if(fear>0.){vec2 o=(uv-.5)/crop;o.x*=res.x/res.y;float r=length(o);float tn=smoothstep(.78-.4*fear,1.05-.32*fear,r)*fear;
       vec2 s=(uv-.5)*.018*tn;vec3 b=(texture2D(t,uv+s).rgb+texture2D(t,uv-s).rgb+texture2D(t,uv+vec2(s.y,-s.x)).rgb+texture2D(t,uv-vec2(s.y,-s.x)).rgb)*.25;
       c=mix(c,b,min(1.,tn*1.2));float lg=dot(c,vec3(.299,.587,.114));c=mix(c,vec3(lg),tn*.6);c*=1.-.82*tn;}
     float bx=max(0.,c.b-c.r)*ov*dl;c.b-=bx;c.r+=bx*.5;float gr=max(0.,c.g-max(c.r,c.b));c.r+=gr*green*1.25;c.g-=gr*green*.22;c.b-=gr*green*.12;float night=1.-dl,l=dot(c,vec3(.299,.587,.114));
@@ -40,19 +40,32 @@ function fxInit(){FX.tried=true;try{
   gl.useProgram(pr);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
   const ap=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
   const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
-  for(const n of ['t','res','tm','dl','indoor','ill','grainA','dith','palA','satD','satN','lift','fear','ov','dk','toe','green','flm','satO','satK','tD','tO','tK','tN'])FX.u[n]=gl.getUniformLocation(pr,n);
-  Object.assign(FX,{gl,cv:c,prog:pr,tex:tx,ok:true});
+  for(const n of ['t','res','crop','tm','dl','indoor','ill','grainA','dith','palA','satD','satN','lift','fear','ov','dk','toe','green','flm','satO','satK','tD','tO','tK','tN'])FX.u[n]=gl.getUniformLocation(pr,n);
+  // second step: the finished picture, cut to the view and laid over the whole window. Edges of the big pixels stay sharp at any size
+  const p2=gl.createProgram();gl.attachShader(p2,sh(gl.VERTEX_SHADER,`attribute vec2 p;varying vec2 v;void main(){v=p*.5;gl_Position=vec4(p,0.,1.);}`));
+  gl.attachShader(p2,sh(gl.FRAGMENT_SHADER,`#ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+  #else
+  precision mediump float;
+  #endif
+  varying vec2 v;uniform sampler2D t;uniform vec2 res,crop;uniform float k;
+  void main(){vec2 q=(v*crop+.5)*res,i=floor(q),f=q-i;f=clamp(f*k,0.,.5)+clamp((f-1.)*k+.5,0.,.5);gl_FragColor=vec4(texture2D(t,(i+f)/res).rgb,1.);}`));
+  gl.bindAttribLocation(p2,ap,'p');gl.linkProgram(p2);if(!gl.getProgramParameter(p2,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p2));
+  const t2=gl.createTexture(),fb=gl.createFramebuffer();gl.bindTexture(gl.TEXTURE_2D,t2);for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  Object.assign(FX,{gl,cv:c,prog:pr,tex:tx,ok:true,p2,t2,fb,fw:0,fh:0,u2:{t:gl.getUniformLocation(p2,'t'),res:gl.getUniformLocation(p2,'res'),crop:gl.getUniformLocation(p2,'crop'),k:gl.getUniformLocation(p2,'k')}});
 }catch(e){console.warn('Shader pass off:',e);if(FX.cv)FX.cv.remove();FX.ok=false}}
 
 function fxPresent(){if(!FX.tried)fxInit();const on=FX.ok&&!CHEAT.nofx&&started;
   if(!on){if(FX.cv)FX.cv.style.display='none';low.style.visibility='visible';return}
-  const gl=FX.gl,c=FX.cv;if(c.width!==low.width||c.height!==low.height){c.width=low.width;c.height=low.height;gl.viewport(0,0,c.width,c.height)}
-  c.style.width=low.style.width;c.style.height=low.style.height;c.style.display='block';low.style.visibility='hidden';
+  const gl=FX.gl,c=FX.cv,dw=Math.max(1,Math.round(VW*DPR)),dh=Math.max(1,Math.round(VH*DPR)),W0=low.width,H0=low.height;if(c.width!==dw||c.height!==dh){c.width=dw;c.height=dh}
+  if(FX.fw!==W0||FX.fh!==H0){FX.fw=W0;FX.fh=H0;gl.bindTexture(gl.TEXTURE_2D,FX.t2);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W0,H0,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,FX.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,FX.t2,0)}
+  c.style.width=VW+'px';c.style.height=VH+'px';c.style.display='block';low.style.visibility='hidden';gl.useProgram(FX.prog);gl.bindFramebuffer(gl.FRAMEBUFFER,FX.fb);gl.viewport(0,0,W0,H0);
   gl.bindTexture(gl.TEXTURE_2D,FX.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,low);
   const DL=daylight(),u=FX.u,ill=clamp((P.fev?.55:0)+(P.hp<35?(35-P.hp)/35*.6:0)+(P.wounds.some(w=>w.k==='concussion')?.6:0),0,1);
-  gl.uniform1i(u.t,0);gl.uniform2f(u.res,c.width,c.height);gl.uniform1f(u.tm,now%100);gl.uniform1f(u.dl,DL+(1-DL)*.55*LTN.k());gl.uniform1f(u.indoor,(pBnow()>=0||P.lvl)?1:0);gl.uniform1f(u.ill,ill);
+  gl.uniform1i(u.t,0);gl.uniform2f(u.res,W0,H0);gl.uniform2f(u.crop,ZW/LW,ZH/LH);gl.uniform1f(u.tm,now%100);gl.uniform1f(u.dl,DL+(1-DL)*.55*LTN.k());gl.uniform1f(u.indoor,(pBnow()>=0||P.lvl)?1:0);gl.uniform1f(u.ill,ill);
   const fine=fineLook();gl.uniform1f(u.grainA,(FX_CFG.grainDay+(FX_CFG.grainNight-FX_CFG.grainDay)*(1-DL))*(1-.55*fine));gl.uniform1f(u.dith,FX_CFG.dither*(1-.75*fine));{const K=DUST,bell=(a,b,c,d)=>clamp((clock-a)/(b-a),0,1)*clamp((d-clock)/(d-c),0,1);gl.uniform1f(u.palA,K.pal*(1-.4*fine));gl.uniform1f(u.satD,K.satD);gl.uniform1f(u.satO,K.satO);gl.uniform1f(u.satK,K.satK);gl.uniform1f(u.satN,K.satN*(1-.7*LTN.k()));gl.uniform1f(u.ov,clamp((WX.dark||0)*1.8,0,1));gl.uniform1f(u.dk,Math.max(bell(17,18.4,19.3,20.6),.7*bell(5,5.8,6.6,8)));gl.uniform1f(u.toe,SHADE.toe);gl.uniform1f(u.green,K.green);gl.uniform1f(u.flm,K.flame);gl.uniform3f(u.tD,...K.day);gl.uniform3f(u.tO,...K.over);gl.uniform3f(u.tK,...K.dusk);gl.uniform3f(u.tN,...K.night)}gl.uniform1f(u.lift,FX_CFG.liftDay);gl.uniform1f(u.fear,fearLevel());
-  gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,dw,dh);gl.useProgram(FX.p2);gl.bindTexture(gl.TEXTURE_2D,FX.t2);gl.uniform1i(FX.u2.t,0);gl.uniform2f(FX.u2.res,W0,H0);gl.uniform2f(FX.u2.crop,ZW/LW,ZH/LH);gl.uniform1f(FX.u2.k,Math.max(1,KS*DPR/RS));gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
 function pBnow(){return bIdx[idx(P.x/TS|0,P.y/TS|0)]}
 
 // ---------- light that shapes people: the side toward the flame is lit, the far side falls away ----------
