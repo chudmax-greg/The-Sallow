@@ -5915,7 +5915,7 @@ function tableTick(){const hit=P.hurt>0&&running;if(hit&&!tHurt&&TABLES.some(t=>
   if(TC.ref&&!tcEl(TC.ref))tcClear();
   const clk=started?`Day ${day}, ${fmtClock(clock)} &nbsp; ${cashText()}`:'';for(const e of document.querySelectorAll('.tclock'))setH(e,clk);
   for(const e of document.querySelectorAll('.tnd'))if(e.offsetParent!==null)setH(e,needsHTML());
-  for(const c of document.querySelectorAll('.tpor'))if(c.offsetParent!==null){const g=c.getContext('2d');g.clearRect(0,0,272,320);g.drawImage(PAINT.get(LOOK,portraitState()),0,0,272,320)}
+  for(const c of document.querySelectorAll('.tpor'))if(c.offsetParent!==null){const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,272,320);g.drawImage(PAINT.get(LOOK,portraitState()),0,0,272,320)}
   if(invOpen)packTick();if(JR.open&&MENU.tab==='health')renderHealth();
   let m='';if(open&&ov.hidden&&!mapOpen){if(P.action)m=`${P.action.label}…`;else for(let i=msgs.length-1;i>=0;i--){const q=msgs[i];if(q.a<=now&&now-q.a<Math.min(q.d,7)&&q.a>=tMsgT){m=escH(q.t);break}}}setH(tMsgEl,m)}
 setInterval(tableTick,100);
