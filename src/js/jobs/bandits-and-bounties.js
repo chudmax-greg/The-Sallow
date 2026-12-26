@@ -213,18 +213,20 @@ function updOutlaws(dt){for(const o of OUTLAWS){if(o.dead)continue;
 function hitOutlaw(o,dmg,a,src){if(o.dead)return;o.hp-=dmg;o.hurtT=now;blood(o.x,o.y,4,a);
   const att=src||P;if(outlawAlive(att)&&(!o.threat||!outlawAlive(o.threat))){o.threat=att;o.lastSeen=now;o.lk={x:att.x,y:att.y};o.alertT=now+6}
   if(o.hp<=0){o.dead=true;onOutlawKilled(o)}}
-function riskDots(r){return '\u25cf'.repeat(r)+'\u25cb'.repeat(5-r)}
-function renderBounty(){if(!BOUNTY.open)return;const $=id=>document.getElementById(id),lostNote=o=>{const l=lostById(o.lostId);return l&&!l.out?`<small class="xtra">Also: ${escH(l.name)} took this and has not come back. Find out what happened.</small>`:''};
-  $('bCash').textContent=`$${P.cash}`+(BANK_BAL?` · $${Math.round(BANK_BAL)} in the bank`:'');
+function riskDots(r){return "\u25cf".repeat(r)+"\u25cb".repeat(5-r)}
+const riskPips=r=>[1,2,3,4,5].map(k=>`<i class="pip${k<=r?' f1':''}"></i>`).join('');
+// one notice pinned to the board. The whole of a long one is on its card
+function noticeHTML(ct,i,t,d,risk,pay,act,cls){return `<div class="nt${cls||''}" data-ct="${ct}" style="--r:${[-1.5,1,-.6,1.6,-1,1.2,-1.4,.7,-.8][i%9]}deg;background-image:var(--m-n${i%4})"><i></i><h3>${escH(t)}</h3><p>${d}</p><div class="f"><div><span aria-label="Risk ${risk} of 5">${riskPips(risk)}</span></div><div><b>$${pay}</b>${act}</div></div></div>`}
+function renderBounty(){if(!BOUNTY.open)return;const $=id=>document.getElementById(id);$('bFee').textContent=`Warwick keeps ${Math.round(TAX.fee*100)}%`;
   const rank={DONE:-1,ACCEPTED:0,ACTIVE:0,AVAILABLE:1,COMPLETED:3,FAILED:4,EXPIRED:5},mine=b=>b.acceptedBy&&b.acceptedBy.type==='player',list=BOUNTIES.filter(b=>b.state!=='FAILED'&&b.state!=='EXPIRED'&&!(b.state==='COMPLETED'&&day-(b.closedDay||0)>1)).sort((a,b)=>((rank[a.state]??9)+(mine(a)||a.state==='AVAILABLE'?0:2))-((rank[b.state]??9)+(mine(b)||b.state==='AVAILABLE'?0:2))||b.createdDay-a.createdDay);
-  $('bList').innerHTML=list.map(b=>{const i=BOUNTIES.indexOf(b),st=b.state,g=groupById(b.groupId),crewTxt=b.crewKnown?`${b.crew} armed`:'number unknown';
-    const act=st==='AVAILABLE'?`<button data-b="${i}">Take</button>`:st==='DONE'?`<button data-bc="${i}" class="hot">Collect</button>`:`<button disabled>${st==='COMPLETED'?'Paid':mine(b)?'In hand':'Taken'}</button>`;
-    return `<div class="trow"><img alt="" src="${eqIcon((g&&g.gun)||'rev')}"><span><b>${b.title}</b><small>${b.who} · ${b.town} · ${b.camp} · ${crewTxt}${b.acceptedBy&&!mine(b)?` · ${b.acceptedBy.name} has it`:''}</small><small style="color:#c07a52">risk ${riskDots(b.risk)}${b.tries?` · ${triesText(b).trim().replace(/\.$/,'').toLowerCase()}`:''}</small>${st==='AVAILABLE'||mine(b)?lostNote(b):''}</span><em>$${b.pay}</em>${act}</div>`}).join('')||'<p class="tnone">No notices on the board.</p>';
-  const jl=document.getElementById('jList'),ix=JOBS.map((j,i)=>({j,i})).filter(o=>o.j).sort((a,b)=>(b.j===JOB.active)-(a.j===JOB.active)||!!a.j.taker-!!b.j.taker);
-  if(jl)jl.innerHTML=ix.map(({j,i})=>{const on=JOB.active===j,hall=on&&j.ready&&turnsIn(j)==='hall',act=on?(j.ready&&!hall?`<button data-jt="1" class="hot">Turn in</button>`:`<button data-jd="1">Give up</button>`):j.taker?`<button disabled>Taken</button>`:`<button data-j="${i}" ${JOB.active?'disabled':''}>Take</button>`;
-    return `<div class="trow${j.taker?' off':''}"><span style="flex:0 0 12px;width:12px;min-width:12px"></span><span><b>${j.title}</b><small>${j.taker?`${j.taker.name} has this one.`:(on?(j.ready?hall?'Done. Hand it in at Town Hall or the Land Office.':'Done. Turn it in here.':`In hand. ${j.desc}`):j.desc)}</small><small style="color:#c07a52">risk ${riskDots(j.risk)}${j.tries?` · ${triesText(j).trim().replace(/\.$/,'').toLowerCase()}`:''}</small>${j.taker?'':lostNote(j)}</span><em>$${j.pay}</em>${act}</div>`}).join('')||'<p class="tnone">No other work today.</p>';
-  $('bMsg').textContent=BOUNTY.note||'Take a notice, do the work, and come back here to be paid. Pay goes into your bank account.'}
-function openBounty(){BOUNTY.open=true;bEl.hidden=false;fillJobs();renderBounty()}
+  let q=0;const bt=(at,t,go)=>`<button class="bt${go?' go':''}" ${at}>${t}</button>`;
+  const A=list.map(b=>{const i=BOUNTIES.indexOf(b),st=b.state,act=st==='AVAILABLE'?bt(`data-b="${i}"`,'Take',1):st==='DONE'?bt(`data-bc="${i}"`,'Collect',1):bt('disabled',st==='COMPLETED'?'Paid':mine(b)?'In hand':'Taken');
+    return noticeHTML('bnt:'+i,q++,b.title,`${escH(b.town)}. ${b.crewKnown?`${b.crew} armed`:'Number unknown'}.${b.acceptedBy&&!mine(b)?` ${escH(b.acceptedBy.name)} has it.`:''}`,b.risk,b.pay,act,' bn'+(st==='AVAILABLE'||st==='DONE'||mine(b)?'':' gone'))});
+  const ix=JOBS.map((j,i)=>({j,i})).filter(o=>o.j).sort((a,b)=>(b.j===JOB.active)-(a.j===JOB.active)||!!a.j.taker-!!b.j.taker);
+  const B=ix.map(({j,i})=>{const on=JOB.active===j,hall=on&&j.ready&&turnsIn(j)==='hall',act=on?(j.ready&&!hall?bt('data-jt="1"','Turn in',1):bt('data-jd="1"','Give up')):j.taker?bt('disabled','Taken'):bt(`data-j="${i}" ${JOB.active?'disabled':''}`,'Take',1);
+    return noticeHTML('job:'+i,q++,j.title,j.taker?`${escH(j.taker.name)} has it.`:on&&j.ready?(hall?'Done. Hand it in at Town Hall.':'Done.'):on?'In hand.':escH(j.desc),j.risk,j.pay,act,j.taker?' gone':'')});
+  $('bList').innerHTML=A.concat(B).join('')||'<p class="hnd">No notices today.</p>';$('bMsg').textContent=BOUNTY.note||'';tcRefresh()}
+function openBounty(){closeTables();BOUNTY.open=true;bEl.hidden=false;fillJobs();renderBounty()}
 function closeBounty(){if(!BOUNTY.open)return;BOUNTY.open=false;bEl.hidden=true}
 function takeBounty(b){if(!b||b.state!=='AVAILABLE'||b.acceptedBy)return false;const g=groupById(b.groupId);if(!g)return false;
   b.acceptedBy={type:'player',id:'player',name:'You'};b.state='ACCEPTED';g.status=g.spawned?'active':'accepted';

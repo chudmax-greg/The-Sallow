@@ -32,17 +32,11 @@ function npcSell(n){const td=tradeDay();if(n.soldDay===td||!inOutpost(n)||clock<
     else{const am=n.gun&&GUNS[n.gun]&&GUNS[n.gun].ammo;q=Math.max(0,q-(am&&k===am?20:(keep[k]||0)))}
     if(SCARCE[k])q=Math.min(q,2,(k==='water'?4:8)-mktListed(k));
     if(!SCARCE[k])q=Math.min(q,Math.max(0,(k==='bandages'?5:k==='scrap'?16:20)-mktListed(k)));if(q>0&&mktPrice(k)>=.7){n.inv[k]-=q;listItem(n.name,k,q)}}}
-function openMarket(){MARKET.open=true;MARKET.note='';mktEl.hidden=false;renderMarket()}
+function openMarket(){closeTables();MARKET.open=true;MARKET.note='';mktEl.hidden=false;renderMarket()}
 function closeMarket(){if(!MARKET.open)return;MARKET.open=false;mktEl.hidden=true}
 function renderMarket(){if(!MARKET.open)return;const $=id=>document.getElementById(id);
-  $('mYou').textContent=`$${P.cash}`+(BANK_BAL?` · $${BANK_BAL} in the bank`:'');$('mSellers').textContent=`${MARKET.list.length} listing${MARKET.list.length===1?'':'s'}`;
-  MARKET.buy=MARKET.list.map((l,i)=>({l,i})).filter(x=>x.l.seller!=='You');
-  $('mBuy').innerHTML=MARKET.buy.map((x,i)=>`<div class="trow"><img alt="" src="${iconURL(x.l.k)}"><span><b>${nameOf(x.l.k,x.l.dur)}</b><small>${x.l.seller} · ${ITEMS[x.l.k]?x.l.n+' left':condText(x.l.k,x.l.dur)}</small></span><em>$${x.l.price}</em><button data-m="b" data-r="${i}" ${P.cash<x.l.price?'disabled':''}>Buy</button><button data-m="B" data-r="${i}" ${P.cash<x.l.price?'disabled':''}>All</button></div>`).join('')
-    ||'<p class="tnone">Nothing listed. Scavengers bring hauls home in the afternoon.</p>';
-  MARKET.yours=MARKET.list.map((l,i)=>({l,i})).filter(x=>x.l.seller==='You');
-  const yours=MARKET.yours.map((x,i)=>`<div class="trow"><img alt="" src="${iconURL(x.l.k)}"><span><b>${nameOf(x.l.k,x.l.dur)}</b><small>${ITEMS[x.l.k]?x.l.n+' waiting · ':condText(x.l.k,x.l.dur)+' · '}$${x.l.price}${ITEMS[x.l.k]?' each':''}</small></span><em></em><button data-m="t" data-r="${i}">Take back</button></div>`).join('');
+  MARKET.buy=MARKET.list.map((l,i)=>({l,i})).filter(x=>x.l.seller!=='You');MARKET.yours=MARKET.list.map((l,i)=>({l,i})).filter(x=>x.l.seller==='You');
+  $('mBuy').innerHTML=MARKET.buy.map((x,i)=>thing('mbuy:'+i,x.l.k,x.l.dur,{n:x.l.n,p:x.l.price,off:P.cash<x.l.price})).join('')||'<p class="none">Nothing listed. More comes in the afternoon.</p>';
   const seen=new Map();MARKET.pack=[];for(let si=0;si<INV.slots.length;si++){const s=INV.slots[si];if(!s)continue;if(!ITEMS[s.k]){MARKET.pack.push({k:s.k,n:1,slot:si,dur:s.dur});continue}const r=seen.get(s.k);if(r)r.n+=s.n||1;else{const o={k:s.k,n:s.n||1};seen.set(s.k,o);MARKET.pack.push(o)}}
-  const pack=MARKET.pack.map((r,i)=>`<div class="trow"><img alt="" src="${iconURL(r.k)}"><span><b>${nameOf(r.k,r.dur)}</b><small>${r.slot!=null?condText(r.k,r.dur):`you have ${r.n}`}</small></span><input id="mp${i}" value="${r.slot!=null?wAsk(r.k,r.dur):mktOffer(r.k)}" inputmode="numeric" style="width:52px;min-height:28px;background:#14110f;color:#e6c870;border:1px solid #6b6355;text-align:right;font-size:13px"><button data-m="l" data-r="${i}">List</button><button data-m="L" data-r="${i}" ${r.slot!=null?'style="visibility:hidden"':''}>All</button></div>`).join('');
-  $('mSell').innerHTML=(MARKET.yours.length?`<div class="tnone" style="margin:0 0 3px">On the board</div>${yours}`:'')+(MARKET.pack.length?`<div class="tnone" style="margin:6px 0 3px">In your pack</div>${pack}`:'<p class="tnone">Nothing in your pack to list.</p>');
-  $('mMsg').textContent=MARKET.note||'Prices move with what sells. Walk away or Esc to close.'}
-
+  $('mSell').innerHTML=(MARKET.yours.map((x,i)=>thing('mine:'+i,x.l.k,x.l.dur,{n:x.l.n,p:x.l.price})).join('')+MARKET.pack.map((r,i)=>thing('mpk:'+i,r.k,r.dur,{n:r.n})).join(''))||'<p class="none">Your pack is empty.</p>';
+  $('mMsg').textContent=MARKET.note||'';tcRefresh()}

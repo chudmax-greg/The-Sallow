@@ -14,8 +14,10 @@ const RECIPES=[
     if(eq.owned&&gunIdOf(eq)===s.k&&eq.type==='gun'){eq.cond=Math.min(100,eq.cond+30);eq.jammed=false;part=` Its parts bring your ${eq.name.toLowerCase()} to ${Math.round(eq.cond)}%.`}
     return`Stripped the ${gunName(s.k).toLowerCase()} for ${sc} scrap${ammo&&st.loaded?` and ${itemName({kind:ammo,n:st.loaded})}`:''}.${part}`}},
   {name:'Whittle 4 arrows',cost:'1 board + 1 scrap',ok:()=>invCount('board')>=1&&scrapHave()>=1,run:()=>{invRemove('board',1);payScrap(1);P.arrows+=4;return'Four shafts, scrap-metal heads.'}}];
-function renderBench(){document.getElementById('bS').textContent=`${scrapHave()} scrap · ${P.powder} powder · ${invCount('board')} boards`;benchList.innerHTML='';
-  RECIPES.forEach((r,i)=>{const b=document.createElement('button');b.disabled=!r.ok();b.innerHTML=`<span>${i+1}. ${r.name}</span><small>${r.cost}</small>`;b.onclick=()=>craft(i);benchList.appendChild(b)})}
+const BENCH_SHOW=[['repairkit','Repair kit'],['hammer','Repair most worn weapon'],['shells','2 shotgun shells'],['rounds','2 pistol cartridges'],['rifle','2 rifle cartridges'],['flares','Signal flare'],['scrap','Strip a spare gun'],['arrows','4 arrows']],BENCH_HAVE={scrap:scrapHave,'black powder':()=>P.powder,board:()=>invCount('board')},BENCH_ICON={scrap:'scrap','black powder':'powder',board:'board'};
+function renderBench(){benchList.innerHTML=RECIPES.map((r,i)=>{const ok=r.ok(),need=r.cost.split(' + ').map(c=>c.match(/^(\d+) (.+)$/)).filter(Boolean).map(m=>{const h=BENCH_HAVE[m[2]]();return `<span class="${h<+m[1]?'red':''}"><img alt="${m[2]}" src="${iconURL(BENCH_ICON[m[2]])}">${h} / ${m[1]}</span>`}).join('')||`<span class="${ok?'':'red'}"><img alt="spare guns" src="${iconURL('rev')}">${INV.slots.filter(s=>s&&isG(s.k)).length} / 1</span>`;
+  return `<div class="rc${ok?'':' no'}"><img alt="" src="${iconURL(BENCH_SHOW[i][0])}"><div><h2>${BENCH_SHOW[i][1]}</h2>${need}</div><button class="bt go" data-mk="${i}" ${ok?'':'disabled'}>Make ${i+1}</button></div>`}).join('')}
+benchList.addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(b)craft(+b.dataset.mk)});
 function craft(i){const r=RECIPES[i];if(!r||!r.ok()){msg(i===1&&!worstWeapon()?'Nothing needs fixing.':'You don\'t have what that takes.');return}sfx('craft');msg(r.run());sfx('loot');renderBench()}
-function openBench(){benchOpen=true;benchEl.hidden=false;renderBench()}
+function openBench(){closeTables();benchOpen=true;tMsgT=now;benchEl.hidden=false;renderBench();tableTick()}
 function closeBench(){benchOpen=false;benchEl.hidden=true}

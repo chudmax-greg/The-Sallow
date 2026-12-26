@@ -72,6 +72,7 @@ items/furniture.js
 ui/cheats.js
 ui/icons.js
 ui/journal.js
+ui/table-menus.js
 ui/inventory-panel.js
 player/actions.js
 player/stow.js

@@ -137,12 +137,4 @@ button:hover{background:#221d19;border-color:#fff}button:focus-visible{outline:2
 .mapPos{color:#b9a98c;margin-left:auto;text-align:right}
 @media (max-width:620px){.mapPos{margin-left:0;text-align:left}}
 
-/* the Tab menu: one row of tabs over whichever panel is showing, and the panels share one frame */
-.mtabs{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:20;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;max-width:calc(100vw - 28px);padding:6px 8px;background:rgba(8,7,6,.96);border:1px solid #6b6355;box-shadow:inset 0 0 0 3px #14110f}
-.mtabs[hidden]{display:none}.mtabs button{min-height:30px;padding:0 10px;border:1px solid #3a352f;background:#14110f;color:#b8ad98;font:600 13px "Pixelify Sans",monospace;cursor:pointer}
-.mtabs button.on{background:#3a1410;border-color:#a8301f;color:#efe4c4}.mtabs button.ghost{margin-left:6px}.mtabs kbd{font:600 11px "Pixelify Sans",monospace;color:#8a8070;border:1px solid #3a352f;padding:1px 5px}
-.mtabs .mlive{font:400 11px "Pixelify Sans",monospace;color:#7a7264;margin:0 4px}
-body.menuMode #inv,body.menuMode #journal{left:50%;right:auto;top:100px;bottom:auto;transform:translateX(-50%);width:min(600px,calc(100vw - 28px));max-height:calc(100vh - 200px);overflow:auto}
-body.menuMode #jrTabs,body.menuMode #journal>.dh{display:none}body.menuMode .mapOv{padding-top:96px}
-
 .hcopt{display:flex;align-items:center;gap:6px;font:400 13px "Pixelify Sans",monospace;color:#c8a868;margin:4px 0}.hcopt[hidden]{display:none}.hcopt input{accent-color:#a8301f}

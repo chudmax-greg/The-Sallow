@@ -1,0 +1,37 @@
+// plays through every menu: hover, click, drag, buy, list, craft, save, rebind, load
+const GAME='file://'+require('path').resolve(__dirname,'../../Fifty_Winters.html');
+const {chromium}=require(process.env.PLAYWRIGHT||'playwright');(async()=>{const b=await chromium.launch({...(process.env.CHROME?{executablePath:process.env.CHROME}:{}),args:['--allow-file-access-from-files']});const p=await b.newPage({viewport:{width:1280,height:720}});const errs=[];p.on('pageerror',e=>errs.push(e.stack.slice(0,300)));
+const ev=s=>p.evaluate(s=>{try{return window.__game.ev(s)}catch(e){return 'ERR '+e.message}},s);const ok=(n,c,x)=>console.log(c?'ok  ':'FAIL',n,c?'':x??'');const w=t=>p.waitForTimeout(t);
+await p.goto(GAME);await w(3000);await p.evaluate(()=>document.getElementById('mmNew').click());await w(200);await p.evaluate(()=>document.getElementById('begin').click());await w(1500);
+await ev(`clearPops();P.cash=200;clock=10.5;INV.slots.fill(null);INV.slots[0]={k:'food',n:2};INV.slots[1]={k:'hammer',n:1,dur:120};INV.slots[2]={k:'scrap',n:9};INV.slots[3]={k:'bandages',n:2};P.hunger=.8;P.wounds=[{k:'cut',on:0,h:20,clot:0}];invDirty=1;1`);
+const it=r=>p.locator(`[data-ct="${r}"]`);
+await p.keyboard.press('Tab');await w(250);ok('Tab opens pack',await ev('MENU.open&&invOpen'));
+await it('inv:0').hover();ok('hover card',(await p.textContent('#tcard h3'))==='Tinned food'&&!(await p.isHidden('#tcard')));
+await it('inv:0').click();ok('click pins buttons',await p.locator('#tcard [data-tb=eat]').count()===1);
+await p.click('#tcard [data-tb=eat]');for(let i=0;i<40&&!(await ev('P.hunger<.5'));i++)await w(250);ok('eat works',await ev('P.hunger<.5&&INV.slots[0]&&INV.slots[0].n===1'),await ev('P.hunger+" "+JSON.stringify(INV.slots[0])'));
+await p.mouse.move(3,3);await p.mouse.click(3,3);await w(50);
+await it('inv:1').dblclick();await w(100);ok('double-click equips',await ev(`W[0].id==='hammer'&&INV.slots[1].k==='knife'`));
+await it('inv:1').dragTo(p.locator('[data-ct="eq:0"]'));await w(100);ok('drag to equip',await ev(`W[0].id==='knife'`),await ev('W[0].id'));
+await it('inv:2').dragTo(p.locator('#ivg [data-ref="7"]'));await w(100);ok('drag to empty slot',await ev(`INV.slots[7]&&INV.slots[7].k==='scrap'`));
+await p.mouse.move(3,3);await w(50);await p.keyboard.press('ArrowRight');await p.keyboard.press('ArrowRight');ok('arrow keys pick',!(await p.isHidden('#tcard')));
+const sel=await ev('TC.ref');await p.keyboard.press('x');await w(100);ok('X drops '+sel,await ev(`items.length>0&&!INV.slots[+${JSON.stringify(sel)}.slice(4)]`));
+await p.keyboard.press('KeyE');await w(150);await p.click('[data-hp=heal]');for(let i=0;i<40&&!(await ev('P.wounds.length===0||P.wounds[0].on===1'));i++)await w(250);ok('bandage from health',await ev('P.wounds[0].on===1||P.wounds.length===0'));
+await p.keyboard.press('KeyE');await w(150);await p.keyboard.press('ArrowDown');await w(100);ok('arrow sections',await ev(`JR.tab==='leads'`),await ev('JR.tab'));
+await p.keyboard.press('KeyE');await w(200);ok('map pauses',await ev('mapOpen&&!running'));await p.keyboard.press('Escape');await w(200);ok('Esc closes',await ev('!MENU.open&&running&&!mapOpen'));
+await ev(`openMenu('pack')`);await w(200);const x0=await ev('P.y');await p.keyboard.down('w');await w(400);await p.keyboard.up('w');ok('can walk with pack open',await ev('P.y')!==x0);
+await ev('hurtPlayer(6,0,false)');await w(250);ok('hit shuts the menu',await ev('!MENU.open&&!invOpen'));
+await ev(`P.hp=90;P.wounds=[];readNote({n:2},1)`);await w(150);ok('note opens journal',await ev(`MENU.open&&JR.tab==='notes'&&MENU.tab==='journal'`));await p.keyboard.press('Tab');await w(200);
+// freeze walking-away checks by standing next to things
+const near=(e)=>ev(`(()=>{const o=${e};P.x=P.lx=o.x+20;P.y=P.ly=o.y+24;P.lvl=null;return 1})()`);
+await near(`stations.find(s=>s.kind==='chest')`);await ev(`P.hp=90;P.wounds=[];openChest(stations.find(s=>s.kind==='chest'))`);await w(250);await p.keyboard.press('KeyE');await w(50);ok('E closes chest',await ev('!CHEST'));
+await ev(`INV.slots[0]={k:'scrap',n:9};INV.slots[5]={k:'scrap',n:5};openChest(stations.find(s=>s.kind==='chest'))`);await w(200);await it('cpk:0').click();await w(100);ok('chest click stores a stack',await ev(`!INV.slots[0]&&chestSlots(CHEST.home).some(s=>s&&s.k==='scrap'&&s.n===9)`));await it('cin:0').click({button:'right'});await w(100);ok('right-click takes one',await ev(`chestSlots(CHEST.home)[0].n===8`));await ev('closeChest()');
+await ev(`(()=>{const n=G.find(n=>n.role==='trader');n.act='work';n.path=[];globalThis.TN=n;P.x=P.lx=n.x+20;P.y=P.ly=n.y+20;INV.slots.fill(null);INV.slots[0]={k:'food',n:2};P.cash=200;openTrade(n)})()`);await w(200);
+const c0=await ev('P.cash');await it('buy:0').click();await p.click('#tcard [data-tb=b]');await w(120);ok('shop buy one',await ev('P.cash')<c0,await ev('TRADE&&TRADE.note'));ok('card stays for the next',!(await p.isHidden('#tcard')));
+await p.mouse.click(8,8);await it('sell:0').dblclick();await w(120);ok('shop sell by double-click',await ev(`TRADE&&/Sold/.test(TRADE.note)`),await ev('TRADE&&TRADE.note'));await p.click('[data-news]');await w(100);ok('ask for news shows answer',(await p.textContent('#tMsg')).length>3);await p.keyboard.press('Escape');
+await ev(`P.x=P.lx=MKT_AT.x+10;P.y=P.ly=MKT_AT.y+20;INV.slots[4]={k:'scrap',n:6};openMarket()`);await w(200);const mi=await ev(`MARKET.pack.findIndex(r=>r.k==='scrap')`);await it('mpk:'+mi).click();const inp=p.locator('#mp'+mi);await inp.fill('');await inp.type('7');await p.click('#tcard [data-tb=L]');await w(120);ok('market list at my price',await ev(`MARKET.list.some(l=>l.seller==='You'&&l.k==='scrap'&&l.price===7&&l.n===6)`),await ev('MARKET.note'));
+await it('mine:0').click();await p.click('#tcard [data-tb=t]');await w(100);ok('market take back',await ev(`!MARKET.list.some(l=>l.seller==='You')`));await ev('closeMarket()');
+await ev(`P.x=P.lx=B_AT.x+10;P.y=P.ly=B_AT.y+20;openBounty()`);await w(200);await p.locator('#bList [data-j]').first().click();await w(150);ok('take a job',await ev('!!JOB.active'));await ev('clearPops();closeBounty()');
+await ev(`(()=>{const s=stations.find(s=>s.kind==='bench');P.x=P.lx=s.x+10;P.y=P.ly=s.y+20;INV.slots.fill(null);INV.slots[0]={k:'scrap',n:9};openBench()})()`);await w(200);await p.keyboard.press('Digit1');await w(200);ok('bench key 1',await ev(`INV.slots.some(s=>s&&s.k==='repairkit')`));await p.keyboard.press('Escape');await w(100);ok('Esc closes bench, not pause',await ev('!benchOpen&&running'));
+await p.keyboard.press('Escape');await w(200);ok('Esc pauses',await ev('!running&&!ov.hidden'));await p.click('[data-sv=save][data-n="2"]');await w(200);ok('save to slot 2',await ev('!!readSlot(2)&&SLOT===2'));await p.click('[data-ps=key]');await p.click('#psKey [data-rb=lamp]');await p.keyboard.press('KeyK');await w(80);ok('rebind',await ev(`BIND.lamp==='KeyK'`));await p.click('#psKey [data-rb=reset]');await p.click('#go');await w(150);ok('resume',await ev('running&&ov.hidden'));
+await p.reload();await w(3000);await p.evaluate(()=>document.getElementById('mmCont').click());await w(300);ok('load list',!(await p.isHidden('#saves')));await p.locator('[data-sv=load]').first().click();await w(1200);ok('loads',await ev('started&&running'));
+console.log('errors',errs);await b.close()})();

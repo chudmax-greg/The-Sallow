@@ -20,7 +20,8 @@ If an edit has a typing mistake in the code, the build stops, names the file and
 | --- | --- |
 | `Fifty_Winters.html` | The finished game. Built for you, so don't edit it |
 | `src/page.html` | Menus and panels |
-| `src/css/` | Colors, fonts and layout. `game.css` holds nearly all of it |
+| `src/css/` | Colors, fonts and layout. `menus.css` is every menu; `game.css` is the rest |
+| `Assets/menus/` | The table, papers, cloths, board and chest the menus are drawn on, and their fonts |
 | `src/js/` | The game code, listed below |
 | `src/media/menu-music.wav` | Menu music. Replace it with another WAV to change it |
 | `src/load-order.txt` | The order the code files load in |
@@ -162,7 +163,9 @@ If an edit has a typing mistake in the code, the build stops, names the file and
 | `journal.js` | The journal, rumor list and the notes on the dead (the note text is here) | 12 KB |
 | `keys.js` | Every key, and the menu to change them | 5 KB |
 | `talk.js` | Speech over heads, pop-ups, and what you have to be near to see | 8 KB |
-| `inventory-panel.js` | Backpack window | 8 KB |
+| `table-menus.js` | What every menu shares: size, the hover card, arrow keys, the clock, item facts, the pause pages | 21 KB |
+| `menu-tabs.js` | The Tab menu: pack, health, journal, map | 4 KB |
+| `inventory-panel.js` | Pack screen: gear slots, clothes, slots, drag and drop | 9 KB |
 | `dice-panel.js` | Dice window and the developer stats readout | 5 KB |
 | `input.js` | Keyboard, mouse, pause and resume | 4 KB |
 | `character-creator.js` | Character creator, and the Begin button that starts a new game | 6 KB |

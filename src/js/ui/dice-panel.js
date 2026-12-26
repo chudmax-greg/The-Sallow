@@ -16,7 +16,7 @@ function dieEl(f,cls){const d=document.createElement('div');d.className='die'+(c
 function setDie(d,f,cls){d.className='die'+(cls?' '+cls:'');[...d.children].forEach((p,i)=>p.className=PIPS[f].includes(i)?'on':'')}
 function openDice(c){const pl=placeOf(c);DICE={c,phase:'pick'};document.getElementById('dT').textContent='Something\'s jammed in the back';
   document.getElementById('dS').textContent=PLACE[pl]||'';dPick.hidden=false;dRow.hidden=true;dRow.innerHTML='';
-  dOut.innerHTML=(lastDice?`<b>1</b>–<b>3</b> to roll · <b>${kn('interact')}</b> rolls ${lastDice} again`:'Best die decides the find. Each 1 or 2 calls zombies, times the multiplier.')+'<br>No backing out now.';
+  dOut.innerHTML=(lastDice?`<b>1</b>–<b>3</b> to roll · <b>${kn('interact')}</b> rolls ${lastDice} again`:'More dice find better things, and bring more of the dead.');
   for(const b of dPick.children)b.setAttribute('aria-pressed',+b.dataset.n===lastDice?'true':'false');diceEl.hidden=false}
 function closeDice(){DICE=null;diceEl.hidden=true}
 function rollDice(n){if(!DICE||DICE.phase!=='pick'||P.action||P.dead)return;sfx('dice');lastDice=n;stat('d'+n);const c=DICE.c,faces=rollD(n);

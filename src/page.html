@@ -13,6 +13,13 @@
 <body>
 <style>
 {{text:src/css/game.css}}</style>
+<style>
+@font-face{font-family:"Sallow Hand";font-weight:400;src:url(data:font/ttf;base64,{{base64:Assets/menus/fonts/NothingYouCouldDo-Regular.ttf}})}
+@font-face{font-family:"Sallow Read";font-weight:400;src:url(data:font/ttf;base64,{{base64:Assets/menus/fonts/CrimsonPro-Regular.ttf}})}
+@font-face{font-family:"Sallow Read";font-weight:700;src:url(data:font/ttf;base64,{{base64:Assets/menus/fonts/CrimsonPro-Bold.ttf}})}
+@font-face{font-family:"Sallow Key";font-weight:700;src:url(data:font/ttf;base64,{{base64:Assets/menus/fonts/IBMPlexMono-Bold.ttf}})}
+:root{--m-table:url(data:image/png;base64,{{base64:Assets/menus/table.png}});--m-roll:url(data:image/png;base64,{{base64:Assets/menus/roll.png}});--m-yours:url(data:image/png;base64,{{base64:Assets/menus/cloth-yours.png}});--m-theirs:url(data:image/png;base64,{{base64:Assets/menus/cloth-theirs.png}});--m-blanket:url(data:image/png;base64,{{base64:Assets/menus/blanket.png}});--m-chest:url(data:image/png;base64,{{base64:Assets/menus/chest.png}});--m-board:url(data:image/png;base64,{{base64:Assets/menus/board.png}});--m-sheet:url(data:image/png;base64,{{base64:Assets/menus/sheet.png}});--m-sheetg:url(data:image/png;base64,{{base64:Assets/menus/sheet-gray.png}});--m-slip:url(data:image/png;base64,{{base64:Assets/menus/slip.png}});--m-card:url(data:image/png;base64,{{base64:Assets/menus/card.png}});--m-body:url(data:image/png;base64,{{base64:Assets/menus/body.png}});--m-n0:url(data:image/png;base64,{{base64:Assets/menus/note0.png}});--m-n1:url(data:image/png;base64,{{base64:Assets/menus/note1.png}});--m-n2:url(data:image/png;base64,{{base64:Assets/menus/note2.png}});--m-n3:url(data:image/png;base64,{{base64:Assets/menus/note3.png}})}
+{{text:src/css/menus.css}}</style>
 <canvas id="c"></canvas>
 <div id="mainMenu" class="mm">
   <div class="mmStage">
@@ -37,8 +44,7 @@
         <div class="mmOpt"><span>Captions<small>Describes sounds that warn you, like scratching behind a door.</small></span><button id="mmCapt" class="ghost">Captions: Off</button></div>
         <div class="mmOpt"><span>Lightning<small>Soft swaps the flash for a slow, dim glow.</small></span><button id="mmFlash" class="ghost">Lightning: Full</button></div>
         <h3>Controls</h3>
-        <dl class="mmKeys keyList"></dl><p class="note" style="margin:0 0 12px">Click a key to change it.</p>
-        <p class="goal"><b>Open county:</b> You begin in Warwick, but your goals are your own. Take work, trade, travel the county, or leave by the north gate. If you go down, your pack stays where you fell; your equipment, your chest at home and your bank money remain yours.</p>
+        <div class="keyList"></div>
       </div>
       <div id="mmCredBody" hidden>
         <p class="lede">Fifty-six winters after the fall, Warwick still stands behind its palisade. West of the gate lies a dead farm town. South and east, down the highway, the towns get bigger, the buildings get taller, and the dead get thicker. The infected out there have learned things: they carry blades, they open doors, and they call to each other.</p>
@@ -49,40 +55,39 @@
     </div>
   </div>
 </div>
-<div id="ov" class="ov" hidden>
-  <div class="card">
-    <p class="kick">Prototype</p>
-    <h1 id="ttl">The Sallow</h1>
-    <p class="lede" id="lede">Fifty-six winters after the fall, Warwick still stands behind its palisade. West of the gate lies a dead farm town. South and east, down the highway, the towns get bigger, the buildings get taller, and the dead get thicker. The infected out there have learned things: they carry blades, they open doors, and they call to each other.</p>
-    <p class="goal"><b>Open county:</b> You begin in Warwick, but your goals are your own. Take work, trade, travel the county, or leave by the north gate. If you go down, your pack stays where you fell; your equipment, your chest at home and your bank money remain yours.</p>
-    <dl class="keys keyList"></dl>
-    <div class="btns"><button id="btnCont" hidden>Continue</button><button id="go">New game</button><button id="btnSave" class="ghost" hidden>Save game</button><button id="btnSaveAs" class="ghost" hidden>Save to another slot</button><button id="btnMenu" class="ghost" hidden>Quit to main menu</button><button id="relook" class="ghost" hidden>Change your look</button></div>
-    <p class="note" id="menuNote">Needs a keyboard and mouse. Every pixel is drawn in code.</p>
-  </div>
+<div id="ov" class="tb" hidden role="dialog" aria-modal="true" aria-labelledby="ttl">
+  <div class="tbh"><span class="tbt" id="ttl">Paused</span><span class="tbr tclock"></span></div>
+  <div class="pap slip"><button id="go" class="sec">New game</button><button class="sec" data-ps="save">Save</button><button class="sec" data-ps="snd">Sound</button><button class="sec" data-ps="key">Controls</button><button id="relook" class="sec">Your look</button><button id="btnMenu" class="sec">Save and quit</button></div>
+  <div class="pap sheet"><div class="scr"><div id="psSave"><p id="menuNote"></p></div>
+    <div id="psSnd" hidden><div class="ln"><div>Sound</div><button class="bt" data-pt="mute"></button></div><div class="ln"><div>Captions for warning sounds</div><button class="bt" data-pt="capt"></button></div><div class="ln"><div>Plain lettering</div><button class="bt" data-pt="plain"></button></div></div>
+    <div id="psKey" hidden><div class="keyList"></div></div></div></div>
+  <div class="tbf"><span><kbd>Up</kbd> <kbd>Down</kbd> Section</span><span><kbd>Esc</kbd> Resume</span></div>
+  <div hidden><p id="lede"></p><button id="btnCont"></button><button id="btnSave"></button><button id="btnSaveAs"></button></div>
 </div>
-<div id="saves" class="ov savesOv" hidden role="dialog" aria-modal="true" aria-labelledby="svT"><div class="card"><p class="kick">The Sallow</p><h1 class="h2" id="svT"></h1><p class="lede" id="svL"></p><div id="svList" class="svList"></div><div class="mmFoot"><button id="svClose" class="ghost">Back</button></div></div></div>
-<div id="notice" class="dice notice" hidden role="alertdialog" aria-labelledby="nT"><b id="nT"></b><div id="nB"></div><div id="nBtns" class="ob"></div></div>
-<div id="journal" class="dice trade" hidden role="dialog" aria-label="Journal"><div class="dh"><b>Journal</b><button id="jrX" class="ghost">Close <kbd data-kn="inv"></kbd></button></div><div id="jrTabs" class="civtabs"></div><div id="jrB" class="jrB"></div></div>
-<div id="chest" class="dice trade" hidden role="dialog" aria-label="Storage chest"><div class="dh"><b>Storage chest</b><span id="chN"></span></div><p class="tline" id="chLine"></p><div class="tcols"><div><h4>In the chest</h4><div id="chIn" class="ivgrid"></div></div><div><h4>In your pack</h4><div id="chPack" class="ivgrid"></div><div class="textra" style="margin-top:8px"><button data-all="put" id="chPut">Put everything in</button><button data-all="take">Take everything</button></div></div></div><p class="dout" id="chMsg"></p></div>
+<div id="saves" class="tb" hidden role="dialog" aria-modal="true" aria-labelledby="svT"><div class="tbh"><span class="tbt" id="svT"></span></div><div class="pap sheet full"><div class="scr"><p id="svL"></p><div id="svList" class="svList"></div></div></div><div class="tbf"><span></span><span><button id="svClose" class="bt">Back</button></span></div></div>
+<div id="notice" class="pcd notice" hidden role="alertdialog" aria-labelledby="nT"><b id="nT"></b><div id="nB"></div><div id="nBtns" class="ob"></div></div>
+<div id="journal" class="tb" hidden role="dialog" aria-label="Journal"><button id="jrX" class="sr" tabindex="-1">Close</button>
+  <div id="jrHealth" hidden><div class="pho"><canvas class="tpor" width="272" height="320" aria-label="Your survivor"></canvas></div><div class="nd hnd tnd"></div><div class="pap sheet"><div id="hpFig" role="img" aria-label="Where you are hurt"></div><svg id="hpInk" width="1" height="1"></svg><div id="hpRows" class="scr"></div></div></div>
+  <div id="jrMain"><div class="pap slip" id="jrTabs"></div><div class="pap sheet"><div class="scr" id="jrB"></div></div></div>
+  <div class="tbf"><span><kbd>Up</kbd> <kbd>Down</kbd> Section</span><span><kbd data-kn="inv"></kbd> Close</span></div></div>
+<div id="chest" class="tb" hidden role="dialog" aria-label="Storage chest"><div class="tbh"><span class="tbt">Storage chest</span><span class="tbr tclock"></span></div><div id="chBox"><div id="chIn" class="gr"></div></div><div id="chPack" class="cl gr"></div><div class="ab hnd" style="left:62px;top:652px" id="chN"></div><div class="ab hnd" style="left:768px;top:602px" id="chP"></div><button class="ab bt" style="left:534px;top:654px" data-all="take">Take all</button><button class="ab bt" style="left:1140px;top:604px" data-all="put" id="chPut">Store all</button><div class="ab hnd" style="left:0;right:0;top:700px;text-align:center;color:#f0c987" id="chMsg"></div><div class="tbf"><span><kbd>Click</kbd> Move a stack</span><span><kbd>Right-click</kbd> Move one</span><span><kbd data-kn="interact"></kbd> Close</span></div></div>
 <div id="cheat" class="cheat" hidden role="dialog" aria-label="Cheats"><div class="ivh"><b>Cheats</b><span id="chInfo"></span><button data-c="close" aria-label="Close">×</button></div><div id="chBody"></div></div>
-<div id="trade" class="dice trade" hidden role="dialog" aria-label="Trade"><div class="dh"><b id="tN"></b><span id="tT"></span></div><p class="tline" id="tLine"></p><div class="tcash"><span>You carry <b id="tYou"></b></span><span id="tThem"></span></div><div class="tcols"><div><h4 id="tBuyH">They'll buy</h4><div id="tBuy" class="tlist"></div></div><div><h4 id="tSellH">For sale</h4><div id="tSell" class="tlist"></div></div></div><div id="tExtra" class="textra"></div><p class="dout" id="tMsg">Walk away, E or Esc to close.</p></div>
-<div id="civic" class="dice trade" hidden role="dialog" aria-label="Town office"><div class="dh"><b id="civN"></b><span id="civT"></span></div><div id="civTabs" class="civtabs"></div><p class="tline" id="civLine"></p><div id="civBody" class="civbody"></div><div class="tcash"><span>You carry <b id="civYou"></b></span><span id="civThem"></span></div><p class="dout" id="civMsg">Walk away, E or Esc to close.</p></div>
-<div id="market" class="dice trade" hidden role="dialog" aria-label="Market"><div class="dh"><b>Warwick market</b><span id="mSub">stalls by the notice board</span></div><p class="tline" id="mLine">Townsfolk sell what they can spare. Prices here undercut the shops, when there is anything worth buying. Money from your sales goes into your bank account.</p><div class="tcash"><span>You carry <b id="mYou"></b></span><span id="mSellers"></span></div><div class="tcols"><div><h4>Listed for sale</h4><div id="mBuy" class="tlist"></div></div><div><h4>Your goods</h4><div id="mSell" class="tlist"></div></div></div><p class="dout" id="mMsg">Walk away, E or Esc to close.</p></div>
-<div id="bounty" class="dice trade" hidden role="dialog" aria-label="Bounty board"><div class="dh"><b>Bounty board</b><span id="bCash"></span></div><p class="tline">The county board posts armed groups reported near the towns. Take a notice, do the work, and come back here to be paid. Warwick keeps 8% of county work for the wall fund.</p><div id="bList" class="tlist" style="max-height:40vh;overflow:auto"></div><h4 style="margin:8px 0 4px">Other work</h4><div id="jList" class="tlist" style="max-height:32vh;overflow:auto"></div><p class="dout" id="bMsg">Walk away, E or Esc to close.</p></div>
-<div id="bench" class="dice" hidden role="dialog" aria-label="Workbench"><div class="dh"><b>Workbench</b><span id="bS"></span></div><div id="benchList" class="blist"></div><p class="dout">Press 1–8 or click. Walk away or Esc to close.</p></div>
-<div id="offer" class="dice offer" hidden role="dialog" aria-label="Found item"><div class="ofr"><img id="oIc" alt=""><div><b id="oN"></b><p id="oS"></p></div></div>
+<div id="trade" class="tb" hidden role="dialog" aria-label="Trade"><div class="tbh"><span class="tbt" id="tN"></span><span id="tT"></span><span class="tbr"><span id="tThem"></span> &nbsp; <b id="tYou"></b></span></div>
+  <div class="say"><p class="tline" id="tLine"></p><div id="tExtra" class="textra"></div></div>
+  <div class="two"><div class="cl a"><div id="tSell" class="gr"></div></div><div class="cl b"><div id="tBuy" class="gr"></div></div><div class="cap hnd" style="left:62px" id="tSellH"></div><div class="cap hnd" style="left:688px" id="tBuyH"></div></div>
+  <div class="pap sheet full bankp" id="tBank"></div><p id="tMsg"></p><div class="tbf"><span><kbd>Hover</kbd> Look</span><span><kbd>Click</kbd> Buy or sell</span><span><kbd>Double-click</kbd> One</span><span><kbd data-kn="interact"></kbd> Close</span></div></div>
+<div id="civic" class="tb" hidden role="dialog" aria-label="Town office"><div class="tbh"><span class="tbt" id="civN"></span><span id="civT"></span><span class="tbr" id="civYou"></span></div><div class="pap slip" id="civTabs"></div><div class="pap sheet gray"><div class="scr" id="civBody"></div></div><p id="civMsg"></p><div class="tbf"><span><kbd>Up</kbd> <kbd>Down</kbd> Section</span><span><kbd data-kn="interact"></kbd> Close</span></div></div>
+<div id="market" class="tb" hidden role="dialog" aria-label="Market"><div class="tbh"><span class="tbt">Warwick market</span><span class="tbr tclock"></span></div><div class="two"><div class="cl a"><div id="mBuy" class="gr"></div></div><div class="cl b"><div id="mSell" class="gr"></div></div><div class="cap hnd" style="left:62px">Listed for sale</div><div class="cap hnd" style="left:688px">Yours. Sales go to your bank.</div></div><p id="mMsg"></p><div class="tbf"><span><kbd>Hover</kbd> Look</span><span><kbd>Click</kbd> Buy or list</span><span><kbd data-kn="interact"></kbd> Close</span></div></div>
+<div id="bounty" class="tb" hidden role="dialog" aria-label="Job board"><div class="tbh"><span class="tbt">Job board</span><span class="tbr"><span id="bFee"></span> &nbsp; <span class="tclock"></span></span></div><div id="bdBox"><div id="bList"></div></div><p id="bMsg"></p><div class="tbf"><span><kbd>Hover</kbd> Read the notice</span><span><kbd data-kn="interact"></kbd> Close</span></div></div>
+<div id="bench" class="tb" hidden role="dialog" aria-label="Workbench"><div class="tbh"><span class="tbt">Workbench</span><span class="tbr tclock"></span></div><div class="pap sheet full"><div class="scr" id="benchList"></div></div><div class="tbf"><span><kbd>1</kbd> to <kbd>8</kbd> Make</span><span><kbd>Esc</kbd> Close</span></div></div>
+<div id="offer" class="pcd offer" hidden role="dialog" aria-label="Found item"><div class="ofr"><div><img id="oIc" alt=""><span class="n" id="oC" hidden></span></div><div><b id="oN"></b><p id="oS"></p></div></div>
   <div class="ob"><button id="oTake">Take <kbd data-kn="interact"></kbd></button><button id="oUse" hidden><span id="oUseT">Use</span> <kbd data-kn="shove"></kbd></button><button id="oLeave" class="ghost">Leave <kbd data-kn="leave"></kbd></button></div></div>
-<div id="wch" class="dice trade" hidden role="dialog" aria-label="Night watch"><div class="dh"><b id="wchT"></b><span>Night watch</span></div><p class="tline" id="wchX"></p><div id="wchB" class="tlist"></div><p class="dout">Press 1–3 or click.</p></div>
-<div id="dice" class="dice" hidden role="dialog" aria-label="Search roll"><div class="dh"><b id="dT"></b><span id="dS"></span></div>
-  <div id="dPick" class="dpick"><button data-n="1"><span class="minid"><i></i></span>Careful<small>1 die · 33% noise · 1×</small></button><button data-n="2"><span class="minid"><i></i><i></i></span>Thorough<small>2 dice · 56% noise · 2.5×</small></button><button data-n="3"><span class="minid"><i></i><i></i><i></i></span>Tear it apart<small>3 dice · 70% noise · 5×</small></button></div>
+<div id="wch" class="pcd" hidden role="dialog" aria-label="Night watch"><div class="dh"><b id="wchT"></b><span>Night watch</span></div><p class="tline" id="wchX"></p><div id="wchB" class="tlist"></div></div>
+<div id="dice" class="pcd" hidden role="dialog" aria-label="Search roll"><div class="dh"><b id="dT"></b><span id="dS"></span></div>
+  <div id="dPick" class="dpick"><button data-n="1"><span class="minid"><i></i></span>Careful<small>33% noise</small></button><button data-n="2"><span class="minid"><i></i><i></i></span>Thorough<small>56% noise</small></button><button data-n="3"><span class="minid"><i></i><i></i><i></i></span>Tear it apart<small>70% noise</small></button></div>
   <div id="dRow" class="drow" hidden></div><p id="dOut" class="dout"></p></div>
-<div id="inv" class="inv" hidden role="dialog" aria-label="Inventory">
-  <div class="ivh"><b>Backpack</b><span id="ivc"></span><button id="ivx" aria-label="Close inventory">&times;</button></div>
-  <div class="ivgrid" id="ivg"></div>
-  <p class="ivl2" style="margin:0">Everything in the pack drops where you fall. Keep spare goods in the chest at home and money in the bank.</p>
-  <span class="ivl">Equipped</span><div id="ive" class="ive"></div>
-  <div id="ivd" class="ivd"></div>
-</div>
+<div id="inv" class="tb" hidden role="dialog" aria-label="Pack"><div class="pho"><canvas class="tpor" width="272" height="320" aria-label="Your survivor"></canvas></div><div class="nd hnd tnd"></div><div class="roll"><canvas id="ivFig" width="64" height="86" aria-hidden="true"></canvas><div id="ive"></div></div>
+  <div id="ivg" class="cl gr"></div><div class="ab hnd" style="left:768px;top:602px" id="ivc"></div><div class="tbf"><span><kbd>Hover</kbd> Look</span><span><kbd>Click</kbd> Pick up</span><span><kbd>Double-click</kbd> Use</span><span><kbd data-kn="inv"></kbd> Close</span></div></div>
 <div id="cc" class="ov" hidden>
   <div class="card wide">
     <p class="kick">Before you head out</p>
@@ -98,25 +103,12 @@
 </div>
 <button id="mapBtn" class="hudbtn" hidden aria-label="Open the county map">Map <kbd data-kn="inv"></kbd></button>
 <div id="mtabs" class="mtabs" hidden role="tablist" aria-label="Menu"></div>
-<div id="mapOv" class="mapOv" hidden role="dialog" aria-modal="true" aria-label="County map">
-  <div class="mapCard">
-    <div class="mapHead">
-      <div><p class="kick">Warwick County · north is up</p><h1 class="h2">Map</h1></div>
-      <div class="mapTools">
-        <button id="mapOut" class="ghost" aria-label="Zoom out">−</button>
-        <span id="mapZoom" class="mapZoom" aria-live="polite">1×</span>
-        <button id="mapIn" class="ghost" aria-label="Zoom in">+</button>
-        <button id="mapReset" class="ghost">Whole map</button>
-        <button id="mapClose" class="ghost">Close <kbd data-kn="inv"></kbd></button>
-      </div>
-    </div>
-    <div class="mapWrap"><canvas id="mapCanvas" width="1600" height="774" aria-label="Map of Warwick County. North is up. Towns and points of interest are labeled."></canvas></div>
-    <div class="mapFoot">
-      <div class="mapLegend"><span><i class="lg town"></i>Town</span><span><i class="lg way"></i>Waystation (bed, water, chest)</span><span><i class="lg home"></i>Worked farm</span><span><i class="lg rum">?</i>Rumor</span><span><i class="lg job">J</i>Job</span><span><i class="lg rum">B</i>Bounty</span><span><i class="lg mark"></i>Point of interest</span></div>
-      <span class="mapPos" id="mapHint">Scroll or + / − to zoom · drag to pan</span>
-    </div>
-  </div>
-</div>
+<div id="mapOv" class="tb mapOv" hidden role="dialog" aria-modal="true" aria-label="County map"><button id="mapClose" class="sr">Close</button>
+  <div class="mapWrap"><canvas id="mapCanvas" width="1600" height="774" aria-label="Map of Warwick County. North is up. Towns and points of interest are labeled."></canvas></div>
+  <div class="mapFoot"><div class="mapLegend"><span><i class="lg town"></i>Town</span><span><i class="lg way"></i>Waystation</span><span><i class="lg home"></i>Farm</span><span><i class="lg mark"></i>Landmark</span><span><i class="lg rum">?</i>Rumor</span><span><i class="lg job">J</i>Job</span><span><i class="lg rum">B</i>Bounty</span></div>
+    <div class="mapTools"><button id="mapOut" class="bt" aria-label="Zoom out">−</button><span id="mapZoom" class="mapZoom" aria-live="polite">1×</span><button id="mapIn" class="bt" aria-label="Zoom in">+</button><button id="mapReset" class="bt">Whole map</button></div></div>
+  <div class="tbf"><span><kbd>Scroll</kbd> Zoom</span><span><kbd>Drag</kbd> Move</span><span><kbd data-kn="inv"></kbd> Close</span></div></div>
+<div id="tlay" class="tlay"><div id="tmsg" class="tmsg" aria-live="polite"></div><div id="tcard" class="tcard" hidden></div></div>
 <audio id="menuMusic" loop preload="auto" src="data:audio/wav;base64,{{base64:src/media/menu-music.wav}}"></audio>
 <script>
 {

@@ -7,7 +7,7 @@ addEventListener('keydown',e=>{if(HC_OVER){location.reload();return}const code=k
   K[code]=true;if(['Space','ArrowUp','ArrowDown','Tab'].includes(code))e.preventDefault();
   if(e.repeat)return;
   if(POP){if(code==='KeyE'||code==='Enter'||e.code==='Enter')popPick(0);else if(code==='Escape'||code==='KeyX')popPick(POP.btns.length-1);return}
-  if(OFFER){if(code==='KeyE')resolveOffer(true);else if(code==='KeyF')useOffer();else if(code==='KeyX')resolveOffer(false);else if(code==='Tab')toggleInv();else if(code==='Escape'){if(invOpen)toggleInv(false);else pause()}return}
+  if(OFFER){if(code==='KeyE')resolveOffer(true);else if(code==='KeyF')useOffer();else if(code==='KeyX')resolveOffer(false);else if(code==='Tab')toggleMenu();else if(code==='Escape')pause();return}
   if(DICE&&DICE.phase==='pick'&&code==='KeyE'){if(lastDice)rollDice(lastDice);return}
   if(CHEST&&(code==='Escape'||code==='KeyE'||code==='Tab')){closeChest();return}
   if(benchOpen&&/^Digit[1-8]$/.test(code)){craft(+code.slice(5)-1);return}
@@ -35,6 +35,6 @@ cv.addEventListener('mousedown',e=>{if(HC_OVER){location.reload();return}if(ARR.
 addEventListener('mouseup',e=>{if(e.button===0)mouse.down=false;else if(e.button===2)mouse.aim=false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{if(!running||(P.action&&P.action.kind==='reload')||P.atk)return;const dir=e.deltaY>0?1:-1;for(let k=1;k<=3;k++){const n=(P.slot+dir*k+30)%3;if(W[n].owned){if(P.stowed)drawWeapon(n);else P.slot=n;break}}},{passive:true});
-function pause(){running=false;P.charge=null;mapBtn.hidden=true;if(invOpen)toggleInv(false);diceEl.style.visibility='hidden';for(const k in K)K[k]=false;mouse.down=false;document.getElementById('ttl').textContent='Paused';
-  document.getElementById('lede').textContent=`Day ${day}. Carrying ${P.scrap} scrap, ${stash}/${GOAL} in the stash.`;goBtn.textContent='Resume';relook.hidden=false;contBtn.hidden=true;saveBtn.hidden=false;saveAsBtn.hidden=false;menuBtn.hidden=false;noteEl.textContent='Saving keeps the world as it is now. Quitting to the main menu saves too.';ov.hidden=false}
+function pause(){if(MENU.open)closeMenu();tcClear();running=false;P.charge=null;mapBtn.hidden=true;if(invOpen)toggleInv(false);diceEl.style.visibility='hidden';for(const k in K)K[k]=false;mouse.down=false;document.getElementById('ttl').textContent='Paused';
+  document.getElementById('lede').textContent=`Day ${day}. Carrying ${P.scrap} scrap, ${stash}/${GOAL} in the stash.`;goBtn.textContent='Resume';relook.hidden=false;contBtn.hidden=true;saveBtn.hidden=false;saveAsBtn.hidden=false;menuBtn.hidden=false;noteEl.textContent='';ov.hidden=false;pauseTo('save');tableTick()}
 function resume(){ov.hidden=true;closeSaves();mainMenu.hidden=true;mmPanelWrap.hidden=true;stopMenuMusic();mapOpen=false;mapEl.hidden=true;mapBtn.hidden=!started;running=true;diceEl.style.visibility='';if(AC&&AC.state==='suspended')AC.resume()}

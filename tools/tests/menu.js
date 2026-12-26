@@ -7,7 +7,7 @@ await p.evaluate(()=>document.getElementById('go').click());await p.waitForTimeo
 await p.mouse.click(640,300);await p.waitForTimeout(200);
 const st=async()=>p.evaluate(()=>{const m=document.getElementById('mtabs');return [!m.hidden,(m.querySelector('.on')||{}).textContent,!document.getElementById('inv').hidden,!document.getElementById('journal').hidden,!document.getElementById('mapOv').hidden]});
 const out=[];await p.keyboard.press('Tab');await p.waitForTimeout(150);out.push(await st());await p.screenshot({path:''+__dirname+'/out_m_pack.png'});
-for(let k=0;k<7;k++){await p.keyboard.press('KeyE');await p.waitForTimeout(150);out.push(await st());if(k===0)await p.screenshot({path:''+__dirname+'/out_m_health.png'});if(k===5)await p.screenshot({path:''+__dirname+'/out_m_map.png'})}
+for(let k=0;k<4;k++){await p.keyboard.press('KeyE');await p.waitForTimeout(150);out.push(await st());if(k===0)await p.screenshot({path:''+__dirname+'/out_m_health.png'});if(k===2)await p.screenshot({path:''+__dirname+'/out_m_map.png'})}
 await p.keyboard.press('KeyQ');await p.waitForTimeout(150);out.push(await st());
 await p.keyboard.press('KeyQ');await p.waitForTimeout(150);out.push(await st());
 await p.keyboard.press('Tab');await p.waitForTimeout(150);out.push(await st());

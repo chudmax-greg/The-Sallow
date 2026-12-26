@@ -142,3 +142,13 @@
 - **The dying land.** Trees, brush and weeds are drawn in `render/pixels.js` (`TREES`, 12 kinds; always pick one with `treeOf(tileIndex)`). Only kind 7 is still in leaf. Use `fpick`, never `pick`, for art: `pick` uses the world seed and would change the map. Bare earth, wheel ruts (`roadAt`, `rutLine`) and dried mud are in `render/ground.js`; `bareAt` decides both where the ground is bare and where weeds stop.
 - **Standing water (`render/puddles.js`).** `WX.wet` fills in the rain and dries over hours; it is saved. Puddles sit in ruts and yards, never on a porch.
 - **Shade hides you.** `shadeAt(x,y)` matches the drawn shadows of buildings, trees and the palisade. `lightOnPlayer()` uses it (`STEALTH_CFG.shade`). It follows the sun, not the Shadows setting, and a lit lantern cancels it.
+
+## Menus (`ui/table-menus.js`, `src/css/menus.css`)
+- Every menu is one table, 1320 x 808, scaled by `--ms`. A full menu has class `tb` and is listed in `TABLES`; a small card over the world has class `pcd`.
+- Anything on a table that can be looked at carries `data-ct="kind:number"`. `tcInfo()` says what its card reads, `tcAct()` does what its buttons say. Draw items with `thing()`.
+- No filler. A line stays only if the player can use it: what a thing does (`FACTS`), a price, a condition, a date. Speech, found notes and the journal are story and stay as written.
+- The count goes on the little tab, never in the name. Clothes show their name and nothing else.
+- Clothes are only looks. The jacket slot is empty because the player has no jacket art yet.
+- The HUD is not drawn while a table is open (`tableOpen()`), so messages show on the table itself. The world keeps moving, except on the map and when paused, and any hit shuts the menu.
+- Letters on keys and buttons use the `--key` font: in the pixel font C reads as O and G as 8.
+- Test with `tools/tests/table_menus.js`.

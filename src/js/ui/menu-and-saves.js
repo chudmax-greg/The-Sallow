@@ -114,18 +114,19 @@ function continueGame(){const a=allSlots().filter(x=>x.s);if(a.length===1&&!a[0]
 // New Game takes the first empty slot by itself. With none left, it asks which one to give up
 function newGame(){mmNote.textContent='';const f=freeSlot();if(f){NEW_SLOT=f;openCreator()}else openSaves('new')}
 const savesEl=document.getElementById('saves'),svList=document.getElementById('svList');let SV_MODE='load',SV_ASK=null;
-function openSaves(mode){SV_MODE=mode;SV_ASK=null;savesEl.hidden=false;renderSaves();document.getElementById('svClose').focus()}
+// from the pause menu the list sits on the pause page itself; from the title screen it has its own
+function openSaves(mode){SV_MODE=mode;SV_ASK=null;const here=mode==='save';(here?document.getElementById('psSave'):savesEl.querySelector('.scr')).appendChild(svList);savesEl.hidden=here;renderSaves();if(!here)document.getElementById('svClose').focus()}
 function closeSaves(){savesEl.hidden=true;SV_ASK=null}
 function renderSaves(){const M=SV_MODE;document.getElementById('svT').textContent={load:'Saved games',new:'New game',save:'Save to a slot'}[M];
-  document.getElementById('svL').textContent={load:'Pick a game to continue.',new:'All five slots are full. Pick one to replace with your new game.',save:'From now on, this game saves to the slot you pick.'}[M];
+  document.getElementById('svL').textContent={load:'Pick a game to continue.',new:'All five slots are full. Pick one to replace with your new game.',save:''}[M];
   const btn=(a,n,t,c)=>`<button data-sv="${a}" data-n="${n}"${c?' class="ghost"':''}>${t}</button>`;
   svList.innerHTML=allSlots().map(({n,s})=>{const good=s&&!s.bad,cur=started&&n===SLOT;
-    const what=!s?'Empty':s.bad?'Can\'t be loaded':`Day ${s.day}, ${fmtClock(s.clock)}`,when=good?`$${((s.P&&s.P.cash)|0)+(s.bank|0)} · saved ${new Date(s.t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:s?'Made in an older version of the game.':'';
+    const what=!s?'Empty':s.bad?'Can\'t be loaded':`Day ${s.day}, ${fmtClock(s.clock)}`,when=good?`$${((s.P&&s.P.cash)|0)+(s.bank|0)}, saved ${new Date(s.t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:s?'Made in an older version of the game.':'';
     if(SV_ASK&&SV_ASK.n===n){const del=SV_ASK.a==='delete';return `<div class="svRow ask"><div><b>${del?'Delete':'Replace'} ${good?`your day ${s.day} game`:'this save'}?</b><small>It will be gone for good.</small></div>${btn('yes',n,del?'Delete it':'Replace it')}${btn('no',n,'Keep it',1)}</div>`}
     const acts=M==='load'?(good?btn('load',n,'Load'):'')+(s?btn('delete',n,'Delete',1):''):M==='new'?btn('replace',n,s?'Replace':'Start here'):cur?btn('save',n,'Save'):s?btn('replace',n,'Replace'):btn('save',n,'Save here');
-    return `<div class="svRow${cur?' cur':''}"><div><b>Slot ${n} · ${what}${s&&s.P&&s.P.hardcore?' · <span style="color:#d0603c">Hardcore</span>':''}</b><small>${cur?'Playing now. ':''}${when}</small></div>${acts}</div>`}).join('')}
+    return `<div class="svRow${cur?' cur':''}"><div><b>Slot ${n}. ${what}${s&&s.P&&s.P.hardcore?', <span class="red">hardcore</span>':''}</b><small>${cur?'Playing now. ':''}${when}</small></div>${acts}</div>`}).join('')}
 function savePick(n){if(SV_MODE==='new'){NEW_SLOT=n;closeSaves();openCreator();return}
-  const ok=saveGame(n);if(ok)SLOT=n;closeSaves();noteEl.textContent=ok?`Game saved to slot ${n}.`:'Could not save (browser storage is full or blocked).'}
+  const ok=saveGame(n);if(ok)SLOT=n;closeSaves();renderSaves();noteEl.textContent=ok?`Game saved to slot ${n}.`:'Could not save (browser storage is full or blocked).'}
 svList.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.n,a=b.dataset.sv;
   if(a==='load'){loadSlot(n);return}if(a==='save'){savePick(n);return}
   if(a==='delete'||a==='replace'){if(a==='replace'&&!readSlot(n)){savePick(n);return}SV_ASK={a,n};renderSaves();const y=svList.querySelector('[data-sv=no]');if(y)y.focus();return}
