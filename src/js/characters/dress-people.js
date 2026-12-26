@@ -82,6 +82,10 @@ function face(o,d,F,R,fem,ec,sq,shut){const [b,lid,nose,mouth,jw,mk]=F,jaw=sq?'s
   if((jaw==='strong'||jaw==='wide')&&d){p(58,50,-3,1);p(58,51,-2,1);if(d===2)p(57,51,K,1);p(58,52,K,1)}
   if(jaw==='long'){const [a,e]=d===0?[62,72]:d===1?[59,66]:[59,64];for(let x=a;x<=e;x++){p(x,52,-2,1);p(x,53,K,1)}if(d===0){p(61,52,K,1);p(73,52,K,1)}else{p(58,52,K,1);p(e+1,52,K,1)}}}
 const COLLAR=new Set(h('c0ae8c a89576 887559 6d5c48'));
+// glasses or an eye patch, on a finished head
+function eyewear(o,d,f){
+  if(f.glasses&&d<3){const g=0x3a342e;for(const [a,b] of [[[61,65],[69,73]],[[62,66],[59,60]],[[58,62]]][d]){for(let x=a;x<=b;x++)for(let y=44;y<47;y++){const i=px(x,y);if(o[i]>=0&&(y!==45||x===a||x===b))o[i]=g}if(b-a>2)o[px(a+1,45)]=0xb0b6ac}for(const x of [[66,67,68],[67,68,69,70],[63,64,65,66]][d])if(o[px(x,45)]>=0)o[px(x,45)]=g}
+  if(f.patch&&d<3&&!(d===2&&f.flip)){const e=f.flip&&d===1?[59,60]:[[69,72],[63,66],[59,62]][d];for(let x=e[0];x<=e[1];x++)for(let y=44;y<47;y++)if(o[px(x,y)]>=0)o[px(x,y)]=0x1a1614;for(const [x,y] of [[[68,43],[67,42],[66,41],[65,40],[73,45]],[[62,43],[61,42],[67,45],[68,45]],[[63,45],[64,45],[65,45],[58,43]]][d])if(o[px(x,y)]>=0&&o[px(x,y)]!==K)o[px(x,y)]=0x1a1614}}
 // his whole head from one side. get(name) gives a head layer from the survivor's sheet
 function head(d,f,got){const get=k=>{let q=got(k);if(q){q=q.slice();for(let i=0;i<N;i++)if(q[i]>=0&&sum(q[i])<75&&!pm(q[i]))q[i]=K}return q};const HR=hairR(f.hairC);let o=(get(d+'h_'+f.hair)||get(d+'h_messy')).slice();const fem=f.fem;
   if(d<=3){const q=get(d+'b_none');if(q)for(let i=0;i<N;i++)if(q[i]>=0)o[i]=q[i]}
@@ -100,8 +104,7 @@ function head(d,f,got){const get=k=>{let q=got(k);if(q){q=q.slice();for(let i=0;
     if(f.hat==='hood'&&d<3)for(let i=0;i<45*W;i++)if(o[i]>=0&&q[i]<0&&(i<42*W||d===1&&i%W<59))o[i]=T[0];
     const ht=M();for(let i=0;i<N;i++)ht[i]=isHat(q[i])?1:0;shade(q,ht,T,[18,50,88]);for(let i=0;i<N;i++){if(q[i]>=0)o[i]=q[i];if(q[i]>=0||cm[i])col[i]=0}}}
   ring(o);
-  if(f.glasses&&d<3){const g=0x3a342e;for(const [a,b] of [[[61,65],[69,73]],[[62,66],[59,60]],[[58,62]]][d]){for(let x=a;x<=b;x++)for(let y=44;y<47;y++){const i=px(x,y);if(o[i]>=0&&(y!==45||x===a||x===b))o[i]=g}if(b-a>2)o[px(a+1,45)]=0xb0b6ac}for(const x of [[66,67,68],[67,68,69,70],[63,64,65,66]][d])if(o[px(x,45)]>=0)o[px(x,45)]=g}
-  if(f.patch&&d<3&&!(d===2&&f.flip)){const e=f.flip&&d===1?[59,60]:[[69,72],[63,66],[59,62]][d];for(let x=e[0];x<=e[1];x++)for(let y=44;y<47;y++)if(o[px(x,y)]>=0)o[px(x,y)]=0x1a1614;for(const [x,y] of [[[68,43],[67,42],[66,41],[65,40],[73,45]],[[62,43],[61,42],[67,45],[68,45]],[[63,45],[64,45],[65,45],[58,43]]][d])if(o[px(x,y)]>=0&&o[px(x,y)]!==K)o[px(x,y)]=0x1a1614}
+  eyewear(o,d,f);
   shade(o,col,R4(f.collar),[10,40,70]);return o}
 // ---- the clothes. a: the frame with no head. off: how far his head sits from its place. leg: [left, right, row] of his belt in the legs under this frame
 const BRASS=0xa88c54;let LAST=null;
@@ -327,5 +330,5 @@ const BOX=[22,12,90,94];
 function pack(r){let x0=W,x1=0,y0=H,y1=0;for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++)if(r[i]>=0){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   const [bx,by,bw,bh]=BOX,sm=x0>=bx&&x1<bx+bw&&y0>=by&&y1<by+bh,ox=sm?bx:0,oy=sm?by:0,w=sm?bw:W,h0=sm?bh:H,u=new Uint32Array(w*h0);
   for(let y=0;y<h0;y++)for(let x=0;x<w;x++){const v=r[(y+oy)*W+x+ox];if(v>=0)u[y*w+x]=(255<<24|(v&255)<<16|(v&0xff00)|v>>16)>>>0}return{ox,oy,w,h:h0,b:u.buffer,e:EYES}}
-return{W,H,N,head,dress,fitOf,belt,mirror,cell,pack,zedFit}};
+return{W,H,N,head,dress,fitOf,belt,mirror,cell,pack,zedFit,eyewear,slim,broad,blit,isHair}};
 const FOLK=folkTools(HERO_PARTS);

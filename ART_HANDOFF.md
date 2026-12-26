@@ -223,4 +223,10 @@ Noah approved this look and every animation. Do not redraw or "improve" them unl
 - **To add a piece:** draw it on the bald man (send `bald.png` repeated on a 4 x 3 sheet and change one thing per panel), save the sheet, add a line to `B` in `cut.py`, `put()` it in `paint()`.
 - Wound stages are the numbers in `PORT_CFG`. No blood on the shirt, on purpose.
 - Taken out of the creator until the sprite can wear them: tops, scarf, gloves, bandolier, gear. Old saves keep those settings unused.
-- **Not done:** picking a woman or another face still only changes the portrait. The sprite keeps his own face and body.
+
+## The sprite is whoever the player made (Dec 26, 2026)
+
+- `draw-player.js`: `heroHead` makes the head, `heroShaped` the body for a woman (`slim`) or a sturdy man (`broad`). Both reshape his own frames, so every weapon, pose and garment detail carries over. A gaunt man uses the frames as drawn.
+- The Veteran is the approved drawing, untouched. The other 11 faces come from `FOLK.head` in `dress-people.js` (the townspeople's faces), recoloured to match him.
+- Face marks sit in `HERO_MARKS`, on the same side as in the portrait. The scar shows from the front and from his left only. Stitches and grime are too fine for the sprite and stay on the portrait.
+- Anything new in the creator must change the sprite and the portrait together.

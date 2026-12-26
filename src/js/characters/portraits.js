@@ -46,7 +46,7 @@ function paint(L,S){
     if(irisAt.has(i)){const milky=S.dead||irisAt.get(i)===0&&has('eyescar');q=milky?[136,132,120]:mx(eye,C[K.ink],.3)}
     else if(v===K.skin||v===K.shirt||v===K.stub){if(gr>.05&&n(x,y,11)*.75+n(x,y,4)*.25>cut)q=dim(q,.8)}
     D[i*4]=q[0];D[i*4+1]=q[1];D[i*4+2]=q[2];D[i*4+3]=255}
-  g.putImageData(im,0,0);if(L.build!=='sturdy')return c;
+  g.putImageData(im,0,0);if(L.build!=='sturdy'||L.sex==='f')return c;
   const w=document.createElement('canvas');w.width=W;w.height=H;const o=w.getContext('2d');o.imageSmoothingEnabled=false;o.drawImage(c,-4,0,W+8,H);return w}   // a sturdy build fills a little more of the frame
 const cache=new Map();let last=null;
 // the finished picture, 136 x 160. While a face is still loading you get the last one
