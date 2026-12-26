@@ -11,9 +11,9 @@ function shot(k,o={}){if(CAPT_FOR[k]&&(o.x==null||Math.hypot(o.x-P.x,o.y-P.y)<(o
   s.buffer=b;s.playbackRate.value=o.rate||1;let last=s;if(o.dull){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=o.dull;s.connect(f);last=f}last.connect(g);p.pan.value=pan;g.connect(p);p.connect(AMBB);const at=o.at||0,len=Math.min(o.len||99,b.duration-at)/(o.rate||1);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.setValueAtTime(vol,t+Math.max(.02,len-.12));g.gain.linearRampToValueAtTime(0,t+len);s.start(t,at);s.stop(t+len+.05);const r={s,g,k};SHOTS.push(r);s.onended=()=>{const i=SHOTS.indexOf(r);if(i>=0)SHOTS.splice(i,1)};return true}
 // a sound that keeps going. Ask for a loudness every time round; it starts, fades and stops by itself
-const LAY={};
+const LAY={},DULL={wind:420};   // DULL: cut everything above this, so it moans and does not hiss
 function layer(k,v,pan=0,tc=.5,rate=1){if(EAR.lv>0&&DUCKED.has(k)){v*=1-.88*EAR.lv;tc=Math.min(tc,.35)}let l=LAY[k];if(v<.002){if(!l)return;l.g.gain.setTargetAtTime(0,AC.currentTime,tc);l.v=0;l.quiet=(l.quiet||0)+.25;if(l.quiet>tc*6+1){try{l.s.stop()}catch(e){}delete LAY[k]}return}
-  if(!l){const b=sndBuf(k);if(!b)return;const s=AC.createBufferSource(),g=AC.createGain(),p=AC.createStereoPanner();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g);g.connect(p);p.connect(AMBB);s.start(0,Math.random()*b.duration);l=LAY[k]={s,g,p}}
+  if(!l){const b=sndBuf(k);if(!b)return;const s=AC.createBufferSource(),g=AC.createGain(),p=AC.createStereoPanner();s.buffer=b;s.loop=true;g.gain.value=0;if(DULL[k]){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=DULL[k];f.Q.value=.5;s.connect(f);f.connect(g)}else s.connect(g);g.connect(p);p.connect(AMBB);s.start(0,Math.random()*b.duration);l=LAY[k]={s,g,p}}
   l.quiet=0;l.v=v;SND[k].used=performance.now();l.g.gain.setTargetAtTime(v,AC.currentTime,tc);l.p.pan.setTargetAtTime(clamp(pan,-1,1),AC.currentTime,.25);l.s.playbackRate.value=rate}
 const hush=tc=>{for(const k in LAY){LAY[k].g.gain.setTargetAtTime(0,AC.currentTime,tc);LAY[k].v=0}for(const r of SHOTS)r.g.gain.setTargetAtTime(0,AC.currentTime,tc)};
 
@@ -54,7 +54,8 @@ function atmoTick(dt){if(!AC||MUTED)return;
   ENV.out=clamp(ENV.out+(home?-el/3:lived?-el/8:el/48),lived&&!home?.2:0,1);const cold=ENV.out*ENV.out*(3-2*ENV.out);townLife(el,home,lived,folk,night);leaveTown(home);
   // one wind for everything: the same gust rattles the roof, turns the mill and moans in the chimney
   const gu=ENV.gust=clamp(.42+.3*Math.sin(now*.083)+.2*Math.sin(now*.031+2)+.16*Math.sin(now*.23+1),0,1);
-  layer('wind',P.dead?.02:(inB?.09+.12*WX.wind:.22+.38*gu+.35*WX.wind+.3*WX.gust)*calm,0,1.2);   /* real wind: louder when the weather brings it */
+  // the wind itself is only heard when the weather brings it, and it comes in gusts. On a still day there is none: a wind that never stops is just static
+  const blow=clamp((WX.wind-.3)/.7,0,1);layer('wind',P.dead?0:blow*(.1+.75*WX.gust)*(inB?.35:1)*calm,0,1.2);
   // the hum of a bad place. More of it the further out you are, the later it is, and in empty houses
   layer('drone',P.dead||home&&DGR.lv<.1?0:((home?0:.1+.26*dz+.12*night+(inB?.13:0))*cold+.12*dEase(.05,.3))*(1-.5*dEase(.7,1)),0,1.6);
   // always something underneath: warm strings in town, a low drone with a few strings out past the walls

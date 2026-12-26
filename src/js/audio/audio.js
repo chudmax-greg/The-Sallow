@@ -1,10 +1,10 @@
 // ---------- audio ----------
 // ---------- sound: short effects are worked out on the spot; recordings are in atmosphere.js. Positional sounds fade with distance and pan left/right ----------
-let AC=null,NB=null,MASTER=null,SFXB=null,AMBB=null,MUFF=null,MUTED=false,VOICES=0;const NZ={},LASTP={},AMB={};
+let AC=null,NB=null,MASTER=null,SFXB=null,AMBB=null,MUFF=null,MUTED=false,VOICES=0;const NZ={},LASTP={};
 function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();const comp=AC.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=12;comp.ratio.value=5;comp.attack.value=.004;comp.release.value=.2;
   MASTER=AC.createGain();MASTER.gain.value=MUTED?0:.85;MASTER.connect(comp);comp.connect(AC.destination);SFXB=AC.createGain();SFXB.connect(MASTER);AMBB=AC.createGain();MUFF=AC.createBiquadFilter();MUFF.type='lowpass';MUFF.frequency.value=18000;MUFF.Q.value=.4;AMBB.connect(MUFF);MUFF.connect(MASTER);
   for(const k of ['w','p','b']){const len=AC.sampleRate*2,b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);let l=0,b0=0,b1=0,b2=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;if(k==='w')d[i]=w;else if(k==='b'){l=(l+.02*w)/1.02;d[i]=l*3.5}else{b0=.99765*b0+w*.099;b1=.963*b1+w*.2965;b2=.57*b2+w*1.0526;d[i]=(b0+b1+b2+w*.1848)*.2}}NZ[k]=b}
-  NB=NZ.w;ambInit()}catch(e){AC=null}}
+  NB=NZ.w}catch(e){AC=null}}
 const vEnd=n=>{VOICES++;n.onended=()=>VOICES--};
 function outG(pan,bus){const g=AC.createGain();if(pan){const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);p.connect(bus||SFXB)}else g.connect(bus||SFXB);return g}
 function nz(t,dur,o){const s=AC.createBufferSource();s.buffer=NZ[o.buf||'w'];s.loop=true;s.playbackRate.value=o.rate||1;const f=AC.createBiquadFilter();f.type=o.type||'lowpass';f.frequency.setValueAtTime(o.f||1000,t);if(o.f2)f.frequency.exponentialRampToValueAtTime(o.f2,t+dur);f.Q.value=o.q||.7;
@@ -87,18 +87,14 @@ function heartTick(dt){let c=0,near=1e9;for(const z of Z){if(z.dormant||z.state!
   if(MUFF){const k=clamp((HB.lv-.45)/.55,0,1);MUFF.frequency.setTargetAtTime(k>0?18000*Math.pow(1-.93*k,3)+520:18000,AC.currentTime,.2)}
   HB.lv+=(tg-HB.lv)*Math.min(1,dt*(tg>HB.lv?2.2:.5));if(HB.lv<.04){HB.t=Math.min(HB.t,.3);return}
   HB.t-=dt;if(HB.t<=0){HB.t=60/(60+HB.lv*104);sfx('heart',.2+HB.lv*.8);HB.pulse=1}}
-// ---- ambient: wind always, tavern talk and fire near them; crickets at night and birds by day out in the country; distant moans; footsteps
-function ambInit(){const loop=(buf,type,f,q)=>{const s=AC.createBufferSource();s.buffer=NZ[buf];s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=AC.createGain();g.gain.value=0;const pn=AC.createStereoPanner();s.connect(fl);fl.connect(g);g.connect(pn);pn.connect(AMBB);s.start();return{g,fl,pn}};
-  AMB.talk=loop('p','bandpass',520,1.3);AMB.fire=loop('p','highpass',1800,.5)}
+// ---- around you: fire crackles, birds by day out in the country, distant moans, footsteps. Nothing here may loop raw noise: under everything else it is just static
 const surfOf=(x,y)=>{const t=tAt(x/TS|0,y/TS|0);return t===T.FLOOR||t===T.DOOR?'step_wood':t===T.ROAD||t===T.CAR?'step_road':t===T.DIRT||t===T.FIELD?'step_dirt':t===T.CROP?'step_crop':t===T.RAIL?'step_gravel':isTall(x,y)?'step_crop':'step_grass'};
 let lastHourT=null;
-function audioTick(dt){if(!AC||MUTED)return;const at=AC.currentTime,set=(n,v,tc=.4)=>n.g.gain.setTargetAtTime(v,at,tc);
+function audioTick(dt){if(!AC||MUTED)return;
   heartTick(dt);
   const indoor=bIdx[idx(clamp(P.x/TS|0,0,MW-1),clamp(P.y/TS|0,0,MH-1))]>=0;
   atmoTick(dt);
-  const tav=wwB('TAVERN')[0],tx=(tav.x+tav.w/2)*TS,ty=(tav.y+tav.h/2)*TS,dT=Math.hypot(tx-P.x,ty-P.y),crowd=G.filter(n=>n.act==='tavern'||n.role==='barkeep'&&n.act==='work').length;
-  set(AMB.talk,crowd>=3&&!P.lvl?clamp(1-dT/520,0,1)*Math.min(1,crowd/8)*.09:0,.6);AMB.talk.pn.pan.setTargetAtTime(clamp((tx-P.x)/520,-1,1)*.6,at,.3);
-  const dF=Math.hypot(FIRE.x-P.x,FIRE.y-P.y);set(AMB.fire,!P.lvl?clamp(1-dF/420,0,1)*.03:0,.3);if(dF<450&&!P.lvl&&Math.random()<dt*7)sfx('crackle',1,FIRE.x,FIRE.y);
+  const dF=Math.hypot(FIRE.x-P.x,FIRE.y-P.y);if(dF<450&&!P.lvl&&Math.random()<dt*7)sfx('crackle',1,FIRE.x,FIRE.y);
   const night=clock>=20||clock<5,rural=urb(P.x/TS|0,P.y/TS|0)<.2&&!P.lvl&&!indoor;
   if(rural&&!night&&!ENV.hush&&clock>=6&&clock<18.5&&Math.random()<dt*.18)sfx('bird',rnd(.5,1),P.x+rnd(-700,700),P.y+rnd(-500,500));
   for(const t of torches)if(!t.lamp&&Math.abs(t.x-P.x)<300&&Math.abs(t.y-P.y)<300&&Math.random()<dt*2)sfx('crackle',.7,t.x,t.y);
