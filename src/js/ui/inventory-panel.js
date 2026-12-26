@@ -1,6 +1,6 @@
 // ---------- panel (real time: the world keeps moving while you dig through your bag) ----------
 const invEl=document.getElementById('inv'),ivg=document.getElementById('ivg'),ive=document.getElementById('ive'),ivc=document.getElementById('ivc');
-function toggleInv(v){invOpen=v==null?!invOpen:v;invEl.hidden=!invOpen;tcClear();if(invOpen){invSel=null;invDirty=1;tMsgT=now;renderInv()}}
+function toggleInv(v){invOpen=v==null?!invOpen:v;invEl.hidden=!invOpen;tcClear();if(invOpen){if(INV.lining&&!P.used.pack)setTimeout(()=>{if(invOpen)tcShow('lin:0',false)},60);did('pack',2);if(INV.lining)learn('lining');invSel=null;invDirty=1;tMsgT=now;renderInv()}}
 const slotAt=ref=>ref&&ref[0]==='e'?null:INV.slots[ref];
 const setSlot=(ref,v)=>{INV.slots[ref]=v;invDirty=1};
 // small likenesses of clothes, 26 x 26 like every other icon, dyed to what he has on
@@ -20,8 +20,9 @@ function renderInv(){if(!invOpen||!invDirty)return;invDirty=0;gearSig=gearNow();
   ivg.innerHTML=INV.slots.map((s,i)=>s?thing('inv:'+i,s.k,s.dur,{n:s.n,ref:i,cls:'slot'}):`<button class="it slot nil" data-ref="${i}" tabindex="-1" aria-label="Empty slot"></button>`).join('');
   const slot=(x,y,w,ic,l,html,no)=>`<div class="gs${no?' no':''}" style="left:${x}px;top:${y}px;--w:${w}px;--i:${ic}px">${html}<span class="l">${l}</span></div>`;
   ive.innerHTML=wornNow().map((c,i)=>slot(32,22+i*96,68,52,c[0],`<button class="it" data-ct="wear:${i}" aria-label="${c[1]}">${c[2]?`<img alt="" src="${clothIcon(c[2],c[3])}">`:''}</button>`,!c[2])).join('')
-    +W.map((w,i)=>{const own=w.owned&&w.id!=='fists',k=w.type==='bow'?'bow':w.type==='gun'?gunIdOf(w):w.id;return slot(292,26+i*156,100,78,['1. Melee','2. Long gun','3. Pistol'][i],own?thing('eq:'+i,k,w.type==='gun'?gunState(w):w.dur,{flat:1,cls:'eqs'}):`<button class="it eqs" data-ct="eq:${i}" aria-label="Empty"></button>`,!own)}).join('');tcRefresh()}
-const packActs=s=>[...(s.k==='bandages'?[['Use','use']]:s.k==='water'?[['Drink','drink']]:EATS[s.k]?[['Eat','eat']]:SMOKE[s.k]?[['Smoke','smoke']]:ITEMS[s.k]&&ITEMS[s.k].furn?[['Place','place']]:s.k==='fever'?[['Take','powder']]:s.k==='oil'?[['Fill lantern','fill']]:s.k==='repairkit'?[['Fix weapon','fix']]:isW(s.k)||isG(s.k)?[['Equip','equip']]:[]),['Drop','drop']];
+    +W.map((w,i)=>{const own=w.owned&&w.id!=='fists',k=w.type==='bow'?'bow':w.type==='gun'?gunIdOf(w):w.id;return slot(292,26+i*156,100,78,['1. Melee','2. Long gun','3. Pistol'][i],own?thing('eq:'+i,k,w.type==='gun'?gunState(w):w.dur,{flat:1,cls:'eqs'}):`<button class="it eqs" data-ct="eq:${i}" aria-label="Empty"></button>`,!own)}).join('')
+    +slot(174,424,64,50,'Pocket',INV.lining?thing('lin:0',INV.lining.k,null,{n:INV.lining.n,flat:1,cls:'lin'}):'<button class="it lin" data-ct="lin:0" aria-label="Hidden pocket, empty"></button>',!INV.lining);tcRefresh()}
+const packActs=s=>[...(s.k==='bandages'?[['Use','use']]:s.k==='water'?[['Drink','drink']]:EATS[s.k]?[['Eat','eat']]:SMOKE[s.k]?[['Smoke','smoke']]:ITEMS[s.k]&&ITEMS[s.k].furn?[['Place','place']]:s.k==='fever'?[['Take','powder']]:s.k==='oil'?[['Fill lantern','fill']]:s.k==='repairkit'?[['Fix weapon','fix']]:isW(s.k)||isG(s.k)?[['Equip','equip']]:[]),...(LINING[s.k]?[['Hide it','hide']]:[]),['Drop','drop']];
 const EQI={};function eqIcon(id){if(EQI[id])return EQI[id];const c=document.createElement('canvas');c.width=c.height=26;const old=WT;WT=c.getContext('2d');if(id==='bow')drawBow(9,15,-.78,0,false);else{const pi=GUNS[id]&&GUNS[id].pistol;wshape(id,pi?9:5,pi?16:21,-.78,pi?1:.64)}WT=old;return EQI[id]=c.toDataURL()}
 function moveSlot(from,to){if(from===to)return;const a=slotAt(from),b=slotAt(to);if(!a)return;
   if(b&&b.k===a.k&&!isW(a.k)&&!isG(a.k)){const mx=stackMax(a.k),t=Math.min(a.n,mx-b.n);b.n+=t;a.n-=t;if(!a.n)setSlot(from,null)}else{setSlot(to,a);setSlot(from,b)}invDirty=1;renderInv()}
@@ -35,12 +36,13 @@ function packAct(act,ref){if(P.atk&&(act==='equip'||act==='unequip'))return;cons
   else if(act==='smoke'&&s){if(useNow(s.k))invRemove(s.k,1)}
   else if(act==='fill')fillLamp();
   else if(act==='fix')fixWeapon();
+  else if(act==='hide')liningPut(ref);
   else if(act==='equip')equipFrom(ref);
   else if(act==='drop'&&s){items.push({x:P.x+R(-8,8),y:P.y+R(8,14),kind:s.k,n:s.n,dur:s.dur});setSlot(ref,null);sfx('loot')}
   else if(act==='unequip'){const wi=+String(ref).slice(1),w=W[wi],i=INV.slots.indexOf(null);if(i<0)msg('No room in the pack.');else{if(wi===0){INV.slots[i]={k:w.id,n:1,dur:w.dur};W[0]=makeMelee('fists')}else{INV.slots[i]={k:gunIdOf(w),n:1,dur:gunState(w)};W[wi]=emptyGunSlot(wi);if(P.slot===wi)P.slot=0}clearPlayerSprites();sfx('loot')}}
-  invDirty=1;renderInv();if(act==='drop'||act==='equip'||act==='unequip')tcClear()}
+  invDirty=1;renderInv();if(act==='hide'||act==='drop'||act==='equip'||act==='unequip')tcClear()}
 let dragFrom=null;
 invEl.addEventListener('dragstart',e=>{const b=e.target.closest('.slot');if(!b||!INV.slots[+b.dataset.ref])return;tcClear();dragFrom=+b.dataset.ref;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','x')});
-invEl.addEventListener('dragover',e=>{if(dragFrom!=null&&e.target.closest('.slot,.eqs'))e.preventDefault()});
-invEl.addEventListener('drop',e=>{e.preventDefault();const b=e.target.closest('.slot,.eqs');if(!b||dragFrom==null)return;
-  if(b.classList.contains('eqs'))equipFrom(dragFrom);else moveSlot(dragFrom,+b.dataset.ref);dragFrom=null;invDirty=1;renderInv()});
+invEl.addEventListener('dragover',e=>{if(dragFrom!=null&&e.target.closest('.slot,.eqs,.lin'))e.preventDefault()});
+invEl.addEventListener('drop',e=>{e.preventDefault();const b=e.target.closest('.slot,.eqs,.lin');if(!b||dragFrom==null)return;
+  if(b.classList.contains('lin'))liningPut(dragFrom);else if(b.classList.contains('eqs'))equipFrom(dragFrom);else moveSlot(dragFrom,+b.dataset.ref);dragFrom=null;invDirty=1;renderInv()});

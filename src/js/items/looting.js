@@ -114,7 +114,7 @@ function lootDanger(c){let b=c&&buildings[c.b];if(b&&b.upper)b=b.base;return b?d
 function refillLoot(){const g=gpos();for(let i=0;i<containers.length;i++){const c=containers[i];if(!c.searched||c.hs)continue;if(c.sd==null){c.sd=day;continue}if(day-c.sd<6+i%4||Math.hypot(c.x-g.x,c.y-g.y)<1500)continue;c.searched=false;c.gamble=false;c.picks=(c.picks||0)+1;c.sd=null}}
 function rollTier(c){const n=c&&c.picks||0,d=lootDanger(c),o={medium:TIER_ODDS.medium*(.8+.5*d)*PICKED.medium**n,good:TIER_ODDS.good*(.6+2.6*d)*PICKED.good**n,epic:TIER_ODDS.epic*(.4+5*d)*PICKED.epic**n};
   let r=Math.random();for(const k of ['epic','good','medium']){r-=o[k];if(r<=0)return k}return'low'}
-function searchContainer(c){c.searched=true;c.sd=day;const got=[];let tier='empty';
+function searchContainer(c){if(c.story){storySearch(c);return{got:[],tier:'gamble'}}c.searched=true;c.sd=day;const got=[];let tier='empty';
   if(c.keyFor&&!P['k_'+c.keyFor]){P['k_'+c.keyFor]=1;sfx('clink');msg(c.keyText);if(c.keyOnly)return{got,tier}}
   if(c.shotgun&&!c.picks){got.push({t:'gun',id:'rev',loaded:3})}
   else if(c.prize){tier=Math.random()<.4?'good':'medium';got.push(giveTier(c,tier))}   // what somebody thought worth barring a door for
@@ -130,7 +130,7 @@ function callHorde(n,x,y){if(y<MH_W*TS)n=Math.max(1,Math.round(n*(.45+.55*urb(x/
   let got=0;for(const z of cand){if(got>=n)break;send(z);got++}
   if(y>=MH_W*TS){const u=buildings[bIdx[idx(x/TS|0,y/TS|0)]],dn=STAIRS.find(s=>s.dir==='down'&&s.lvl===u);if(dn){const g=gpos();for(const z of Z.filter(z=>!z.dormant&&z.state==='wander'&&z.up==null&&!z.held&&Math.hypot(z.x-g.x,z.y-g.y)<620).sort((a,b)=>Math.hypot(a.x-g.x,a.y-g.y)-Math.hypot(b.x-g.x,b.y-g.y))){if(got>=n)break;STAIRQ.push({z,t:dn,at:now+3+Math.hypot(z.x-g.x,z.y-g.y)/70});got++}}return got}
   return got}   // only the ones that are really there. In a place you have cleared nobody comes
-function lootContainer(c,faces){if(!faces)faces=rollD(2);c.searched=true;c.sd=day;c.gamble=false;const got=[];let prize=0;
+function lootContainer(c,faces){if(!faces)faces=rollD(2);if(c.story)return pantryLoot(c,faces);c.searched=true;c.sd=day;c.gamble=false;const got=[];let prize=0;
   const bad=faces.filter(f=>f<=2).length,odds=JACKPOT*(placeOf(c)==='BANK'?2:1)*(.6+1.4*lootDanger(c));
   const best=Math.max(0,...faces.filter(f=>f>2)),sixes=faces.filter(f=>f===6).length;
   if(best){const hit=Math.random()<odds*sixes; // additive: 3% per six, so three sixes = 9%

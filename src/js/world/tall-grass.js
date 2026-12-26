@@ -3,7 +3,7 @@
 // So a path is always there because something went that way: you, the living, or the dead. Do not draw one for show.
 // The dead who were already somewhere when you came get the path they came in on (cameIn), and it ends where they are.
 // Grass is kept in 16 px squares, stamped with the hour it was last walked on. GRASS_AREA is where it grows; widen that to cover more of the map.
-const GRASS_AREA=[40,1345,405,1531],TG_CFG={cover:.545,flat:11,low:19,bent:27};   // hours: flat until, then low, then bent, then as before
+const GRASS_AREA=[40,1345,500,1531],TG_CFG={cover:.545,flat:11,low:19,bent:27};   // hours: flat until, then low, then bent, then as before
 const TALL=new Uint8Array(MW*MH_W);
 (()=>{const [X0,Y0,X1,Y1]=GRASS_AREA,near=(x,y,m,f)=>{for(let j=-m;j<=m;j++)for(let i=-m;i<=m;i++)if(f(idx(clamp(x+i,0,MW-1),clamp(y+j,0,MH_W-1))))return true;return false};
   const v=(x,y,c,k)=>{const fx=x/c,fy=y/c,ix=fx|0,iy=fy|0,tx=fx-ix,ty=fy-iy,s=t=>t*t*(3-2*t),a=hh(ix,iy,k),b=hh(ix+1,iy,k),d=hh(ix,iy+1,k),e=hh(ix+1,iy+1,k);return (a+(b-a)*s(tx))*(1-s(ty))+(d+(e-d)*s(tx))*s(ty)};

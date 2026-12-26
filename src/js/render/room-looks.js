@@ -68,6 +68,10 @@ const STYLES={
   parlorSquat:{floor:{tones:BOARDS_GREYW,bw:10,seed:21,marks:[['blanket',26,96],['blanket',80,104],['cans',122,136],['hole',98,196],['news',16,170]]},wall:{paper:'plaster',base:'#7d705a',ink:'#706450',ink2:'#443a2d',dado:'none',tears:[[70,30,26,34],[8,58,20,24]],hung:[['tally',18,16]]}},
   hallSquat:{floor:{tones:BOARDS_GREYW,bw:10,seed:22,marks:[['glass',52,206],['leaves',30,190],['papers',56,110]]},wall:{paper:'plaster',base:'#786b56',ink:'#6b5f4b',ink2:'#443a2d',dado:'none',tears:[[54,22,28,30]],hung:[]}},
   sittingSquat:{floor:{tones:BOARDS_GREYW,bw:10,seed:23,marks:[['scorch',84,150],['cans',116,168],['blanket',62,96],['glass',30,206]]},wall:{paper:'plaster',base:'#7a6d57',ink:'#6d614c',ink2:'#443a2d',dado:'none',tears:[[118,40,24,32]],hung:[['crooked',62,36],['soot',96,20]]}},
+  // the farmhouse the game begins in
+  parlorRobbed:{floor:{tones:BOARDS_GREYW,bw:10,seed:81,marks:[['leaves',26,96],['papers',84,120],['hole',98,196],['glass',30,186]]},wall:{paper:'stripe',base:'#6a5c44',ink:'#5f523c',ink2:'#75674e',dado:'none',tears:[[70,30,26,34],[8,58,20,24]],hung:[['crooked',46,32]]}},
+  hallRobbed:{floor:{tones:BOARDS_GREYW,bw:10,seed:82,marks:[['leaves',14,214],['leaves',52,150]]},wall:{paper:'plaster',base:'#6f634f',ink:'#645845',ink2:'#443a2d',dado:'none',tears:[[54,22,28,30]],hung:[]}},
+  sittingRobbed:{floor:{tones:BOARDS_GREYW,bw:10,seed:83,marks:[['leaves',116,196],['papers',40,170],['glass',30,206]]},wall:{paper:'damask',base:'#5f4f42',ink:'#55463a',dado:'none',tears:[[118,40,24,32],[20,26,18,26]],hung:[['ghost',62,30]]}},
   // tenants with nothing to spare
   parlorPoor:{floor:{tones:BOARDS_MIDW,bw:13,seed:31,rug:['rag',26,112,66,40,RUG_DRAB],marks:[['leaves',116,196]]},wall:{paper:'news',base:'#8a7c5a',dado:'none',hung:[['cross',98,34],['calendar',34,36]]}},
   hallPoor:{floor:{tones:BOARDS_MIDW,bw:13,seed:32,marks:[['news',58,170]]},wall:{paper:'planks',base:'#6d563d',ink:'#46331f',dado:'none',hung:[['hooks',70,40]]}},

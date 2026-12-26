@@ -12,7 +12,7 @@ const FACTS={food:'Fills about half your food.',pork:'Fills most of your food. M
   bandages:'Dresses one wound and stops the bleeding. Restores up to 20 health.',oil:'Fills 40% of the lantern.',repairkit:'Repairs your most worn weapon, even a broken one.',fever:'Brings a fever down for a few hours.',
   cigs:'Stamina recovers faster for 3 minutes. Costs 3 health.',cigar:'Stamina recovers faster for 7 minutes. Costs 5 health.',scrap:'Repairs and ammunition at a workbench. The wall fund takes it too.',powder:'Loads shells and cartridges at a workbench.',
   rounds:'Fits pistols, revolvers and the Thompson.',rifle:'Fits every rifle.',shells:'Fits shotguns and the spark pistol.',arrows:'Fits the bow. Can be picked up again.',flares:'For a flare pistol. The light draws the dead.',
-  cutters:'Cuts chains and padlocks quietly.',booze:'For trade.',drugs:'For trade.',grain:'The miller buys it.',flour:'The baker buys it.'};
+  pwatch:'For trade.',pcap:'Somebody lost this. Somebody may know it.',cutters:'Cuts chains and padlocks quietly.',booze:'For trade.',drugs:'For trade.',grain:'The miller buys it.',flour:'The baker buys it.'};
 const factOf=k=>ITEMS[k]?(ITEMS[k].furn?'Furniture for a home you own or rent.':FACTS[k]||ITEMS[k].desc):'';
 const weaponText=k=>(WDESC[k]||(MELEE[k]?(MELEE[k].cls==='sharp'?'Sharp':'Blunt'):'')).split(' · ').map(t=>t.charAt(0).toUpperCase()+t.slice(1)).join('. ').replace(/\.?$/,'.');
 const modsText=m=>!m?'':Object.keys(MOD_MAX).filter(k=>Math.abs(m[k])>=.02).map(k=>`<span class="${m[k]>0?'up':'red'}">${m[k]>0?'+':'−'}${Math.round(Math.abs(m[k])*100)}% ${MOD_NAME[k]}</span>`).join('<br>');
@@ -39,6 +39,7 @@ function tcInfo(ref){const [t,a]=ref.split(':'),i=+a;
   if(t==='inv'){const s=INV.slots[i];return s&&{...thingInfo(s.k,s.dur),b:packActs(s)}}
   if(t==='eq'){const w=W[i];if(!w.owned||w.id==='fists')return{n:i===0?'Bare hands':i===1?'No long gun':'No pistol'};const k=w.type==='bow'?'bow':w.type==='gun'?gunIdOf(w):w.id;
     const f=thingInfo(k,w.type==='gun'?gunState(w):w.dur);if(w.type==='bow')f.x=`${P.arrows} arrow${P.arrows===1?'':'s'}`;return{...f,n:w.name,b:[['Put in pack','unequip']]}}
+  if(t==='lin'){const s=INV.lining;return s?{...thingInfo(s.k),x:'Yours even if you go down.',b:[['Take out','take']]}:{n:'Hidden pocket',d:'Holds one small thing. It stays with you when you go down.'}}
   if(t==='wear')return{n:wornNow()[i][1]};
   if(t==='cin'||t==='cpk'){const s=CHEST&&(t==='cin'?chestSlots(CHEST.home):INV.slots)[i];return s&&thingInfo(s.k,s.dur)}
   if(t==='buy'){const r=TRADE&&TRADE.buy&&TRADE.buy[i];if(!r)return null;const no=P.cash<r.price;return{...thingInfo(r.k,r.dur),by:no?'You can\'t afford this.':'',b:no?[]:[['Buy one','b'],...(r.have>1&&P.cash>=r.price*2?[['Buy all','B']]:[])]}}
@@ -52,7 +53,7 @@ function tcInfo(ref){const [t,a]=ref.split(':'),i=+a;
   return null}
 function lostLine(o){const l=lostById(o.lostId);return l&&!l.out&&!(o.taker)?`${escH(l.name)} took this and has not come back.`:''}
 function tcAct(ref,act){const [t,a]=ref.split(':'),i=+a;
-  if(t==='inv')packAct(act,i);else if(t==='eq')packAct(act,'e'+i);
+  if(t==='inv')packAct(act,i);else if(t==='lin'){liningTake();tcClear();renderInv()}else if(t==='eq')packAct(act,'e'+i);
   else if(t==='buy'||t==='sell'){if(TRADE)tradeAct(act,i)}
   else if(t==='mbuy'||t==='mine'||t==='mpk'){if(MARKET.open){const el=document.activeElement;if(el&&el.id==='mp'+i)el.blur();mktAct(act,i);tcClear();renderMarket()}}}
 function tcPrimary(){if(!TC.ref)return false;const i=tcEl(TC.ref)&&tcInfo(TC.ref);if(!i||!i.b||!i.b.length)return false;if(i.form&&!TC.pin){tcShow(TC.ref,true);return true}tcAct(TC.ref,i.b[0][1]);return true}

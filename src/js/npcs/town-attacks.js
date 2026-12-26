@@ -1,6 +1,6 @@
 // ---------- townsfolk can die: zombies hunt anyone they can see, and a big enough horde can break into Warwick ----------
 function zTgtLive(t){if(!t)return false;if(t===P)return !P.dead;if(Z.includes(t))return true;if(t.dead)return false;return G.includes(t)||OUTLAWS.includes(t)||HUNTERS.includes(t)||VAGRANTS.includes(t)||ARRIVE.list.includes(t)}
-function zTargets(){const a=[];if(!P.dead)a.push(P);for(const n of G)if(!n.dead)a.push(n);for(const o of OUTLAWS)if(!o.dead)a.push(o);for(const h of HUNTERS)if(!h.dead)a.push(h);for(const v of VAGRANTS)a.push(v);for(const q of ARRIVE.list)a.push(q);return a}
+function zTargets(){const a=[];if(!P.dead)a.push(P);for(const n of G)if(!n.dead&&!n.dark)a.push(n);for(const o of OUTLAWS)if(!o.dead)a.push(o);for(const h of HUNTERS)if(!h.dead)a.push(h);for(const v of VAGRANTS)a.push(v);for(const q of ARRIVE.list)a.push(q);return a}
 function zSeesGeo(z,t,rP){if(!zTgtLive(t)||!t)return false;if(t===P&&CHEAT.ghost)return false;
   const dx=t.x-z.x,dy=t.y-z.y,d=Math.hypot(dx,dy);
   const nt=1-daylight(),sneak=t===P&&P.crouch&&!(P.lampOn&&nt>.5),range=t===P?rP:(BREACH.on||z.inside?330:220)*wxSight();

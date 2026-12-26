@@ -24,7 +24,7 @@ const WX_WARN={rain:["My knee's aching. Rain by evening.","Smell that? Rain's co
   storm:["Wind's turning. There's a storm in it.","Birds have gone quiet. Storm coming.","Tie down what you care about. Storm tonight."],
   fog:["Mist's lying low on the fields. Fog later.","Going to be a thick one tonight. You won't see your hand.","Fog's coming off the creek."],
   wind:["Wind's picking up from the west.","Hold onto your hat today."]};
-function wxTick(dt){if(!started)return;lightningTick(dt);
+function wxTick(dt){if(storyOn())WX.until=Math.max(WX.until,now+200);if(!started)return;lightningTick(dt);
   if(now>=WX.until){if(WX.kind==='clear'||WX.kind==='overcast'){const nx=WX.next||wxPickNext();WX.next=null;
       if(nx==='clear')wxSet('clear');else if((nx==='rain'||nx==='storm')&&WX.kind!=='overcast'){WX.next=nx;wxSet('overcast',wxHrs(WX_CFG.warnHrs))}   // grey skies first
       else wxSet(nx)}

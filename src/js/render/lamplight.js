@@ -17,7 +17,7 @@ function nearLights(roofs){ROOFS_ON=roofs;const L=[],near=o=>Math.abs(o.x-P.x)<9
   for(const t of torches)if(near(t))t.lamp?add(t,t.x,t.y-62,135+Math.random()*4,.9,t.y-4):add(t,t.x,t.y-30,120+Math.random()*10,.92,t.y-4);
   for(const f of flashes)add(f,f.x,f.y,330,1,f.y);
   const pb=bIdx[idx(P.x/TS|0,P.y/TS|0)];for(const r of WARM_ROOMS)if(!P.lvl&&bIdx[idx(r[0]/TS|0,r[1]/TS|0)]===pb&&pb>=0)add(r,r[0],r[1],r[2]+Math.random()*4,.5,r[1]);   // a warm room lights itself. From outside you see its windows
-  for(const n of G)if(near(n)&&!n.dead&&bIdx[idx(n.x/TS|0,n.y/TS|0)]<0)add(n,n.x,n.y-30,92+Math.random()*4,.7,n.y-10);
+  for(const n of G)if(near(n)&&!n.dead&&!n.dark&&bIdx[idx(n.x/TS|0,n.y/TS|0)]<0)add(n,n.x,n.y-30,92+Math.random()*4,.7,n.y-10);
   for(const f of FLARES)add(f,f.x,f.y-8,190+Math.random()*25,Math.min(1,f.t/2),f.y);return L}
 
 // ---- B. who is in, and still up

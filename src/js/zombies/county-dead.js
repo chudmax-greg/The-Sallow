@@ -16,13 +16,13 @@ function cellPop(ci){if(cellPopC[ci]>=0)return cellPopC[ci];const x=(ci%CCW+.5)*
   if(postTown(x,y))return cellPopC[ci]=0;   // its own dead are in town-dead.js
   p+=cellMore[ci];for(const s of SETTLEMENTS)if(livingAt(s.name).length&&Math.abs(s.cx/TS-x)<26+s.rx/TS*.1&&Math.abs(s.cy/TS-y)<26+s.ry/TS*.1)p=0;
   return cellPopC[ci]=p*(1.12+.4*d)}
-function wakeCell(ci,g,first){cellOn[ci]=1;const own=Z.reduce((n,z)=>n+(z.cell===ci),0),want=cellPop(ci)>0?cellPop(ci)*(1.4-.4*daylight())-cellKill[ci]-own:0;let n=Math.floor(want)+(Math.random()<want-Math.floor(want)?1:0);
+function wakeCell(ci,g,first){cellOn[ci]=1;const own=Z.reduce((n,z)=>n+(z.cell===ci),0),want=storyQuiet(ci)?0:cellPop(ci)>0?cellPop(ci)*(1.4-.4*daylight())-cellKill[ci]-own:0;let n=Math.floor(want)+(Math.random()<want-Math.floor(want)?1:0);
   const x0=ci%CCW*CELL,y0=(ci/CCW|0)*CELL;let gx=-1,gy=0;for(let t=0;n>0&&t<240&&Z.length<130;t++){let x=x0+(Math.random()*CELL|0),y=y0+(Math.random()*CELL|0);if(gx>=0&&Math.random()<.62){x=gx+R(-4,4);y=gy+R(-4,4)}if(!zSpotOk(x,y)||Math.hypot(x*TS-g.x,y*TS-g.y)<(first?470:640))continue;
     const z=newZombie(x*TS+16,y*TS+16);z.cell=ci;n--;gx=x;gy=y;grassCame(z,g);if(Math.random()<(map[idx(x,y)]===T.FLOOR?.55:.22))makeDormant(z)}}
 function countyKill(z){keptKill(z);postKill(z);if(z.cell!=null){cellKill[z.cell]++;const E=tgEnds.get(z.cell);if(E){const i=E.findIndex(e=>e.used);if(i>=0)E.splice(i,1)}}if(z.up!=null&&buildings[z.up])buildings[z.up].zDead=day}
 // upper floors: some of them have somebody still inside. Once cleared, another only gets up there if the house was left open and there is one about
 function upOpen(u){const b=u.base,ci=(b.y/CELL|0)*CCW+(b.x/CELL|0);if(!(b.doors||[]).some(d=>doorOpen[idx(d.x,d.y)])||!(cellPop(ci)>0)||cellHas(ci)<.5)return false;cellKill[ci]++;return true}
-function updUpper(g){townDead(g);fallenTick();for(const u of UPZ){if(TOWN_UPS.has(u))continue;const b=u.base,d=Math.hypot((b.x+b.w/2)*TS-g.x,(b.y+b.h/2)*TS-g.y);
+function updUpper(g){if(storyOn())return;townDead(g);fallenTick();for(const u of UPZ){if(TOWN_UPS.has(u))continue;const b=u.base,d=Math.hypot((b.x+b.w/2)*TS-g.x,(b.y+b.h/2)*TS-g.y);
   if(!u.zOn&&d<700&&(u.zDead==null||day-u.zDead>=5&&upOpen(u))){u.zOn=1;const sp=inner(u).filter(([x,y])=>!KEPT_TILES.has(idx(x,y))&&!STAIRS.some(s=>s.lvl===u&&Math.abs(s.tx-x)<4&&Math.abs(s.ty-y)<4||s.ty===y&&s.tx===x));if(!sp.length)continue;const t=pick(sp),z=newZombie(t[0]*TS+16,t[1]*TS+16);z.up=buildings.indexOf(u);if(Math.random()<.55)makeDormant(z)}
   else if(u.zOn&&d>1500){u.zOn=0;const ui=buildings.indexOf(u);for(let i=Z.length-1;i>=0;i--)if(Z[i].up===ui&&!Z[i].grabbing)Z.splice(i,1)}}}
 // ---------- roaming packs ----------
@@ -72,7 +72,7 @@ function stepPack(pk,dt){if(pk.wait>0){pk.wait-=dt;if(pk.wait<=0)packGoal(pk);re
 function packWake(pk){pk.live=1;pk.hit=0;for(let i=0;i<pk.n&&Z.length<140;i++){let x,y,ok=false;for(let t=0;t<50&&!ok;t++){const r=40+t*8;x=pk.x+R(-r,r);y=pk.y+R(-r,r);ok=zSpotOk(x/TS|0,y/TS|0)}if(!ok)break;
     const z=newZombie(x,y);z.pack=pk;z.po={x:R(-44,44),y:R(-34,34)};if(z.kind==='runner'){z.kind='walker';z.spd=.95;z.profile='standard'}}}
 function packRest(pk){let n=0;for(let i=Z.length-1;i>=0;i--)if(Z[i].pack===pk){n++;Z.splice(i,1)}pk.n=n;pk.live=0}
-function updPacks(dt){const g=gpos();for(let i=PACKS.length-1;i>=0;i--){const pk=PACKS[i],d=Math.hypot(pk.x-g.x,pk.y-g.y);
+function updPacks(dt){if(storyOn())return;const g=gpos();for(let i=PACKS.length-1;i>=0;i--){const pk=PACKS[i],d=Math.hypot(pk.x-g.x,pk.y-g.y);
     if(pk.live){const ms=Z.filter(z=>z.pack===pk);pk.n=ms.length;if(!ms.length){PACKS.splice(i,1);continue}
       const far=ms.every(z=>Math.hypot(z.x-g.x,z.y-g.y)>1900&&!z.grabbing);if(far){pk.x=ms[0].x;pk.y=ms[0].y;packRest(pk);continue}
       const calm=ms.filter(z=>z.state==='wander');if(!calm.length)continue;if(calm.filter(z=>Math.hypot(z.x-pk.x-z.po.x,z.y-pk.y-z.po.y)<120).length<calm.length*.6)continue}
@@ -80,7 +80,7 @@ function updPacks(dt){const g=gpos();for(let i=PACKS.length-1;i>=0;i--){const pk
     stepPack(pk,dt);if(pk.n<=0&&!pk.live)PACKS.splice(i,1)}}
 // a gunshot carries: packs within earshot turn toward it
 function packHear(x,y,rad){for(const pk of PACKS)if(!pk.live&&Math.hypot(pk.x-x,pk.y-y)<rad*4){pk.route=[[x/TS,y/TS]];pk.wait=0;pk.goal='';pk.rounds=0}}
-function countyHour(){const g=gpos();migrateHour(g);for(let i=0;i<cellLoud.length;i++)if(cellLoud[i]>0)cellLoud[i]=cellLoud[i]<.15?0:cellLoud[i]*.88;if(PACKS.length<PACK_MAX&&Math.random()<.11)makePack();if((clock|0)===9)resettle();hapHour();refillLoot();roadRisks();jobHour()}
+function countyHour(){if(storyOn())return;const g=gpos();migrateHour(g);for(let i=0;i<cellLoud.length;i++)if(cellLoud[i]>0)cellLoud[i]=cellLoud[i]<.15?0:cellLoud[i]*.88;if(PACKS.length<PACK_MAX&&Math.random()<.11)makePack();if((clock|0)===9)resettle();hapHour();refillLoot();roadRisks();jobHour()}
 function updCounty(dt){updPacks(dt);countyT-=dt;if(countyT>0)return;countyT=.4;const g=gpos(),cx=g.x/TS/CELL|0,cy=g.y/TS/CELL|0,S=CELL*TS,first=!countyHr;
   if(countyHr!==(clock|0)+1){countyHr=(clock|0)+1;countyHour()}
   const gap=(x,y)=>Math.hypot(Math.max(x*S-g.x,0,g.x-(x+1)*S),Math.max(y*S-g.y,0,g.y-(y+1)*S));

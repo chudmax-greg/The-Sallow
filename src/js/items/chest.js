@@ -20,7 +20,7 @@ function stackInto(slots,s,n){const uniq=isW(s.k)||isG(s.k);if(uniq){const i=slo
   while(n>0){const i=slots.indexOf(null);if(i<0)break;const m=Math.min(n,mx);slots[i]={k:s.k,n:m};n-=m}return n}
 function shift(from,to,i,one){const s=from[i];if(!s)return false;const n=one?1:s.n||1,left=stackInto(to,s,n),got=n-left;if(got<1)return false;
   if(isW(s.k)||isG(s.k))from[i]=null;else{s.n-=got;if(s.n<=0)from[i]=null}return true}
-function openChest(s){closeTables();CHEST=s;CHEST.note='';chestEl.hidden=false;tMsgT=now;sfx('door',.5);renderChest();tableTick()}
+function openChest(s){learn('chest');closeTables();CHEST=s;CHEST.note='';chestEl.hidden=false;tMsgT=now;sfx('door',.5);renderChest();tableTick()}
 function closeChest(){if(!CHEST)return;CHEST=null;chestEl.hidden=true}
 function renderChest(){if(!CHEST)return;const id=CHEST.home,use=chestUse(id),$=i=>document.getElementById(i),c=chestSlots(id);
   $('chN').textContent=`${chestCount(id)} of ${CHEST_SIZE} slots`;$('chP').textContent=`${packUsed()} of ${PACK_SIZE} slots`;

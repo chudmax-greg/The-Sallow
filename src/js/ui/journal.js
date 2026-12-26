@@ -58,7 +58,7 @@ function openTrail(t){P.trails=P.trails||{};P.trails[t.id]=1;jot({blue:'Found wh
 const trailOpen=t=>P.notes.includes(t.need)&&!(P.trails&&P.trails[t.id]);
 function readNote(c,paper){const [t]=NOTES[c.n];if(!P.notes.includes(c.n)){P.notes.unshift(c.n);jot(paper?`Found an old paper: ${t.toLowerCase()}.`:`Found a body by the road. It had a note on it: ${t.toLowerCase()}.`);if(c.n===12||c.n>=25&&c.n<=29)jot('That one says where to look.')}JR.note=c.n;openJournal('notes');sfx('cloth',.8)}
 // first time you set foot somewhere
-function visitTick(g){if(P.dead)return;const x=g.x/TS,y=g.y/TS,d=DISTRICTS.find(d=>!d.noMap&&x>=d.x0&&x<=d.x1&&y>=d.y0&&y<=d.y1);if(!d||P.seen[d.name])return;P.seen[d.name]=day;if(d.name==='Warwick')return;
+function visitTick(g){if(P.dead)return;const x=g.x/TS,y=g.y/TS,d=DISTRICTS.find(d=>!d.noMap&&x>=d.x0&&x<=d.x1&&y>=d.y0&&y<=d.y1);if(!d||P.seen[d.name])return;P.seen[d.name]=day;if(d.name==='Warwick')return;if(d.way===1)learn('way');
   jot(d.way===1?`Reached ${d.name}. A roof, a gate, and somebody else keeping watch.`:d.way===2?`Found ${d.name}. People still living out here.`:livingAt(d.name).length?`Reached ${d.name}. There are people here.`:d.tier>=3?`Reached ${d.name}. I have never seen so many roofs, or so few lamps.`:d.tier===2?`Reached ${d.name}. More houses than I can count, and something moving in most of them.`:`Reached ${d.name}. Nobody has lived here for a long time.`)}
 const hrsText=h=>h>=48?`about ${Math.round(h/24)} days`:h>=1.5?`about ${Math.round(h)} hours`:'an hour or so';
 const HURTS={bite:'People will turn you away until it is covered.',ribs:'You tire faster.',sprain:'You can\'t run.',concussion:'Everything swims.'};
@@ -93,12 +93,12 @@ function closeJournal(){JR.open=false;JR.note=null;jrEl.hidden=true}
 const escH=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 function renderJournal(){const $=i=>document.getElementById(i),hp=MENU.tab==='health';$('jrHealth').hidden=!hp;$('jrMain').hidden=hp;if(hp){hpSig='';renderHealth();return}
   if(!JR_SECS.includes(JR.tab))JR.tab='log';const open=P.leads.filter(l=>l.state==='open').length,owe=owedNow(),ln=(a,b,c)=>`<div class="ln${c?' '+c:''}"><div>${a}</div>${b||''}</div>`;
-  $('jrTabs').innerHTML=[['log','Log',''],['leads','Rumors',open||''],['notes','Notes',P.notes.length||''],['owed','Debts',owe?`<i class="red">$${owe}</i>`:'']].map(([k,l,n])=>`<button class="sec${JR.tab===k?' on':''}" data-j="${k}"><span>${l}</span><i>${n}</i></button>`).join('');let h='';
+  $('jrTabs').innerHTML=[['log','Log',''],['leads','Rumors',open||''],['notes','Notes',P.notes.length||''],['known','What I\'ve learned',''],['owed','Debts',owe?`<i class="red">$${owe}</i>`:'']].map(([k,l,n])=>`<button class="sec${JR.tab===k?' on':''}" data-j="${k}"><span>${l}</span><i>${n}</i></button>`).join('');let h='';
   if(JR.tab==='log'){let d=-1;for(const e of P.journal){if(e.d!==d){d=e.d;h+=`<h2>Day ${d}</h2>`}h+=ln(escH(e.t),`<span class="dim">${fmtClock(e.h)}</span>`)}h=h||'<p>Nothing written yet.</p>'}
   else if(JR.tab==='leads'){const st={open:'Not checked',true:'True',late:'Picked over',false:'Nothing there',mine:'You got it first'};
     h=P.leads.map((l,i)=>ln(`${l.state==='open'||l.state==='true'?escH(l.text):`<s>${escH(l.text)}</s>`}<small>${escH(l.who)}, day ${l.day}</small>`,`<span class="${l.state==='open'?'red':''}">${st[l.state]}</span>${l.state==='open'?`<button class="bt" data-lead="${i}">Show on map</button>`:''}`,l.state==='open'?'':'old')).join('')||'<p>No rumors yet. Ask people for news.</p>';
     const T=Object.entries(P.trust);if(T.length)h+='<h2>Who to believe</h2>'+T.map(([n,[a,b]])=>ln(escH(n),`<span>right ${a}, wrong ${b}</span>`)).join('')}
-  else if(JR.tab==='owed')h=owedHTML();
+  else if(JR.tab==='owed')h=owedHTML();else if(JR.tab==='known')h=knownHTML();
   else{const L=JR.note!=null?[JR.note,...P.notes.filter(n=>n!==JR.note)]:P.notes;h=L.map(n=>`<div class="jn"><b>${escH(NOTES[n][0])}</b><span>${escH(NOTES[n][1])}</span></div>`).join('')||'<p>No notes yet. Search the dead and old houses.</p>'}
   $('jrB').innerHTML=h;$('jrB').scrollTop=0}
 jrEl.addEventListener('click',e=>{const b=e.target.closest('button[data-j]');if(b){JR.tab=b.dataset.j;JR.note=null;renderJournal();return}const m=e.target.closest('button[data-lead]');if(m){const l=P.leads[+m.dataset.lead];if(l)showOnMap(l.x,l.y);return}

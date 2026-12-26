@@ -25,6 +25,7 @@ world/more-buildings.js
 world/hollow-creek.js
 world/town-plans.js
 world/new-warwick.js
+world/first-house.js
 render/ground.js
 audio/audio.js
 audio/atmosphere.js
@@ -72,6 +73,7 @@ items/furniture.js
 ui/cheats.js
 ui/icons.js
 ui/journal.js
+ui/lessons.js
 ui/table-menus.js
 ui/inventory-panel.js
 player/actions.js
@@ -90,6 +92,7 @@ npcs/the-fallen.js
 items/looting.js
 items/workbench.js
 ui/dice-panel.js
+story/first-hour.js
 ui/input.js
 ui/character-creator.js
 ui/menu-and-saves.js

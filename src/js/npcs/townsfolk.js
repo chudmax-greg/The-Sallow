@@ -124,7 +124,7 @@ const spotOf=(n,key)=>{if(key==='home')return n.home;if(key==='haul')return n.ha
     if(!n.lootB||n.act!=='loot')n.lootB=pick(LOOT_BLD);const t=pick(inner(n.lootB));return{x:t[0]*TS+16,y:t[1]*TS+16}}
   const L=PLACES[key]||PLACES.square,t=L[(Math.random()*L.length)|0];return{x:t[0]*TS+R(8,24),y:t[1]*TS+R(8,24)}};
 const WANDERS={defend:1,tavern:1,church:1,square:1,garden:1,graves:1,yard:1,street:1,loot:1,watch:1,hall:1};
-function npcSnap(){for(const n of G){if(n.away||n.lostId||n.following)continue;n.act=n.plan(n,clock);n.goal=spotOf(n,n.act);n.x=n.lx=n.goal.x;n.y=n.ly=n.goal.y;n.path=[];n.needPath=false;n.idleT=R(2,12);if(n.guard)n.onPost=n.act==='post'}
+function npcSnap(){for(const n of G){if(n.away||n.lostId||n.following||n.story)continue;n.act=n.plan(n,clock);n.goal=spotOf(n,n.act);n.x=n.lx=n.goal.x;n.y=n.ly=n.goal.y;n.path=[];n.needPath=false;n.idleT=R(2,12);if(n.guard)n.onPost=n.act==='post'}
   for(const n of G)if(n.guard&&n.act==='post')n.aim=n.post.face}
 function updNPC(n,dt){
   if(n.lostId){n.moving=0;if(nearYou(n.x,n.y,400))n.aim=Math.atan2(P.y-n.y,P.x-n.x);return}

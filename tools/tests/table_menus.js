@@ -2,7 +2,7 @@
 const GAME='file://'+require('path').resolve(__dirname,'../../Fifty_Winters.html');
 const {chromium}=require(process.env.PLAYWRIGHT||'playwright');(async()=>{const b=await chromium.launch({...(process.env.CHROME?{executablePath:process.env.CHROME}:{}),args:['--allow-file-access-from-files']});const p=await b.newPage({viewport:{width:1280,height:720}});const errs=[];p.on('pageerror',e=>errs.push(e.stack.slice(0,300)));
 const ev=s=>p.evaluate(s=>{try{return window.__game.ev(s)}catch(e){return 'ERR '+e.message}},s);const ok=(n,c,x)=>console.log(c?'ok  ':'FAIL',n,c?'':x??'');const w=t=>p.waitForTimeout(t);
-await p.goto(GAME);await w(3000);await p.evaluate(()=>document.getElementById('mmNew').click());await w(200);await p.evaluate(()=>document.getElementById('begin').click());await w(1500);
+await p.goto(GAME);await w(3000);await p.evaluate(()=>document.getElementById('mmNew').click());await w(200);await p.evaluate(()=>{const s=document.getElementById('skipOpen');if(s)s.checked=true;document.getElementById('begin').click()});await w(1500);
 await ev(`clearPops();P.cash=200;clock=10.5;INV.slots.fill(null);INV.slots[0]={k:'food',n:2};INV.slots[1]={k:'hammer',n:1,dur:120};INV.slots[2]={k:'scrap',n:9};INV.slots[3]={k:'bandages',n:2};P.hunger=.8;P.wounds=[{k:'cut',on:0,h:20,clot:0}];invDirty=1;1`);
 const it=r=>p.locator(`[data-ct="${r}"]`);
 await p.keyboard.press('Tab');await w(250);ok('Tab opens pack',await ev('MENU.open&&invOpen'));

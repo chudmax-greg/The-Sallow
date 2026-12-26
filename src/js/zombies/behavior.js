@@ -1,6 +1,6 @@
 // ---------- grabs ----------
 P.grabs=[];P.fuel=100;P.lampOn=true;
-function startGrab(z){if(P.dead||z.grabbing||!Z.includes(z)||CHEAT.god)return;cancelMeleeAttack();P.blocking=false;sfx('grab');z.grabbing=true;z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.lunge=null;z.recT=0;z.gnaw=.6;z.grabT=0;z.bit=false;z.ga=Math.atan2(z.y-P.y,z.x-P.x);z.bites=Math.random()<.25;P.grabs.push(z);P.dodge=null;P.dirty=Math.min(1,(P.dirty||0)+.14);P.sick=Math.min(1.2,(P.sick||0)+.025);
+function startGrab(z){if(z.story||P.dead||z.grabbing||!Z.includes(z)||CHEAT.god)return;cancelMeleeAttack();P.blocking=false;sfx('grab');z.grabbing=true;z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.lunge=null;z.recT=0;z.gnaw=.6;z.grabT=0;z.bit=false;z.ga=Math.atan2(z.y-P.y,z.x-P.x);z.bites=Math.random()<.25;P.grabs.push(z);P.dodge=null;P.dirty=Math.min(1,(P.dirty||0)+.14);P.sick=Math.min(1.2,(P.sick||0)+.025);
   fl2(z,'GRABBED','#e0442c');shake=Math.max(shake,4);sfx('hurt');if(P.action&&(P.action.kind==='search'||P.action.kind==='heal')){P.action=null;msg('Interrupted!')}
   if(P.grabs.length===1)msg(`It has you! ${kn('shove')} to shove free.`);refreshCombatState()}
 function releaseGrab(z){z.grabbing=false;z.warnBite=0;const i=P.grabs.indexOf(z);if(i>=0)P.grabs.splice(i,1);z.atkCd=Math.max(z.atkCd,.9);refreshCombatState()}
@@ -105,6 +105,7 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
     else if(pd<170&&los(z.x,z.y,tx,ty)){z.path=[];steer(z,tx,ty,Math.min(52,24+pd*.4)*spd,dt)}
     else{z.repath-=dt;if(z.repath<=0||!z.path.length){z.repath=1.5;z.path=findPath(z.x,z.y,tx,ty)||[]}followPath(z,48*spd,dt)}
   }else if(z.held&&heldMind(z,dt)){
+  }else if(z.story&&storyMind(z,dt)){
   }else{
     if(z.trek){if(!followPath(z,44*spd,dt)&&!(z.idle>0&&(z.idle-=dt)>0))trekOn(z)}
     else if(z.idle>0){z.idle-=dt;z.dir+=Math.sin(now+z.id)*dt*.6}

@@ -168,7 +168,8 @@ const LOOKS={
     PUT(12,7,'Washstand','Basin',2,0,'WASHROOM'),PUT(14,7,'Toilet','Toilet',-2,0),PUT(13,11,'Tub','Tub',6,0)]}};
 const letterAt=(b,x,y)=>{const r=b&&b.plan&&b.plan[y-b.py];return r?r[x-b.px]:''};
 const roomAt=(b,x,y)=>{const r=b&&b.plan&&b.plan[y-b.py];return r?HOUSE_ROOMS[r[x-b.px]]||null:null};
-function placeHouse(P0,hx,hy,look){const LK=LOOKS[look];const keep=seed;seed=(hx*7919+hy*104729)|0;const E={},DR=[];
+// strip: where on the hidden strip its upstairs and cellar go, for a second copy of the same house
+function placeHouse(P0,hx,hy,look,strip=[4,30]){const LK=LOOKS[look];const keep=seed;seed=(hx*7919+hy*104729)|0;const E={},DR=[];
   const lay=(rows,ox,oy,b)=>{const bi=buildings.length;buildings.push(b);Object.assign(b,{plan:rows,px:ox,py:oy});
     rows.forEach((r,j)=>{for(let i=0;i<r.length;i++){const c=r[i];if(c==='.')continue;const k=idx(ox+i,oy+j);map[k]=c==='#'?T.WALL:c==='+'?T.DOOR:T.FLOOR;bIdx[k]=bi;doorOpen[k]=0;if(c==='+')DR.push([ox+i,oy+j])}});return bi};
   const BD=P0.body,W=BD.w,HH=P0.ground.length;
@@ -179,8 +180,8 @@ function placeHouse(P0,hx,hy,look){const LK=LOOKS[look];const keep=seed;seed=(hx
   const O={ground:[hx,hy,bi]};let u=null,c=null;
   if(P0.wing)buildings.push({x:hx+P0.wing.x,y:hy+P0.wing.y,w:P0.wing.w,h:P0.wing.h,patches:[],doors:[],kind:'WING',farm:1,st:2,up:112,house:1,roofOf:b,mat:5,roof:'gable',chim:true,rug:false,paint:b.paint,paper:b.paper});
   // upstairs and cellar go in the hidden strip, in its empty bottom rows
-  if(P0.up){const sy=MH-30;u={x:4,y:sy,w:17,h:22,patches:[],doors:[],upper:1,base:b,level:2,kind:'UPPER',house:1,mat:5,roof:'flat',paper:b.paper,paint:b.paint,rug:false};
-    c={x:30,y:sy,w:13,h:11,patches:[],doors:[],upper:1,base:b,level:0,kind:'UPPER',house:1,mat:3,roof:'flat',paper:b.paper,paint:b.paint,rug:false,cellar:1};
+  if(P0.up){const sy=MH-30;u={x:strip[0],y:sy,w:17,h:22,patches:[],doors:[],upper:1,base:b,level:2,kind:'UPPER',house:1,mat:5,roof:'flat',paper:b.paper,paint:b.paint,rug:false};
+    c={x:strip[1],y:sy,w:13,h:11,patches:[],doors:[],upper:1,base:b,level:0,kind:'UPPER',house:1,mat:3,roof:'flat',paper:b.paper,paint:b.paint,rug:false,cellar:1};
   const ui=lay(P0.up,u.x,u.y,u),ci=lay(P0.cellar,c.x,c.y,c);
   Object.assign(O,{up:[u.x,u.y,ui],cellar:[c.x,c.y,ci]});const S=P0.stairs;
   const st=(f,p,dir,lvl,o)=>({x:(O[f][0]+p[0])*TS+16,y:(O[f][1]+p[1])*TS+16,tx:O[f][0]+p[0],ty:O[f][1]+p[1],dir,lvl,...o});

@@ -154,3 +154,11 @@
 - The HUD is not drawn while a table is open (`tableOpen()`), so messages show on the table itself. The world keeps moving, except on the map and when paused, and any hit shuts the menu.
 - Letters on keys and buttons use the `--key` font: in the pixel font C reads as O and G as 8.
 - Test with `tools/tests/table_menus.js`.
+
+## The first hour (`story/first-hour.js`, `world/first-house.js`, `ui/lessons.js`)
+- A new game opens on Day 1, 5:30 PM, robbed and hurt in a farmhouse west of Warwick. `P.story.beat` runs house, lantern, then road (with Ezra) or alone, inside, done. `storyOn()` is true until done. Anything that could spoil the opening (attacks, wandering dead, weather, hardcore death) checks it.
+- The clock does not run by itself during the opening. `storyClock` moves it with the player's progress, so nobody runs out of daylight. A test that waits for the clock must tick `#skipOpen` first, as everything in `tools/tests` does.
+- `storyMorning()` is a stand-in: it wakes the player in the church on Day 2 and hands over the cottage at $15 a week. Replace it when the church part is built. The cellar under the stairs is wedged shut until then.
+- There is no tip text at the start. To teach something, add a line to `LESSON` and call `learn(id)` where it happens. For a one-line prompt, add to `PROMPTS` and call `did(id)` when the player has done it. Learned lines stay in the journal under "What I've learned". Never bring back a block of tips.
+- The hidden pocket (`INV.lining`) is in the waistband. It holds one small thing from `LINING`, with a cap for each, and it stays with the player when they go down. Keep weapons, food and money out of it.
+- Brother Ezra is the real townsman during the opening, marked `n.story`; `ezraFree()` gives him back to the town. If he dies on the road, the player can still go on alone.

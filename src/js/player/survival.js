@@ -8,7 +8,7 @@ function survStam(){const s=sickLv(),c=P.cold||0;return needStam()*(s>.7?.75:1)*
 // With the 30-minute day that is about 40 minutes of play without water and an hour without food.
 const SURV={thirst:1/16,hunger:1/24,parch:100/(18*HOUR),starve:100/(26*HOUR)};
 function tickSurvival(dt){if(!started||P.dead)return;P.hunger=Number.isFinite(P.hunger)?P.hunger:.12;P.thirst=Number.isFinite(P.thirst)?P.thirst:.15;P.cold=Number.isFinite(P.cold)?P.cold:0;P.sick=Number.isFinite(P.sick)?P.sick:0;P.dirty=clamp(Number.isFinite(P.dirty)?P.dirty:0,0,1);
-  const h=gameH(dt);P.hunger=clamp(P.hunger+h*SURV.hunger,0,1.25);P.thirst=clamp(P.thirst+h*SURV.thirst,0,1.25);
+  const h=storyNeed(gameH(dt));P.hunger=clamp(P.hunger+h*SURV.hunger,0,1.25);P.thirst=clamp(P.thirst+h*SURV.thirst,0,1.25);
   const inBld=bIdx[idx(clamp(Math.floor(P.x/TS),0,MW-1),clamp(Math.floor(P.y/TS),0,MH-1))]>=0;const sheltered=!!P.lvl||inOutpost(P)||inBld;tickWounds(dt,sheltered);if(P.dead)return;feverHours(h,sheltered);const ill=sickLv();const outsideNight=!sheltered&&(clock<5.5||clock>=21);P.cold=clamp(P.cold+(outsideNight?h*.16:-h*.3),0,1.25);
   P.sick=clamp(P.sick+(P.dirty>.45?h*.05*(P.dirty-.2):0)+(P.cold>.8?h*.035:0)-(sheltered&&P.dirty<.3?h*.03:0),0,1.2);if(P.dirty>.6&&P.sick<.05)P.sick=.05;
   if(P.hunger>=.75&&!P.warnH){P.warnH=1;msg('Your stomach aches. You should eat something.')}if(P.hunger<.55)P.warnH=0;

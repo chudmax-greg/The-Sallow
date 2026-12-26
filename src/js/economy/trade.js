@@ -1,13 +1,13 @@
 // ---------- money and trade: cash is carried (and dropped when you die) unless it's in the bank ----------
 P.cash=0;let BANK_BAL=0,lostCash=0,TRADE=null;const trEl=document.getElementById('trade');
-const VALUE={cutters:26,rounds:2,rifle:3,shells:3,arrows:1,flares:8,scrap:1,bandages:6,oil:5,powder:2,food:30,water:8,pork:36,bread:8,veg:12,grain:4,flour:10,repairkit:14,fever:16,booze:8,drugs:12,cigs:16,cigar:48};
+const VALUE={pwatch:24,pcap:2,cutters:26,rounds:2,rifle:3,shells:3,arrows:1,flares:8,scrap:1,bandages:6,oil:5,powder:2,food:30,water:8,pork:36,bread:8,veg:12,grain:4,flour:10,repairkit:14,fever:16,booze:8,drugs:12,cigs:16,cigar:48};
 const GUN_V={good:70,epic:180,legendary:450},MEL_V={improvised:2,common:6,uncommon:14,rare:35,legendary:110};
 function valueOf(k,dur){if(k==='bow')return 40;if(GUNS[k]){const g=GUNS[k],st=dur||{};return Math.max(5,Math.round((GUN_V[g.tier]||60)*(.4+.6*((st.cond!=null?st.cond:g.cond)/100))*(1+modScore(st.mods))))}
   if(MELEE[k]){const m=MELEE[k],f=dur!=null&&isFinite(m.dur)&&m.dur?dur/m.dur:1;return Math.max(1,Math.round((MEL_V[MTIER[k]]||5)*(.35+.65*f)))}return VALUE[k]||1}
 // nobody has much to spare of these: shops keep a few, and people hold on to their own
 const SCARCE={food:1,water:1,pork:1,bread:1,veg:1};
 const SHOPS={  miller:{sells:{flour:[0,0]},buys:{grain:.9},mark:1.2},
-  baker:{sells:{bread:[0,0]},buys:{flour:.9,grain:.6},mark:1.3},  trader:{sells:{oil:[3,7],bandages:[3,6],food:[2,4],water:[3,8],powder:[4,12],booze:[2,5],drugs:[1,3],cigs:[1,4],cigar:[0,2]},buys:{food:.6,oil:.6,bandages:.6,water:.5,powder:.5,booze:.5,drugs:.5,cigs:.85,cigar:.85},mark:1.5},
+  baker:{sells:{bread:[0,0]},buys:{flour:.9,grain:.6},mark:1.3},  trader:{sells:{oil:[3,7],bandages:[3,6],food:[2,4],water:[3,8],powder:[4,12],booze:[2,5],drugs:[1,3],cigs:[1,4],cigar:[0,2]},buys:{pwatch:.5,food:.6,oil:.6,bandages:.6,water:.5,powder:.5,booze:.5,drugs:.5,cigs:.85,cigar:.85},mark:1.5},
   arms:{sells:{rounds:[10,30],rifle:[8,24],shells:[6,18],arrows:[6,20],flares:[0,2]},guns:2,buys:{rounds:.6,rifle:.6,shells:.6,arrows:.5,flares:.6,GUN:.55,MELEE:.45},mark:1.6},
   grocer:{sells:{food:[3,6],water:[4,10],oil:[3,8],bandages:[3,7],powder:[3,8],repairkit:[1,3],booze:[2,5],cigs:[0,3]},buys:{cigs:.85,cigar:.85,food:.65,bread:.5,veg:.5,water:.5,oil:.6,bandages:.6,powder:.5,repairkit:.5,booze:.45,scrap:.5},mark:1.35},
   butcher:{sells:{pork:[2,5],food:[1,4]},buys:{food:.65,pork:.65},mark:1.15},

@@ -5,7 +5,7 @@ const DAYS=+process.argv[2]||30,SHOCK=JSON.parse(process.argv[3]||'{}'),TAG=proc
 (async()=>{const b=await chromium.launch({...(process.env.CHROME?{executablePath:process.env.CHROME}:{}),args:['--allow-file-access-from-files']});
 const p=await b.newPage({viewport:{width:800,height:600}});const errs=[];p.on('pageerror',e=>errs.push(e.stack.slice(0,400)));
 await p.goto(GAME);await p.waitForTimeout(2000);
-await p.evaluate(()=>document.getElementById('go').click());await p.waitForTimeout(400);await p.evaluate(()=>document.getElementById('begin').click());await p.waitForTimeout(1500);
+await p.evaluate(()=>document.getElementById('go').click());await p.waitForTimeout(400);await p.evaluate(()=>{const s=document.getElementById('skipOpen');if(s)s.checked=true;document.getElementById('begin').click()});await p.waitForTimeout(1500);
 if(errs.length){console.log(errs);process.exit(1)}
 await p.evaluate(()=>{const g=window.__game;g.CHEAT.god=true;g.ev('window.SUP=SUP;window.TAX=TAX;window.NPC_DEATHS=NPC_DEATHS;window.NEWS=NEWS;window.npcDie=npcDie;window.BREACH=BREACH;window.GG=G')});
 const t0=Date.now();const events=[];

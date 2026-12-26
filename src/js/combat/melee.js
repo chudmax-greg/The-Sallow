@@ -69,7 +69,7 @@ function cancelCharge(){if(!P.charge)return;P.charge=null;refreshCombatState()}
 function tickCharge(dt){const c=P.charge;if(!c)return;if(curW()!==c.w||P.dead||P.grabs.length||P.dodge){cancelCharge();return}
   c.t+=dt;if(!c.rung&&c.t>=c.full){c.rung=true;sfx('thud',.3);sfx('swing',.25)}
   if(c.t>c.full){P.st=Math.max(0,P.st-CHARGE_CFG.overDrain*dt);P.stDelay=Math.max(P.stDelay||0,.3);if(P.st<=0)releaseCharge()}}
-function releaseCharge(){const c=P.charge;if(!c)return;P.charge=null;const quick=c.t<CHARGE_CFG.tap,frac=quick?0:clamp((c.t-CHARGE_CFG.tap)/Math.max(.05,c.full-CHARGE_CFG.tap),0,1);startMeleeAttack(c.w,{quick,frac})}
+function releaseCharge(){const c=P.charge;if(!c)return;P.charge=null;if(c.t>=CHARGE_CFG.tap&&zNear(190))did('swing');const quick=c.t<CHARGE_CFG.tap,frac=quick?0:clamp((c.t-CHARGE_CFG.tap)/Math.max(.05,c.full-CHARGE_CFG.tap),0,1);startMeleeAttack(c.w,{quick,frac})}
 // fight fatigue: every swing, block, shove and dodge wears down how much wind you have; it only comes back once you are clear of the fight
 function fatigue(n){P.stMax=Math.max(50,(P.stMax||100)-n);if(P.st>P.stMax)P.st=P.stMax;P.fightT=now}
 function cancelMeleeAttack(){if(!P.atk)return;P.atk=null;P.swing=0;P.cd=0;refreshCombatState()}

@@ -1,5 +1,5 @@
 // ---------- one menu on Tab: pack, health, journal and map. The journal keeps its own sections ----------
-const MENU_TABS=[['pack','Pack'],['health','Health'],['journal','Journal'],['map','Map']],JR_SECS=['log','leads','notes','owed'];
+const MENU_TABS=[['pack','Pack'],['health','Health'],['journal','Journal'],['map','Map']],JR_SECS=['log','leads','notes','known','owed'];
 const MENU={open:false,tab:'pack'},mtabsEl=document.getElementById('mtabs');
 function menuShow(tab){
   if(JR_SECS.includes(tab)){JR.tab=tab;tab='journal'}

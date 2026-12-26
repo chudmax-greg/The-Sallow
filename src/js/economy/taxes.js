@@ -8,7 +8,7 @@ function checkTax(){const w=taxWeek();if(w<=TAX.week){if(w<TAX.week)TAX.week=w;r
   let npcTotal=0,grudges=0;
   for(const n of G){if(n.dead||n.settler)continue;const due=Math.round(taxRate(n.role)*TAX.levy/4);if(due<=0)continue;if(npcPay(n,due)){npcTotal+=due;n.taxPain=(n.taxPain||0)+1}else{n.taxDebt=(n.taxDebt||0)+due;n.taxPain=(n.taxPain||0)+2;grudges++;n.opinion=(n.opinion||0)-1}if(n.taxPain>1&&n.taxPain%2===0)grudges++}
   TAX.treasury+=npcTotal;TAX.collected+=npcTotal;
-  let due=TAX.debt+TAX.levy,paid=0;let c=Math.min(P.cash,due);P.cash-=c;due-=c;paid+=c;if(due>0){const b=Math.min(BANK_BAL,due);BANK_BAL-=b;due-=b;paid+=b}TAX.debt=due;TAX.treasury+=paid;TAX.collected+=paid;
+  learn('levy');let due=TAX.debt+TAX.levy,paid=0;let c=Math.min(P.cash,due);P.cash-=c;due-=c;paid+=c;if(due>0){const b=Math.min(BANK_BAL,due);BANK_BAL-=b;due-=b;paid+=b}TAX.debt=due;TAX.treasury+=paid;TAX.collected+=paid;
   const stip=payPublic();
   let wall=0;const nr=WALL_REPAIRS.find(r=>r.id==='north');if(nr&&!nr.fixed){wall=Math.min(6,Math.floor(TAX.treasury));TAX.treasury-=wall;TAX.wallFund=(TAX.wallFund||0)+wall;TAX.spent+=wall}
   mayorDecides();
