@@ -29,12 +29,12 @@ function genRoadside(){const clear=(x,y,w,h)=>!inDist(x,y,w,h,8)&&!nearW(x-12,y-
     car(x,y){if(!clear(x,y,4,2))return 0;for(let yy=y;yy<y+2;yy++)for(let xx=x;xx<x+4;xx++)map[idx(xx,yy)]=T.CAR;cars.push({tx:x,ty:y,h:true,v:Math.floor(rng()*4)});addCont({x:(x+2)*TS,y:(y+2)*TS-4,tx:x+2,ty:y+1,kind:'Car',car:true,searched:false});return 1},
     camp(x,y){if(!clear(x,y,6,5))return 0;torches.push({x:(x+3)*TS,y:(y+2)*TS+16});addStruct(x+4,y+3,2,1,'hay');cont(x+1,y+1,'Trunk','CELLAR');cont(x+5,y+1,'Crate','CELLAR');return 2},
     cabin(x,y){if(!clear(x,y,8,7))return 0;addBld(x,y,7,6,{kind:'CABIN',farm:1},[1,ri(2,3)],['Dresser','Trunk','Shelf','Icebox','Cabinet'],ri(2,3));trees(x+4,y+3,8,9);return 2},
-    station(x,y,side,axis){if(!clear(x,y,9,9))return 0;const front=axis==='h'?(side<0?1:0):(side<0?3:2);townBld(x,y,8,6,true,{st:1,farm:1,sign:'GARAGE',front});return 2},
-    store(x,y,side,axis){if(!clear(x,y,10,8))return 0;const front=axis==='h'?(side<0?1:0):(side<0?3:2);townBld(x,y,9,6,false,{st:1,farm:1,kind:'STORE',sign:'GENERAL STORE',front});return 3},
+    station(x,y){if(!clear(x,y,9,9))return 0;townBld(x,y,8,6,true,{st:1,farm:1,sign:'GARAGE',front:1});return 2},
+    store(x,y){if(!clear(x,y,10,8))return 0;townBld(x,y,9,6,false,{st:1,farm:1,kind:'STORE',sign:'GENERAL STORE',front:1});return 3},
     ruin(x,y){if(!clear(x,y,4,6))return 0;addStruct(x,y,3,4,'chapel');cont(x+1,y+5,'Cellar','CHURCH');trees(x+2,y+3,6,5);return 2},
     well(x,y){if(!clear(x,y,3,3))return 0;stations.push({x:x*TS+32,y:y*TS+40,kind:'water',way:1,label:'Draw water from the roadside well'});trees(x+1,y+1,5,3);return 0.01},
     wreck(x,y){if(!clear(x,y,9,6))return 0;put.car(x,y)&&put.car(x+5,y+3);return 3}};
   const deck=['wagon','wagon','car','car','camp','camp','cabin','cabin','cabin','station','store','ruin','well','well','wreck'];
-  const walk=(len,at,axis)=>{for(let p=ri(20,50);p<len;p+=ri(42,74)){for(let t=0;t<5;t++){const k=pick(deck),side=rng()<.5?-1:1,[x,y]=at(p+ri(-6,6),side,k);if(x<3||y<3||x>MW-14||y>MH_W-14)continue;const n=put[k](x,y,side,axis);if(n){if(n>=1&&rng()<.8)SPOTS.push([x,y,n]);break}}}};
-  for(const hy of HWY)walk(MW,(p,s)=>[p,s<0?hy-ri(8,11):hy+ri(4,6)],'h');
-  for(const hx of [WX0+26,...HWX])walk(MH_W-180,(p,s)=>[s<0?hx-ri(10,13):hx+ri(4,7),p],'v')}
+  const walk=(len,at)=>{for(let p=ri(20,50);p<len;p+=ri(42,74)){for(let t=0;t<5;t++){const k=pick(deck),side=rng()<.5?-1:1,[x,y]=at(p+ri(-6,6),side,k);if(x<3||y<3||x>MW-14||y>MH_W-14)continue;const n=put[k](x,y);if(n){if(n>=1&&rng()<.8)SPOTS.push([x,y,n]);break}}}};
+  for(const hy of HWY)walk(MW,(p,s)=>[p,s<0?hy-ri(8,11):hy+ri(4,6)]);
+  for(const hx of [WX0+26,...HWX])walk(MH_W-180,(p,s)=>[s<0?hx-ri(10,13):hx+ri(4,7),p])}

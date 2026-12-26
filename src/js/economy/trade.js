@@ -1,6 +1,6 @@
 // ---------- money and trade: cash is carried (and dropped when you die) unless it's in the bank ----------
 P.cash=0;let BANK_BAL=0,lostCash=0,TRADE=null;const trEl=document.getElementById('trade');
-const VALUE={rounds:2,rifle:3,shells:3,arrows:1,flares:8,scrap:1,bandages:6,oil:5,powder:2,food:30,water:8,pork:36,bread:8,veg:12,grain:4,flour:10,repairkit:14,fever:16,booze:8,drugs:12,cigs:16,cigar:48};
+const VALUE={cutters:26,rounds:2,rifle:3,shells:3,arrows:1,flares:8,scrap:1,bandages:6,oil:5,powder:2,food:30,water:8,pork:36,bread:8,veg:12,grain:4,flour:10,repairkit:14,fever:16,booze:8,drugs:12,cigs:16,cigar:48};
 const GUN_V={good:70,epic:180,legendary:450},MEL_V={improvised:2,common:6,uncommon:14,rare:35,legendary:110};
 function valueOf(k,dur){if(k==='bow')return 40;if(GUNS[k]){const g=GUNS[k],st=dur||{};return Math.max(5,Math.round((GUN_V[g.tier]||60)*(.4+.6*((st.cond!=null?st.cond:g.cond)/100))*(1+modScore(st.mods))))}
   if(MELEE[k]){const m=MELEE[k],f=dur!=null&&isFinite(m.dur)&&m.dur?dur/m.dur:1;return Math.max(1,Math.round((MEL_V[MTIER[k]]||5)*(.35+.65*f)))}return VALUE[k]||1}
@@ -20,7 +20,7 @@ const PURSE={guard:[15,40],scav:[10,40],resident:[5,25],doctor:[40,80],preacher:
 const WAGE={guard:12,scav:10,resident:6,doctor:15,preacher:4,farmer:8,barkeep:15,banker:20,trader:45,arms:45,tinker:30,produce:15,landlord:15,registrar:18,grocer:35,butcher:28,clothier:30,gunsmith:42,blacksmith:32,printer:16,seamstress:8,labourer:10,clerk:10,carpenter:18,laundress:8,hallkeeper:8};
 // weekly pay into a bank account; scavengers have no job and live off what they sell
 const SALARY={guard:60,doctor:35,banker:45,barkeep:35,trader:60,arms:60,tinker:45,produce:30,farmer:20,preacher:10,resident:12,mayor:70,scav:0,landlord:32,registrar:36,grocer:70,butcher:56,clothier:60,gunsmith:84,blacksmith:64,printer:32,seamstress:16,labourer:20,clerk:20,carpenter:36,laundress:16,hallkeeper:16};
-const CASH_AT={BANK:[.6,10,40],'GENERAL STORE':[.35,2,14],SALOON:[.35,2,12],HOTEL:[.3,2,12],CAFE:[.3,1,8],MERCANTILE:[.35,2,14],'DRY GOODS':[.3,1,10],DRUGS:[.3,1,10],BAKERY:[.25,1,6],'POST OFFICE':[.3,1,8],FARMHOUSE:[.22,1,9],HOUSE:[.22,1,8],UPSTAIRS:[.3,1,12]};
+const CASH_AT={'POOL HALL':[.35,2,12],BANK:[.6,10,40],'GENERAL STORE':[.35,2,14],SALOON:[.35,2,12],HOTEL:[.3,2,12],CAFE:[.3,1,8],MERCANTILE:[.35,2,14],'DRY GOODS':[.3,1,10],DRUGS:[.3,1,10],BAKERY:[.25,1,6],'POST OFFICE':[.3,1,8],FARMHOUSE:[.22,1,9],HOUSE:[.22,1,8],UPSTAIRS:[.3,1,12]};
 const shopOpen=n=>!!SHOPS[n.role]&&(n.act==='work'||n.act==='stall');
 const meleeOf=t=>{const all=Object.keys(MTIER).filter(k=>MTIER[k]===t&&MELEE[k]&&WS[k]);return all[Math.random()*all.length|0]};
 const tradeDay=()=>day-(clock<6?1:0);

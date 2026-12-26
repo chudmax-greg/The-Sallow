@@ -87,7 +87,7 @@ function applyEnvImpact(w,atk,env){
   else{sfx('bash',heavy?.8:.5,env.x,env.y);sfx('hit',heavy?.55:.35,env.x,env.y);if(metal)sfx('clink',heavy?.5:.3,env.x,env.y)}
   hitStop=Math.max(hitStop,heavy?.045:.02);shake=Math.max(shake,heavy?3.5:1.5);
   const pc=heavy?7:door?3:4;for(let i=0;i<pc;i++){const a=env.a+Math.PI+(Math.random()-.5)*1.6,sp=R(20,heavy?90:60);parts.push({x:env.x,y:env.y-10,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-10,l:R(.18,.4),c:metal&&!softSurf&&Math.random()<.45?'#f0c27a':'#8a8070',glow:metal&&!softSurf&&Math.random()<.3?1:0})}
-  if(door)makeNoise(env.x,env.y,heavy?75:45,false);
+  if(door){makeNoise(env.x,env.y,heavy?75:45,false);smashBar(env,w)}
   applyWeaponWear(w,env.cause);
 }
 function resolveMeleeContact(atk){
@@ -135,12 +135,12 @@ function tryAttack(){if(P.downT>now)return;const w=curW();if(P.action&&P.action.
   if(w.jammed){sfx('dry');msg(`Still jammed. Press ${kn('reload')} to clear it.`);P.cd=.3;return}
   if(w.cond<=0){sfx('dry');msg(`The ${w.name.toLowerCase()} is busted. Fix it at the workbench.`);P.cd=.4;return}
   if(w.loaded<=0){sfx('dry');if(mouse.fresh)msg(P[w.ammo]>0?`Empty. Press ${kn('reload')} to reload.`:`Out of ${AMMO_NAME[w.ammo]}. Switch to your ${W[0].name.toLowerCase()}.`);P.cd=.3;return}
-  if(w.flare){w.loaded--;w.cond=Math.max(0,w.cond-w.wear);P.cd=w.rate;sfx('flare');const tx=mouse.wx,ty=mouse.wy,d=Math.min(w.range,Math.hypot(tx-P.x,ty-P.y)),a=P.aim;projectiles.push({k:'flare',sx:P.x,sy:P.y,tx:P.x+Math.cos(a)*d,ty:P.y+Math.sin(a)*d,x:P.x,y:P.y,t:0,T:Math.max(.25,d/520)});gunNoise(w.noise);flashes.push({x:P.x+Math.cos(a)*20,y:P.y-22+Math.sin(a)*20,l:.12});return}
+  if(w.flare){w.loaded--;w.cond=Math.max(0,w.cond-w.wear);P.cd=w.rate;sfx('flare');const tx=mouse.wx,ty=mouse.wy,d=Math.min(w.range,Math.hypot(tx-P.x,ty-P.y)),a=P.aim;projectiles.push({k:'flare',sx:P.x,sy:P.y,tx:P.x+Math.cos(a)*d,ty:P.y+Math.sin(a)*d,x:P.x,y:P.y,t:0,T:Math.max(.25,d/520)});gunNoise(w.noise);{const mz=heroMuzzle(w);flashes.push({x:mz[0],y:mz[1],l:.12})}return}
   const wornness=Math.max(0,(85-w.cond)/85);
   const relM=1-((w.mods&&w.mods.rel)||0);
   if(w.strike){if(Math.random()>(.34+P.focus*.14-wornness*.1)*(1+((w.mods&&w.mods.rel)||0)*.4)){sfx('dry',.8);P.cd=.17;makeNoise(P.x,P.y,50,false);const hx=P.x+Math.cos(P.aim)*12,hy=P.y-24+Math.sin(P.aim)*12;for(let i=0;i<4;i++)parts.push({x:hx,y:hy+16,vx:(Math.random()-.5)*90,vy:-Math.random()*90,l:.15,c:'#ffd27a',glow:1});flashes.push({x:hx,y:hy,l:.03});if(Math.random()<.4)floatAt(P.x,P.y-84,'spark','#d8b85a');return}}
   else if(canJam(w)&&Math.random()<(.01+wornness*.28)*relM*(w.jamM||1)*(w.auto?.35:1)){w.jammed=true;sfx('jam');floatAt(P.x,P.y-44,'JAM','#d08a3a');msg(`The ${w.name.toLowerCase()} jammed! Press ${kn('reload')}.`);P.cd=.3;return}
-  const clean=P.focus>.92&&['rev','piperifle','stevens','win94','spring03','saa'].includes(w.id);if(clean)floatAt(P.x,P.y-84,'CLEAN SHOT','#d8cfbd');w.loaded--;w.cond=Math.max(0,+(w.cond-w.wear).toFixed(1));P.cd=w.rate;flashes.push({x:P.x+Math.cos(P.aim)*28,y:P.y-22+Math.sin(P.aim)*28,l:.09});shake=Math.max(shake,w.falloff?7:w.id==='piperifle'?6:4);sfx(w.falloff?'shotgun':w.auto?'smg':w.pistol?(w.action==='revolver'?'revolver':'pistol'):'rifle');gunNoise(w.noise);
+  const clean=P.focus>.92&&['rev','piperifle','stevens','win94','spring03','saa'].includes(w.id);if(clean)floatAt(P.x,P.y-84,'CLEAN SHOT','#d8cfbd');w.loaded--;w.cond=Math.max(0,+(w.cond-w.wear).toFixed(1));P.cd=w.rate;{const mz=heroMuzzle(w);flashes.push({x:mz[0],y:mz[1],l:.09})}shake=Math.max(shake,w.falloff?7:w.id==='piperifle'?6:4);sfx(w.falloff?'shotgun':w.auto?'smg':w.pistol?(w.action==='revolver'?'revolver':'pistol'):'rifle');gunNoise(w.noise);
   const spr=w.spread*(1.6-1.2*P.focus)*(1+wornness*1.1)*(P.aiming?AIM_CFG.spreadMul:1);for(let i=0;i<w.pellets;i++)playerShot(P.aim+(Math.random()-.5)*spr*2,w.range||650,w.dmg*(clean?1.4:1)*(1-wornness*.15),!!w.falloff,w.pellets)}
 function hitscan(x,y,a,range,dmg,falloff,from){const cx=Math.cos(a),cy=Math.sin(a);let wd=range;
   for(let t=10;t<range;t+=5)if(solidPt(x+cx*t,y+cy*t)){wd=t;break}

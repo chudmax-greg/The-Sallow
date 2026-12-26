@@ -8,21 +8,8 @@ const scr=(wx,wy)=>[Math.round(wx)-cx,Math.round(wy)-cy];
 function mk(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');fn((x,y,ww,hh,col)=>{g.fillStyle=col;g.fillRect(x,y,ww,hh)},g);return c}
 function blob(f,cx0,cy0,r,col,dens=1){for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){if(x*x+y*y>r*r)continue;if(dens<1&&Math.random()>dens)continue;f(cx0+x,cy0+y,1,1,col)}}
 const MOSS=['#3d4a2a','#4a5a32','#34402a','#55683a'];
-function canopy(f,bl,pal){const [dk,md,lt,hl,edge]=pal;
-  // Build the crown in overlapping planes: deep outer shadow, broad leaf masses, then upper-left light.
-  for(const [x,y,r] of bl)blob(f,x+1,y+3,r+2,edge);
-  for(const [x,y,r] of bl)blob(f,x,y+1,r,dk);
-  for(const [x,y,r] of bl)blob(f,x-2,y-2,Math.round(r*.78),md,.96);
-  for(const [x,y,r] of bl)blob(f,x-4,y-4,Math.round(r*.48),lt,.9);
-  for(const [x,y,r] of bl)blob(f,x-5,y-5,Math.max(1,Math.round(r*.2)),hl,.78);
-  // Distinct leaf clusters stop the crown reading as one flat green circle.
-  for(const [x,y,r] of bl){for(let k=0;k<r*2.4;k++){const a=Math.random()*6.283,d=r*(.18+Math.random()*.78),lx=Math.round(x+Math.cos(a)*d),ly=Math.round(y+Math.sin(a)*d),q=Math.random();
-      if(q>.82)f(lx,ly,2,1,hl);else if(q>.48)f(lx,ly,2,2,lt);else if(q>.2)f(lx,ly,2,1,md);else f(lx,ly,1,2,edge);
-    }
-    // A handful of broken leaf tips catch the light on the crown's upper-left edge.
-    for(let k=0;k<Math.max(2,r>>2);k++){const lx=Math.round(x-r*.65+Math.random()*r*.7),ly=Math.round(y-r*.7+Math.random()*r*.55);if((lx-x)**2+(ly-y)**2<r*r*.72)f(lx,ly,1,1,hl)}
-  }
-}
+function canopy(f,bl,pal){const [dk,md,lt,hl,edge]=pal;for(const [x,y,r] of bl)blob(f,x,y+2,r+1,edge);for(const [x,y,r] of bl)blob(f,x,y,r,dk);for(const [x,y,r] of bl)blob(f,x-2,y-2,Math.round(r*.72),md,.92);for(const [x,y,r] of bl)blob(f,x-4,y-4,Math.round(r*.4),lt,.85);for(const [x,y,r] of bl)blob(f,x-5,y-5,Math.max(1,Math.round(r*.16)),hl,.7);
+  for(const [x,y,r] of bl)for(let k=0;k<r*2;k++){const a=Math.random()*6.28,d=r*(.75+Math.random()*.3);f(Math.round(x+Math.cos(a)*d),Math.round(y+Math.sin(a)*d),1,1,Math.random()<.5?edge:dk)}}
 const TREES=[0,1,2,3,4,5,6,7,8].map(v=>{
   if(v<3)return mk(72,96,f=>{f(22,92,28,3,'rgba(0,0,0,.35)');
     const br=(x,y,a,l,w,dpt)=>{const n=Math.ceil(l);for(let i=0;i<n;i++){const px=Math.round(x+Math.cos(a)*i),py=Math.round(y+Math.sin(a)*i),ww=Math.max(1,Math.round(w*(1-i/n*.5)));f(px-(ww>>1),py,ww,1,'#2a2019');if(ww>1)f(px-(ww>>1),py,1,1,'#4a3a2c');if(ww>2)f(px+(ww>>1)-1,py,1,1,'#1c1510')}

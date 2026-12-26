@@ -38,12 +38,13 @@ function drawHUD(){ctx.textBaseline='alphabetic';drawEye();drawHeartPulse();cons
     if(isFinite(w.dur)){const c=clamp(w.dur/w.maxDur,0,1),br=meleeBroken(w),wn=wornMelee(w),lab=br?'BROKEN':`Condition ${Math.round(c*100)}%${wn?' · Worn':''}`;text(lab,bx,VH-23,br?'#e0603c':wn?'#d8b85a':DIM,br||wn?700:400,14);bar(bx+146,VH-30,bw-176,5,c,br?'#c0301c':c>=DURABILITY_CFG.wornAt?'#8f9a76':c>DURABILITY_CFG.lowAt?'#c89a3a':'#c0301c');if(br)text('Repair to use',bx+146,VH-42,'#c0604c',400,12)}else text('Find a weapon',bx,VH-23,DIM,400,14);
     if(w.throwable)text('Right-click: throw',bx+100,VH-90,'#d8b85a',400,13)}
   drawBubbles();
+  if(EAR.lv>.15&&!P.dead)text('Listening'+'.'.repeat(1+(now*1.6|0)%3),VW/2,VH-152,`rgba(216,204,176,${EAR.lv.toFixed(2)})`,600,15,'center');
   const it=!DICE&&!OFFER&&!POP&&!benchOpen&&!TRADE&&!CHEST&&!JR.open&&!P.dead&&!P.action&&getInteract();if(it){ctx.font=F(600,16);const t=`[${kn('interact')}] ${it.label}`,tw2=ctx.measureText(t).width+30;panel(VW/2-tw2/2,VH-140,tw2,34);text(t,VW/2,VH-117,BONE,600,16,'center')}
   if(!P.dead)for(const n of G.filter(n=>dist(P,n)<120).sort((a,b)=>dist(P,a)-dist(P,b)).slice(0,3)){const d=dist(P,n);if(!los(P.x,P.y-20,n.x,n.y-20))continue;const [sx,sy]=toS(n.x,n.y-86);if(sx<0||sx>VW||sy<0||sy>VH)continue;ctx.globalAlpha=clamp((120-d)/40,0,1);text(n.name,sx,sy-14,BONE,600,13,'center');text(n.title,sx,sy+1,DIM,400,12,'center');ctx.globalAlpha=1}
   {const maxW=Math.min(720,VW-40),strips=(JOB.active||BOUNTY.active)&&!topStrips&&!P.dead&&!P.lvl;let lines=[];
     const recent=P.dead?[]:msgs.filter(m=>m.a<=now&&now-m.a<m.d).slice(-4);for(const m of recent){if(m.wf!==maxW){m.wf=maxW;m.wl=wrapText(m.t,maxW)}for(const l of m.wl)lines.push([l,clamp(m.d-(now-m.a),0,1)])}
     if(lines.length>8)lines=lines.slice(-8);const nS=(BOUNTY.active||BOUNTIES.some(b=>b.state==='DONE')?1:0)+(JOB.active?1:0)+(P.follow?1:0),my0=topStrips||!nS||P.lvl?132:166+36*nS;lines.forEach(([l,al],i)=>{ctx.globalAlpha=al;text(l,VW/2,my0+i*22,BONE,400,16,'center')});ctx.globalAlpha=1}
-  const [gx,gy]=toS(WX0*TS,(WY0+21)*TS+16);
+  const gHome=P.x>(TOWN.x1+1)*TS&&P.y>TOWN.y0*TS?GATES[1]:GATES[0],[gx,gy]=toS(gHome.x,gHome.y);
   if(!P.dead&&!P.lvl&&!inOutpost(P)&&(gx<0||gy<0||gx>VW||gy>VH)){const a=Math.atan2(gy-VH/2,gx-VW/2),ex=clamp(VW/2+Math.cos(a)*VW,44,VW-44),ey0=clamp(VH/2+Math.sin(a)*VH,140,VH-150),ey=ex<PW*2+70?Math.min(ey0,Math.max(140,VH-92-12-PH*2-34-44)):ey0;
     ctx.save();ctx.translate(ex,ey);ctx.rotate(a);ctx.fillStyle='rgba(216,207,189,.8)';ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-6,-7);ctx.lineTo(-6,7);ctx.fill();ctx.restore();text('Warwick',ex,ey+24,DIM,400,13,'center')}
   if(!P.dead&&!P.lvl){const S=[],fn=followNPC(),b0=BOUNTY.active||BOUNTIES.some(b=>b.state==='DONE');

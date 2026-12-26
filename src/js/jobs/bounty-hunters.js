@@ -6,8 +6,8 @@ const HUNTER_LAST=['Sager','Kitt','Hobb','Vey','Phalen','Cray','Rusk','Vann','Ka
 function hunterNews(h,t){t=t.replace(/ The [^.]* bounty is marked failed\./,'');witness(h.x,h.y,t,700);sendNews(t,t,R(2,8))}
 function removeHunter(h){const i=HUNTERS.indexOf(h);if(i>=0)HUNTERS.splice(i,1)}
 function spawnHunter(){
-  const first=pick(HUNTER_FIRST),last=pick(HUNTER_LAST),x=(WX0-9)*TS+16,y=(WY0+R(18,38))*TS+16;
-  const h={id:'h'+(hunterSeq++),name:first+' '+last,first,look:npcLook(Math.random()<.3?'f':'m',{hat:'duster',coat:'duster',pack:0}),x,y,lx:x,ly:y,home:{x:(WX0-9)*TS+16,y:(WY0+21)*TS+16},gun:pick(['win94','piperifle','coach','rev','pipeshot']),aim:0,r:11,hp:170,maxHp:170,hurtT:0,walk:0,moving:0,state:'toBoard',t:0,path:[],repath:0,targetBountyId:null,groupId:null,targetX:0,targetY:0,travelT:0,fightT:0,cd:RF(.4,1.2),cash:0,dead:false};
+  const first=pick(HUNTER_FIRST),last=pick(HUNTER_LAST),x=NW.road.x+R(-40,70),y=NW.road.y;
+  const h={id:'h'+(hunterSeq++),name:first+' '+last,first,look:npcLook(Math.random()<.3?'f':'m',{hat:'duster',coat:'duster',pack:0}),x,y,lx:x,ly:y,home:{...NW.road},gun:pick(['win94','piperifle','coach','rev','pipeshot']),aim:0,r:11,hp:170,maxHp:170,hurtT:0,walk:0,moving:0,state:'toBoard',t:0,path:[],repath:0,targetBountyId:null,groupId:null,targetX:0,targetY:0,travelT:0,fightT:0,cd:RF(.4,1.2),cash:0,dead:false};
   HUNTERS.push(h);return h;
 }
 function hunterStep(h,tx,ty,sp,dt){
@@ -31,7 +31,7 @@ function acceptBountyByHunter(b,h){
 }
 function hunterShoot(h,t){
   if(!t||t.dead)return;const dx=t.x-h.x,dy=t.y-h.y,d=Math.hypot(dx,dy)||1,a=Math.atan2(dy,dx),spread=.035+.045*Math.min(1,d/600),acc=a+(Math.random()-.5)*spread*2;
-  h.aim=a;h.shotT=now;flashes.push({x:h.x+Math.cos(a)*22,y:h.y-22+Math.sin(a)*22,l:.08});
+  h.aim=a;h.shotT=now;{const m=folkMuzzle(h,a);flashes.push({x:m[0],y:m[1],l:.08})}
   tracers.push({x1:h.x,y1:h.y-22,x2:h.x+Math.cos(acc)*Math.min(d,640),y2:h.y-22+Math.sin(acc)*Math.min(d,640),l:.07});
   sfx(GUNS[h.gun]&&GUNS[h.gun].falloff?'shotgun':'rifle',.85,h.x,h.y);
   const gun=GUNS[h.gun]||{},chance=clamp(.82-d/1600-(gun.falloff?0:.05),.25,.9);

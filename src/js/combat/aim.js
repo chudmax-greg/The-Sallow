@@ -15,7 +15,7 @@ function shotTarget(a,range){const o=[P.x,P.y-22],d=[Math.cos(a),Math.sin(a)];le
   return best}
 function wallStop(a,range){const cx=Math.cos(a),cy=Math.sin(a);for(let t=14;t<range;t+=5)if(solidPt(P.x+cx*t,P.y-22+cy*t+22))return t;return range}
 function playerShot(a,range,dmg,falloff,pellets){const hit=shotTarget(a,range),stop=hit?hit.t:wallStop(a,range),ox=P.x,oy=P.y-22;
-  tracers.push({x1:ox+Math.cos(a)*28,y1:oy+Math.sin(a)*28,x2:ox+Math.cos(a)*stop,y2:oy+Math.sin(a)*stop,l:.07,g:false,scr:1});
+  const mz=heroMuzzle(curW());tracers.push({x1:mz[0],y1:mz[1],x2:ox+Math.cos(a)*stop,y2:oy+Math.sin(a)*stop,l:.07,g:false,scr:1});
   if(!hit)return;let d=dmg;if(falloff&&hit.t>160)d*=Math.max(.3,1-(hit.t-160)/280);
   if(hit.ol){hitOutlaw(hit.ol,d*1.4*(hit.head?AIM_CFG.outlawHead:1),Math.atan2(hit.ol.y-24-oy,hit.ol.x-ox),P);if(hit.head)floatAt(hit.ol.x,hit.ol.y-84,'HEADSHOT','#e8c070');return}
   const z=hit.z;if(hit.head){const pel=pellets>1;d*=pel?AIM_CFG.pelletHead:AIM_CFG.headMul;

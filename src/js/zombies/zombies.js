@@ -5,7 +5,7 @@ function newZombie(px,py){const d=dangerAt(px/TS,Math.min(MH_W-1,py/TS)),r=Math.
     look,zx,walk:0,lx:px,ly:py,bleed:0,v:0});return setupZ(Z[Z.length-1],d)}
 // one more of the dead, just out of sight of the given spot (or of the player)
 function spawnZombie(far,near){const c=near||gpos(),lo=near?480:900,hi=near?820:1400;for(let t=0;t<300;t++){const a=Math.random()*6.283,d=R(lo,hi),x=Math.floor((c.x+Math.cos(a)*d)/TS),y=Math.floor((c.y+Math.sin(a)*d)/TS);if(zSpotOk(x,y))return newZombie(x*TS+16,y*TS+16)}}
-const zSpotOk=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH_W&&passZ(x,y)&&map[idx(x,y)]!==T.DOOR&&!(x>=WX0-5&&x<=WX1+5&&y>=WY0-5&&y<=WY1+9);
+const zSpotOk=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH_W&&passZ(x,y)&&map[idx(x,y)]!==T.DOOR&&!KEPT_TILES.has(idx(x|0,y|0))&&!(bIdx[idx(x|0,y|0)]>=0&&buildings[bIdx[idx(x|0,y|0)]].town)&&!(x>=TOWN.x0-5&&x<=TOWN.x1+6&&y>=TOWN.y0-5&&y<=TOWN.y1+6);
 const LUCID_LINES=['Get off my land, you son of a bitch!','Damn you! DAMN YOU!','Go to hell!','You goddamn thief!','I\'ll kill you, you bastard!','Where\'s my wife? What\'d you do with her?','It burns... my hands, it burns...','So hungry... so damn hungry...','Help me. Please, God, help me.','Get the hell out of my house!','Mama? Mama, is that you?','I can still see you, you bastard!'];
 // archetypes: shamblers are slow, runners lunge, brutes hit like a truck and shrug off hits
 // further from Warwick there are more runners and brutes, and all of them are harder to put down
@@ -26,6 +26,7 @@ function setupZ(z,d){if(d==null)d=.12;const r=Math.random(),rn=.05+.15*d,br=rn+.
   if(z.kind==='runner')z.style='lunger';else if(z.kind==='brute')z.style='brute';
   else{const q=Math.random();z.style=q<.3?'flailer':q<.58?'grabber':q<.72?'lunger':'stalker';if(z.style==='stalker'&&z.kind!=='shambler'){z.iq=3;z.profile='intelligent'}else if(z.style==='stalker')z.style='grabber'}
   z.hp=z.maxHp=Math.round(z.maxHp*(1.25+.75*d));z.dmgM*=1.15+.55*d;z.heavyRes=(z.heavyRes||1)*.8;
+  zedPick(z);
   return z
 }
 const zDmg=(z,b)=>Math.round(b*(z.dmgM||1)*(z.armBroken?.5:1)*(z.armT>now?.7:1)*(z.crawler?.8:1)*(1+.15*(1-daylight())));

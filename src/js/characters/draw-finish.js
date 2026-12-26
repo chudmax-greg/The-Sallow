@@ -234,59 +234,23 @@ function fshadow(x,y){if(!FSH){FSH=document.createElement('canvas');FSH.width=FS
 function fWeapon(x,y,d,a,len,col,thick,grip){const hx=d===1?x-2:d===2?x+2:x+10,hy=y-22;pline(hx,hy+1,a,len,'#0b0908');pline(hx+1,hy,a,len,'#0b0908');pline(hx,hy-1,a,len,'#0b0908');pline(hx,hy,a,len,col);if(thick)pline(hx,hy-1,a,len-3,thick);if(grip){rect(hx-2,hy-2,5,5,'#0b0908');rect(hx-1,hy-1,3,3,grip)}}
 const walkF=e=>e.moving?[1,0,2,0][Math.floor(e.walk/14)%4]:0;
 const bodyF=(e,k)=>e.moving&&e.running?30+Math.floor(e.walk/14)%6:e.moving?20+Math.floor(e.walk/7)%8:10+Math.floor(now/.45+(k||0))%4; // living people on the full-size body: the 8-step walk, or breathing while they stand
-function drawZombie(z){const [x,y]=scr(z.x,z.y),d=dir4(z.dir),f=z.moving?20+Math.floor(z.walk/9)%8:10+Math.floor(now/.7+z.id*.37)%4,ZL=zLook(z),atkOn=z.atk>0&&z.atk0>0,ak=z.atkK||'swipe',acfg=atkOn?(z.atkD||infAtkDef(z,ak)):null,atk=atkOn,reach=z.state==='chase'||atkOn;
-  if(z.hideUntil>now)return;
-  if(z.dormant||z.downT>0){const spc=outlinedSprite(`z${z.id}|0|10|0|0|v${z.v}|L`,ZL,0,10,z.zx,{limp:true});const u=z.dormant?(z.riseT?z.riseT/.7:1):Math.min(1,z.downT/.35),j=z.riseT?R(-1,1):0;
-    lc.save();lc.translate(x+j,y-6+(1-u)*-20);lc.rotate(z.lieA*u);lc.drawImage(spc,-23,-36,46,72);lc.restore();return}
-  fshadow(x,y);const wl=z.weapon?(z.weapon==='machete'?24:22):0,wc=z.weapon==='machete'?'#a8a8a6':'#5c5e60';
-  let wa=z.dir+.6;
-  if(atkOn){const u=clamp(1-z.atk/z.atk0,0,1);wa=z.dir+(ak==='heavy'?-1.35+u*.3:ak==='armed_pipe'?-1.25+u*.25:ak==='armed_machete'?-1.0+u*.2:ak==='lunge'?-.8:ak==='grab'?-.35:-1.1)}
-  else if(z.recT>0)wa=z.dir+1.0;
-  if(z.crawler){const spr=outlinedSprite(`z${z.id}|0|10|1|0|v${z.v}|Z`,ZL,0,10,z.zx,{hold:'Z'});lc.save();lc.translate(x,y-2);lc.rotate(z.dir+Math.PI/2);lc.drawImage(spr,0,0,92,96,-23,-40,46,48);lc.restore();return}
-  const zh=z.weapon?'1':'',rxOn=z.stun>0&&(z.rx==='stagger'||z.rx==='knockback');
-  let rxTilt=0,rxOx=0,rxOy=0;
-  if(rxOn){const u=z.rxDur>0?clamp(z.stun/z.rxDur,0,1):1,fa=Number.isFinite(z.flinchA)?z.flinchA:z.dir;
-    if(z.rx==='stagger'){rxTilt=(Math.cos(fa)*.3+Math.sin(now*18+z.id)*.12)*u;rxOx=Math.cos(fa)*6*u;rxOy=Math.sin(fa)*3*u+2*u}
-    else{rxTilt=Math.cos(fa)*.42*u;rxOx=Math.cos(fa)*9*u;rxOy=Math.sin(fa)*5*u+3*u}}
-  else if(z.snapT>now&&Number.isFinite(z.flinchA)){const u=clamp((z.snapT-now)/.22,0,1),e=u*u;rxTilt=Math.cos(z.flinchA)*.22*e;rxOx=Math.cos(z.flinchA)*5*e;rxOy=Math.sin(z.flinchA)*3*e}
-  let poseTilt=0;
-  if(atkOn&&acfg){
-    const u=clamp(1-z.atk/z.atk0,0,1),wind=Math.sin(u*Math.PI*.5),cd=Math.cos(z.dir),sd=Math.sin(z.dir),trem=u>.62&&u<.9?Math.sin(now*55+z.id)*.9:0;
-    if(ak==='heavy'||ak==='armed_pipe'||ak==='armed_machete'){poseTilt=-cd*.32*wind;rxOx-=cd*8*wind+trem;rxOy+=-sd*4*wind+3*wind}
-    else if(ak==='grab'){poseTilt=cd*.12*wind;rxOx+=cd*5*wind+trem;rxOy+=sd*3*wind+4*wind}
-    else if(ak==='lunge'){poseTilt=-cd*.2*wind;rxOx-=cd*7*wind+trem;rxOy+=-sd*4*wind+5*wind}
-    else{poseTilt=-cd*.22*wind;rxOx-=cd*6*wind+trem;rxOy+=-sd*3*wind+2*wind}
-  }else if(z.recT>0){
-    const ru=z.recDur>0?clamp(z.recT/z.recDur,0,1):1;
-    rxOx+=Math.cos(z.dir)*5*ru;rxOy+=Math.sin(z.dir)*3*ru+3*ru;poseTilt+=Math.cos(z.dir)*.16*ru;
-  }
-  if(z.moving&&!atkOn&&!rxOn){const c=z.walk/9/8*Math.PI*2,sd=Math.sin(c),fx=Math.cos(z.dir);   // the shamble: a forward lean, a sway, and a dip on the dragged step
-    poseTilt+=fx*.07+sd*.045;rxOx+=sd*1.2;rxOy+=Math.max(0,Math.sin(c+.6))*1.4}
-  const tilt=rxTilt+poseTilt,bx=x+rxOx,by=y+rxOy,sc=z.sc||1,tr=tilt||sc!==1,TR=()=>{lc.translate(x,y);if(tilt)lc.rotate(tilt);if(sc!==1)lc.scale(sc,sc);lc.translate(-x,-y)};
-  if(tr){lc.save();TR()}
-  const posed=!z.weapon&&reach,hk=z.weapon?zh:posed?'Z':'',limp=!z.weapon&&!reach,sprite=()=>{const spc=outlinedSprite(`z${z.id}|${d}|${f}|${hk}|${limp?1:0}|v${z.v}`,ZL,d,f,z.zx,{hold:hk,limp});litDraw(spc,bx-23,by-69,46,72,z.x,z.y);z._silL=[spc,bx-23,by-69];z._sil=[spc,x+(bx-23-x)*sc,y+(by-69-y)*sc,now,z.y,46*sc,72*sc]};   // _sil in screen space (for the memory snapshot), _silL inside the transform
-  if(posed)zombieArms(bx,by,d,z,ZL,sprite,[z.x,z.y]);else drawHolding(bx,by,d,wa,z.weapon,ZL,z.zx.skin,sprite,{one:true,lw:[z.x,z.y,false]});
-  if(tr)lc.restore();
-  if(z.flashT>now&&z._sil){const S=z._sil;lc.save();if(tr)TR();lc.globalAlpha=.8;const L2=z._silL||S;lc.drawImage(silOf(L2[0],'#f4ecdc'),L2[1],L2[2],46,72);lc.restore()}
-}
 // ---------- the dead fall: they buckle, tip away from the blow and lie where they dropped. The last 40 stay as the full sprite;
 // the painted corpse is put on the ground under each one as it lands, so older ones (and saved games) still show a body ----------
 const ZFALL=[],FALL_CFG={dur:.6,keep:40};
-function zFall(z,a){if(z.decap||z.crawler){paintCorpse(z);return}const s=a!=null&&Number.isFinite(a)?(Math.cos(a)>=0?1:-1):(Math.random()<.5?1:-1);
+function zFall(z,a){if(z.crawler){zedCorpse({z,s:1});return}const s=a!=null&&Number.isFinite(a)?(Math.cos(a)>=0?1:-1):(Math.random()<.5?1:-1);
   ZFALL.push({z,s,t0:now,d:dir4(z.dir),done:false});while(ZFALL.length>FALL_CFG.keep){const o=ZFALL.shift();if(!o.done&&!o.npc)layCorpse(o)}}
 function npcFall(n,a){const c=bodyFall(n,a,`n${n.id}`,n.look,null);c.npc=true;c.z=n;ZFALL.push(c);while(ZFALL.length>FALL_CFG.keep){const o=ZFALL.shift();if(!o.done&&!o.npc)layCorpse(o)}return c}
-const layCorpse=c=>paintCorpse({...c.z,x:c.z.x+c.s*34*(c.z.sc||1)});   // the painted body goes under the middle of the fallen sprite
+const layCorpse=c=>zedCorpse(c);   // the same picture, put on the ground under the fallen one
 function fallsTick(){for(let i=ZFALL.length-1;i>=0;i--){const c=ZFALL[i];if(!c.done&&now-c.t0>=FALL_CFG.dur){if(c.npc){if(c.drop){ZFALL.splice(i,1);continue}}else layCorpse(c);c.done=true}}}
 // the player and the living go down the same way the dead do (no corpse paint: the player gets up again, the living leave a body or rise)
 function bodyFall(e,a,key,look,ZX){const s=a!=null&&Number.isFinite(a)?(Math.cos(a)>=0?1:-1):(Math.random()<.5?1:-1);return{e,s,t0:now,d:dir4(e===P?P.aim:(e.aim??e.dir??0)),key,look,ZX}}
 function drawBodyFall(c){const e=c.e,[x,y]=scr(e.x,e.y),u=clamp((now-c.t0)/FALL_CFG.dur,0,1),k=Math.min(1,u/.22),ee=u<.22?0:((u-.22)/.78)**2,th=c.s*Math.PI/2*ee;
+  if(e===P&&heroReady('fists')){const H=HERO_CFG;lc.save();lc.translate(x,y+3*k*(1-ee));lc.rotate(th);litDraw(heroCell('fists',dir8(P.aim),null,0,0,0,0),-H.fx,-H.fy,H.cw,H.ch,e.x,e.y,true);lc.restore();return}
+  if(e!==P){const fc=folkStill(c.look,{d:dir8(e.aim||0),dead:u>.5?1:0,sink:u<.1?2:u<.45?6:4});if(fc){lc.save();lc.translate(x,y+3*k*(1-ee));lc.rotate(th);folkPut(fc,0,0,e.x,e.y);lc.restore();return}}
   const spr=outlinedSprite(`${c.key}|${c.d}|10|F`,c.look,c.d,10,c.ZX||null,{hold:'',idle:true});
   lc.save();lc.translate(x,y+3*k*(1-ee));lc.rotate(th);litDraw(spr,-23,-69,46,72,e.x,e.y,e===P);lc.restore()}
-function drawFall(c){if(c.npc){drawBodyFall(c);return}const z=c.z,[x,y]=scr(z.x,z.y),u=clamp((now-c.t0)/FALL_CFG.dur,0,1),k=Math.min(1,u/.22),e=u<.22?0:((u-.22)/.78)**2,th=c.s*Math.PI/2*e,sc=z.sc||1;
-  const spr=outlinedSprite(`z${z.id}|${c.d}|10||1|v${z.v}`,zLook(z),c.d,10,z.zx,{hold:'',limp:true});
-  lc.save();lc.translate(x,y+3*k*(1-e));/* the feet stay where they were; the knees give first */lc.rotate(th);if(sc!==1)lc.scale(sc,sc);litDraw(spr,-23,-69,46,72,z.x,z.y);lc.restore()}
-function zEyes(z,x,y){const d=dir4(z.dir);if(d===3)return;const oneEye=((z.zx.seed|0)>>>0)%3===1; // matches the full-size dead head: variant 1 has lost its right eye
-  if(d===0){rect(x-3.25,y-53,.5,.5,'#ff4a2a');if(!oneEye)rect(x+2.75,y-53,.5,.5,'#ff4a2a')}else rect(d===1?x-8:x+7.5,y-53,.5,.5,'#ff4a2a')}
+function drawFall(c){if(c.npc)drawBodyFall(c);else drawZedFall(c)}
+function zEyes(z){if(z._eye)for(const [ex,ey] of z._eye)rect(ex+.25,ey+.25,.5,.5,'#ff4a2a')}
 let LOOK={...DEFAULT_LOOK};try{const s=JSON.parse(localStorage.getItem('fw_look_v1')||'null');if(s&&s.top)LOOK={...DEFAULT_LOOK,...s}}catch(e){}
 const previewWeapons=()=>[makeMelee(START_MELEE.includes(LOOK.smelee)?LOOK.smelee:'knife')];
 const playerLook=()=>{const ws=started?W.filter(w=>w.owned):previewWeapons(),g=(LOOK.gear||[]).filter(x=>x!=='holster'&&x!=='knife');if(ws.some(w=>w.pistol&&w.id!=='eoka'))g.push('holster');if(ws.some(w=>w.slot==='boot'))g.push('knife');return{...LOOK,gear:g,pack:1,lantern:started&&!P.lampOn?2:1}};
@@ -353,16 +317,17 @@ function drawPlayer(){const [px0,py0]=scr(P.x,P.y);if(P.dead){if(P.fall)drawBody
 function drawPlayerBody(){const [x,y]=scr(P.x,P.y),w=curW(),d=dir4(P.aim),hurt=P.hurt>0;const swingSt=P.atk&&P.atk.weaponId===w.id?P.atk.stage:-1,f=swingSt>=1&&swingSt<=2?20:swingSt>=0?10:bodyF(P,0); // swinging: feet set in a stride for the strike, square for the wind-up and recovery
   fshadow(x,y);let len,col,thick=0,grip,a=P.aim;
   if(w.type==='gun'){len=w.id==='shot'?30:20;col='#2a2622';thick=w.id==='shot'?'#4a4038':'#3a3632';grip='#5a3a22'}else{len=w.id==='machete'?27:26;col=w.id==='machete'?'#b8b8b4':'#6d5f52';thick=w.id==='machete'?'#d8d8d4':0;grip='#3a2a1c';a=playerWeaponAngle(w)}
-  const OH=w.type==='melee'?overheadSwing(w):null;if(OH)a=OH.a;const EH=handsEmpty(),pose=EH?{bx:0,by:0}:playerPose(w,a);if(OH)pose.oh=OH.oh;const SL=stowedList(),hid=EH?'':w.type==='bow'?'bow':w.id,hold=holdOf(hid),PL=playerLook();drawStowed(x,y,d,false,SL);
-  drawHolding(x,y,d,a,hid,PL,skinOf(PL),()=>{const spc=outlinedSprite(`p|${d}|${f}|${hurt?1:0}|${hold}|${pose.bx},${pose.by}`,PL,d,f,null,{hurt,hold,idle:!P.moving,pose:{bx:pose.bx,by:pose.by}});litDraw(spc,x-23,y-69,46,72,P.x,P.y,true);P._sil=[spc,x-23,y-69,now,P.y];drawStowed(x,y,d,true,SL);
+  const OH=w.type==='melee'?overheadSwing(w):null;if(OH)a=OH.a;const EH=handsEmpty(),pose=EH?{bx:0,by:0}:playerPose(w,a);if(OH)pose.oh=OH.oh;const SL=stowedList(),hid=EH?'':w.type==='bow'?'bow':w.id,hold=holdOf(hid),PL=playerLook();if(!HERO.last)drawStowed(x,y,d,false,SL);
+  const hero=heroFrame();if(hero){pose.bx=pose.by=0;drawHero(hero,x,y);if(P.lampOn){const lx=[9,8,2,-9,-10,-9,-2,-9][dir8(P.aim)];rect(x+lx-2,y-37,5,7,'#14100c');rect(x+lx-1,y-36,3,5,'#8a6428');rect(x+lx,y-35,1,3,`rgb(255,${180+Math.random()*60|0},${70+Math.random()*40|0})`)}}
+  else drawHolding(x,y,d,a,hid,PL,skinOf(PL),()=>{const spc=outlinedSprite(`p|${d}|${f}|${hurt?1:0}|${hold}|${pose.bx},${pose.by}`,PL,d,f,null,{hurt,hold,idle:!P.moving,pose:{bx:pose.bx,by:pose.by}});litDraw(spc,x-23,y-69,46,72,P.x,P.y,true);P._sil=[spc,x-23,y-69,now,P.y];drawStowed(x,y,d,true,SL);
     const lx=d===3?x+9:d===0?x-9:d===1?x+7:x-8;if(P.lampOn)rect(lx,y-22,1,2,`rgb(255,${180+Math.random()*60|0},${70+Math.random()*40|0})`)},{draw:P.draw,nocked:P.arrows>0,pose,lw:[P.x,P.y,true]});
   if(w.type==='melee'&&P.blockT>0&&(P.guard||0)>0){const gx=x+pose.bx+Math.cos(P.aim)*13,gy=y+pose.by-30+Math.sin(P.aim)*9,bt=clamp(P.blockT,0,1);lc.save();lc.globalAlpha=Math.min(1,bt*1.6);lc.strokeStyle='#efe4c4';lc.lineWidth=1.2;for(let k=0;k<4;k++){const aa=P.aim+Math.PI+(k-1.5)*.55,r0=7+(1-bt)*4,r1=r0+4+bt*3;lc.beginPath();lc.moveTo(gx+Math.cos(aa)*r0,gy+Math.sin(aa)*r0);lc.lineTo(gx+Math.cos(aa)*r1,gy+Math.sin(aa)*r1);lc.stroke()}lc.restore()}
   if(P.swing>0){const r=w.range+4;for(let k=-7;k<=7;k++){const aa=P.aim+k*w.arc/15;rect(Math.round(x+Math.cos(aa)*r),Math.round(y-30+Math.sin(aa)*r),2,1,'rgba(230,220,200,.45)')}}if(P.atk&&P.atk.weaponId===w.id){const at=P.atk,al=at.stage===2?.6:at.stage===1||at.stage===3?.32:0;if(al>0){const r2=at.reach+4;for(let k=-7;k<=7;k++){const aa=at.aim+k*at.arc/15;rect(Math.round(x+Math.cos(aa)*r2),Math.round(y-30+Math.sin(aa)*r2),2,1,`rgba(230,220,200,${al})`)}}}}
 const GUARD_LOOK={sex:'m',skin:2,hair:'short',hairC:'#2a2420',facial:'beard',head:'helmet',headC:'#5a5e60',top:'jacket',topC:'#3d4650',shirtC:'#5a5a50',bottom:'pants',bottomC:'#2a2c30',boots:'#161412',scarf:null,plates:1,seed:777,build:'sturdy',eyes:'#4a3a2a',marks:['scar']};
 function drawNPC(n){const [x,y]=scr(n.x,n.y);if(x<-50||x>LW+50||y<-30||y>LH+100)return;const d=dir4(n.aim);const f=bodyF(n,n.id*.37);fshadow(x,y);
   const hu=Number.isFinite(n.hitA)?clamp(1-(now-(n.hurtT||-9))/.32,0,1):0,ht=hu?Math.cos(n.hitA)*.15*hu:0,lean=n.running&&n.moving&&(d===1||d===2)?(d===2?.07:-.07):0,tl=ht+lean;if(tl||hu){lc.save();lc.translate(x+(hu?Math.cos(n.hitA)*3*hu:0),y);lc.rotate(tl);lc.translate(-x,-y)}
-  const ng=n.role&&!showsArms(n)?null:n.gun,h=holdOf(ng),sw=n.swingT&&now-n.swingT<NPC_FIGHT.swing?(now-n.swingT)/NPC_FIGHT.swing:-1,arc=(MELEE[n.gun]&&MELEE[n.gun].arc)||1.4,na=sw>=0?n.swingA-arc*.6+arc*1.2*(sw<.35?0:Math.min(1,(sw-.35)/.4)**.7)-(sw<.35?.5*sw/.35:0):n.aim;   // a swing: draw back, then cut across
-  drawHolding(x,y,d,na,ng,n.look,skinOf(n.look),()=>{litDraw(outlinedSprite(`n${n.id}|${d}|${f}|${h}`,n.look,d,f,null,{hold:h}),x-23,y-69,46,72,n.x,n.y)},{lw:[n.x,n.y,false]});
-  if(tl||hu)lc.restore();if(n.hurtT>now-.12){lc.save();lc.globalAlpha=.6;rect(x-10,y-60,20,50,'rgba(220,60,40,.35)');lc.restore()}if(n.hp<n.maxHp){rect(x-14,y-78,28,3,'#120e0c');rect(x-14,y-78,Math.max(1,28*n.hp/n.maxHp|0),3,'#b0a68f')}}
+  const ng=n.role&&!showsArms(n)?null:n.gun,drawn=drawFolk(n,x,y,ng),h=holdOf(ng),sw=n.swingT&&now-n.swingT<NPC_FIGHT.swing?(now-n.swingT)/NPC_FIGHT.swing:-1,arc=(MELEE[n.gun]&&MELEE[n.gun].arc)||1.4,na=sw>=0?n.swingA-arc*.6+arc*1.2*(sw<.35?0:Math.min(1,(sw-.35)/.4)**.7)-(sw<.35?.5*sw/.35:0):n.aim;   // a swing: draw back, then cut across
+  if(!drawn&&folkLate())drawHolding(x,y,d,na,ng,n.look,skinOf(n.look),()=>{litDraw(outlinedSprite(`n${n.id}|${d}|${f}|${h}`,n.look,d,f,null,{hold:h}),x-23,y-69,46,72,n.x,n.y)},{lw:[n.x,n.y,false]});
+  if(drawn&&n.hurtT>now-.12){lc.save();lc.globalAlpha=.3;folkPut({...drawn,c:silOf(drawn.c,'#a02a1c')},x,y);lc.restore()}if(tl||hu)lc.restore();if(n.hp<n.maxHp){rect(x-14,y-78,28,3,'#120e0c');rect(x-14,y-78,Math.max(1,28*n.hp/n.maxHp|0),3,'#b0a68f')}}
 function drawGuard(g){const [x,y]=scr(g.x,g.y),d=dir4(g.aim),b=Math.floor(now/1.1+g.x)%2?3:0;fshadow(x,y);drawHolding(x,y,d,g.aim,'rifle',GUARD_LOOK,skinOf(GUARD_LOOK),()=>litDraw(outlinedSprite(`g|${d}|${b}|2`,GUARD_LOOK,d,b,null,{hold:'2'}),x-23,y-69,46,72,g.x,g.y))}
 

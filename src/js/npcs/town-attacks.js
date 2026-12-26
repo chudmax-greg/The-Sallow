@@ -36,13 +36,12 @@ function npcDie(n,a,cause){const i=G.indexOf(n);if(i<0)return;if(n.cart)supDropC
   const burned=coroner(n.name,n.x,n.y,true);
   paintBlood(n.x,n.y+2,6);blood(n.x,n.y,12,a||0);if(n.cash>0)items.push({x:n.x+8,y:n.y+8,kind:'cash',n:n.cash});if(TRADE&&TRADE.n===n)closeTrade();if(typeof CIVIC!=='undefined'&&CIVIC&&CIVIC.n===n)closeCivic();if(n.role==='banker'){const w=n.work;stations.push({x:w.x,y:w.y,kind:'vault',label:'Open your box in the vault'})}if(GUNS[n.gun])dropAt({x:n.x,y:n.y-18},n.gun,1,{...freshGunState({id:n.gun}),cond:Math.round(n.gunCond??70)});
   if(!burned){const z=spawnZombie(false);if(z){z.x=z.sx=z.lx=n.x;z.y=z.sy=z.ly=n.y;z.look={...n.look,lantern:0,pack:0};z.zx=zombieExtras(z.look);z.weapon=null;z.path=[];z.turned=n.name;makeDormant(z);z.x=z.sx=z.lx=n.x+FC.s*34;z.lieA=FC.s*Math.PI/2;z.hideUntil=now+FALL_CFG.dur;FC.drop=true;z.wakeRoll=false;z.riseAt=now+R(7,11)}}
-  if(!n.lostMsg){witness(n.x,n.y,`${n.name} is dead.`,620);if(!n.settlement)addNews(`${n.name} is dead.`,`${n.name} is gone. Some say ${n.first} just walked off.`,null,(WX0+26)*TS,(WY0+19)*TS,700)}
+  if(!n.lostMsg){witness(n.x,n.y,`${n.name} is dead.`,620);if(!n.settlement)addNews(`${n.name} is dead.`,`${n.name} is gone. Some say ${n.first} just walked off.`,null,TOWN.cx*TS,TOWN.cy*TS,700)}
   if(burned){}}
 const inTownOr=(x,y,t)=>{if(started&&!P.dead&&(inOutpost(P)||nearYou(x,y,900)))msg(t)};
-const WEAK=[...WALL_REPAIRS.filter(r=>r.tiles.length).map(r=>{const ts=r.tiles.map(i=>({x:(i%MW)*TS+16,y:(i/MW|0)*TS+16})),cx=ts.reduce((a,t)=>a+t.x,0)/ts.length,cy=ts.reduce((a,t)=>a+t.y,0)/ts.length,a=Math.atan2((WY0+20)*TS-cy,(WX0+26)*TS-cx);
-    return{name:r.name.toLowerCase(),rep:r,tiles:ts,need:8,hp:100,inside:{x:cx+Math.cos(a)*96,y:cy+Math.sin(a)*96}}}),
-  {name:'south gate',gate:[0,1],tiles:[WX0+25,WX0+26,WX0+27].map(x=>({x:x*TS+16,y:WY1*TS+16})),need:14,hp:100,inside:{x:(WX0+26)*TS+16,y:(WY1-4)*TS+16}},
-  {name:'west gate',gate:[2,3],tiles:[WY0+20,WY0+21,WY0+22].map(y=>({x:TWX0*TS+16,y:y*TS+16})),need:14,hp:100,inside:{x:(TWX0+4)*TS+16,y:(WY0+21)*TS+16}}];
+const WEAK=[...WALL_REPAIRS.filter(r=>r.tiles.length).map(r=>{const ts=r.tiles.map(i=>({x:(i%MW)*TS+16,y:(i/MW|0)*TS+16})),cx=ts.reduce((a,t)=>a+t.x,0)/ts.length,cy=ts.reduce((a,t)=>a+t.y,0)/ts.length,up=ts[0].x===ts[1].x;   // up: this stretch runs north to south
+    return{name:r.name.toLowerCase(),rep:r,tiles:ts,need:8,hp:100,inside:{x:up?cx+Math.sign(TOWN.cx*TS-cx)*96:cx,y:up?cy:cy+Math.sign(TOWN.cy*TS-cy)*96}}}),
+  ...[['north',[0,1],0,4],['east',[2,3],-4,0]].map(([name,gate,dx,dy])=>{const t=NW.gates[name].map(([x,y])=>({x:x*TS+16,y:y*TS+16}));return{name:name+' gate',gate,tiles:t,need:14,hp:100,inside:{x:t[1].x+dx*TS,y:t[1].y+dy*TS}}})];
 let siegeT=0;
 function updSiege(dt){siegeT-=dt;if(siegeT>0)return;siegeT=.5;const inf=Z.filter(z=>!z.dormant&&SAFE[idx(z.x/TS|0,z.y/TS|0)]&&!GATE_AT.has(idx(z.x/TS|0,z.y/TS|0))).length;if(inf&&!BREACH.infest&&!BREACH.on){inTownOr(0,0,'One of the dead is loose inside Warwick!');for(const n of G)n.alarmT=now+20}BREACH.infest=inf;
   if(BREACH.on){const inside=Z.some(z=>!z.dormant&&SAFE[idx(z.x/TS|0,z.y/TS|0)]);if(inside){BREACH.clearT=0;return}BREACH.clearT+=.5;if(BREACH.clearT>=12)endBreach();return}

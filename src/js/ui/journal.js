@@ -35,7 +35,7 @@ const ROAD_NOTES=[0,3,4,8,11,12,15,16,17,18,19,20,21,22,23,24,26,28],OLD_NOTES=[
 const CORPSES=[];
 // papers inside buildings, and the few that lead somewhere
 const PAPERS=[],TRAILS=[];
-function placeCorpses(){const rnd=seeded(5150),S=SPOTS.filter(([x,y])=>!inDist(x,y,0,0,6)).map(s=>[rnd(),s]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]).sort((a,b)=>Math.hypot(a[0]-WX0,a[1]-WY0)-Math.hypot(b[0]-WX0,b[1]-WY0)),step=Math.max(1,Math.floor(S.length/ROAD_NOTES.length));
+function placeCorpses(){const rnd=seeded(5150),S=SPOTS.filter(([x,y])=>!inDist(x,y,0,0,6)).map(s=>[rnd(),s]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]).sort((a,b)=>Math.hypot(a[0]-TOWN.cx,a[1]-TOWN.cy)-Math.hypot(b[0]-TOWN.cx,b[1]-TOWN.cy)),step=Math.max(1,Math.floor(S.length/ROAD_NOTES.length));
   const first=[12,26,28],order=[...first,...ROAD_NOTES.filter(n=>!first.includes(n)).map(i=>[rnd(),i]).sort((a,b)=>a[0]-b[0]).map(a=>a[1])],near=order.splice(0,3);order.splice(1,0,near[0]);order.splice(4,0,near[1]);order.splice(6,0,near[2]);
   order.forEach((ni,i)=>{const s=S[Math.min(S.length-1,i*step)];if(!s)return;for(let t=0;t<80;t++){const x=s[0]+Math.round((rnd()-.5)*(10+t/4)),y=s[1]+Math.round((rnd()-.5)*(10+t/4));if(tAt(x,y)!==T.GROUND||tAt(x+1,y)!==T.GROUND||tAt(x-1,y)!==T.GROUND||[0,1,-1,2,-2].some(q=>[0,1,-1,2,-2].some(p=>CTILE.has((y+q)*MW+x+p))))continue;
       CORPSES.push({n:ni,x:x*TS+16,y:y*TS+20,dir:rnd()<.5?1:-1,id:8800+ni,kind:'ground',meth:'shot',look:npcLook(rnd()<.35?'f':'m',{pack:0})});break}})}
@@ -56,7 +56,7 @@ function placePapers(){const rnd=seeded(1932),from=(f,d)=>{const L=buildings.fil
 const BLUE=[];
 function openTrail(t){P.trails=P.trails||{};P.trails[t.id]=1;jot({blue:'Found what they had put away behind the blue door. Something knocked while I was counting it.',rifle:'Clem never came for the rifle. I did.',teller:'The teller\'s money was right where he said. His sister never knew.'}[t.id]);showOffers(t.loot(),{x:t.x,y:t.y,tx:t.x/TS|0,ty:t.y/TS|0});if(t.id==='blue')sfx('thunk',1)}
 const trailOpen=t=>P.notes.includes(t.need)&&!(P.trails&&P.trails[t.id]);
-function readNote(c,paper){const [t]=NOTES[c.n];if(!P.notes.includes(c.n)){P.notes.unshift(c.n);jot(paper?`Found an old paper: ${t.toLowerCase()}.`:`Found a body by the road. It had a note on it: ${t.toLowerCase()}.`);if(c.n===12||c.n>=25)jot('That one says where to look.')}JR.note=c.n;openJournal('notes');sfx('cloth',.8)}
+function readNote(c,paper){const [t]=NOTES[c.n];if(!P.notes.includes(c.n)){P.notes.unshift(c.n);jot(paper?`Found an old paper: ${t.toLowerCase()}.`:`Found a body by the road. It had a note on it: ${t.toLowerCase()}.`);if(c.n===12||c.n>=25&&c.n<=29)jot('That one says where to look.')}JR.note=c.n;openJournal('notes');sfx('cloth',.8)}
 // first time you set foot somewhere
 function visitTick(g){if(P.dead)return;const x=g.x/TS,y=g.y/TS,d=DISTRICTS.find(d=>!d.noMap&&x>=d.x0&&x<=d.x1&&y>=d.y0&&y<=d.y1);if(!d||P.seen[d.name])return;P.seen[d.name]=day;if(d.name==='Warwick')return;
   jot(d.way===1?`Reached ${d.name}. A roof, a gate, and somebody else keeping watch.`:d.way===2?`Found ${d.name}. People still living out here.`:livingAt(d.name).length?`Reached ${d.name}. There are people here.`:d.tier>=3?`Reached ${d.name}. I have never seen so many roofs, or so few lamps.`:d.tier===2?`Reached ${d.name}. More houses than I can count, and something moving in most of them.`:`Reached ${d.name}. Nobody has lived here for a long time.`)}

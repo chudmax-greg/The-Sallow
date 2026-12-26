@@ -20,10 +20,10 @@ const STAIRQ=[];
 const gpos=()=>P.lvl?{x:(P.lvl.base.x+P.lvl.base.w/2)*TS,y:(P.lvl.base.y+P.lvl.base.h+1)*TS}:{x:P.x,y:P.y};
 function useStairs(s){const t=s.to;if(TRADE)closeTrade();if(benchOpen)closeBench();if(typeof CIVIC!=='undefined'&&CIVIC)closeCivic();for(const z of [...P.grabs])releaseGrab(z);
   for(const z of Z)if(!z.dormant&&(z.state==='chase'||z.state==='investigate')&&Math.hypot(z.x-s.x,z.y-s.y)<260)STAIRQ.push({z,t,at:now+1.2+Math.random()*1.4+Math.hypot(z.x-s.x,z.y-s.y)/110});
-  P.x=P.lx=t.x;P.y=P.ly=t.y+30;P.lvl=t.lvl;sfx('stairs',1);msg(P.lvl?`Floor ${P.lvl.level}.`:'Back down to the street floor.')}
+  P.x=P.lx=t.x;P.y=P.ly=t.y+30;P.lvl=t.lvl;sfx('stairs',1);msg(P.lvl?P.lvl.cellar?'The cellar.':`Floor ${P.lvl.level}.`:s.lvl&&s.lvl.cellar?'Back up out of the cellar.':'Back down to the street floor.')}
 function updStairs(){for(let i=STAIRQ.length-1;i>=0;i--){const q=STAIRQ[i];if(now<q.at)continue;STAIRQ.splice(i,1);const z=q.z;if(!Z.includes(z)||z.dormant)continue;
   z.x=z.sx=z.lx=q.t.x+R(-6,6);z.y=z.sy=z.ly=q.t.y+26;z.path=[];z.state='chase';z.lastSeen=now;z.lk={x:P.x,y:P.y};z.mark=1.3;sfx('stairs',.6,z.x,z.y)}}
-function drawStairs(s){const [x,y]=scr(s.x,s.y);if(s.dir==='up'){rect(x-15,y-48,30,64,'#0e0b09');for(let k=0;k<8;k++){const yy=y+9-k*7;rect(x-13,yy,26,6,k%2?'#5a4430':'#6a5238');rect(x-13,yy,26,1,'#8a6e4a');rect(x-13,yy+5,26,1,'#2e2218')}
+function drawStairs(s){const [x,y]=scr(s.x,s.y);if(s.art){drawPiece(s.art,s.x,s.y+20);return}if(s.hatch){drawContainer({x:s.x,y:s.y,kind:'Cellar',searched:true});return}if(s.dir==='up'){rect(x-15,y-48,30,64,'#0e0b09');for(let k=0;k<8;k++){const yy=y+9-k*7;rect(x-13,yy,26,6,k%2?'#5a4430':'#6a5238');rect(x-13,yy,26,1,'#8a6e4a');rect(x-13,yy+5,26,1,'#2e2218')}
     rect(x-15,y-48,2,62,'#3a2a1c');rect(x+13,y-48,2,62,'#3a2a1c');rect(x+13,y-52,2,8,'#6a5238');rect(x-15,y-52,2,8,'#6a5238')}
   else{rect(x-15,y-15,30,32,'#0e0b09');for(let k=0;k<5;k++){const yy=y-13+k*6,c=60-k*10;rect(x-13,yy,26,5,`rgb(${c},${c*.75|0},${c*.55|0})`);rect(x-13,yy,26,1,`rgb(${c+24},${(c+24)*.75|0},${(c+24)*.55|0})`)}rect(x-15,y-15,30,2,'#6a5238');rect(x-17,y-17,2,34,'#3a2a1c');rect(x+15,y-17,2,34,'#3a2a1c')}}
 // tall street fronts: each floor above the first adds a band of wall with its own windows

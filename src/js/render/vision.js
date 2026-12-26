@@ -24,6 +24,7 @@ function drawOcclusion(cx,cy){if(!VPOLY)return;if(OCC_C.width!==LW||OCC_C.height
   OCC.globalCompositeOperation='destination-out';OCC.beginPath();const ox=P.x-cx,oy=P.y-12-cy;
   for(let k=0;k<VPOLY.length;k+=2){let X=VPOLY[k]-cx,Y=VPOLY[k+1]-cy;const dx=X-ox,dy=Y-oy,L=Math.hypot(dx,dy)||1;X+=dx/L*26;Y+=dy/L*26;k?OCC.lineTo(X,Y):OCC.moveTo(X,Y)}
   OCC.closePath();OCC.fillStyle='#000';OCC.fill();
+  if(VPOLY.front)for(const b of VPOLY.front.keys()){const y0=b.y*TS-104-b.up-150-cy,y1=(b.y+b.h)*TS-cy;OCC.fillRect(b.x*TS-18-cx,y0,b.w*TS+36,y1-y0)}   // every tall front you can see is lit whole, up to its ridge, not as a fan
   lc.save();lc.setTransform(RS,0,0,RS,0,0);lc.drawImage(OCC_C,0,0);lc.restore()}
 // how frightened the picture should look, 0..1
 const fearLevel=()=>CHEAT.nofear||P.dead?0:clamp(Math.max(DGR.lv*1.1-.12,HB.lv*.9-.1),0,1);

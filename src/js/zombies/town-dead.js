@@ -1,0 +1,56 @@
+// ---------- the dead in a town laid out by hand ----------
+// Elsewhere the ledger in county-dead.js scatters them by map square. In a hand-laid town every one of them has a post: a room, or a stretch of street.
+// Who is at a post is rolled once per playthrough (P.lootSeed): s asleep, a awake, '' nobody. Any building can turn out empty, and any can not.
+// To add one: ['id', building look, room letter, [[chance, who], ...]] indoors, or ['id', [x0,y0,x1,y1], [[chance, who], ...]] outside, in map tiles.
+// Killed ones stay killed. Others can walk in from the country round about and take their place: see migration.js.
+const TOWN_POSTS=[
+  // ---- outside. There is always a knot of them in front of the bank. The backs of the shops and the green are the ways round
+  ['main',[226,1486,243,1489],[[.45,'aaa'],[.35,'aaaa'],[.2,'aaaas']]],
+  ['green',[205,1497,258,1513],[[.35,''],[.35,'s'],[.3,'a']]],
+  ['gas',[146,1485,160,1489],[[.45,''],[.35,'s'],[.2,'a']]],
+  ['elmw',[190,1425,222,1427],[[.4,''],[.6,'a']]],
+  ['elme',[262,1425,300,1427],[[.45,''],[.35,'a'],[.2,'aa']]],
+  ['graves',[282,1484,298,1489],[[.5,''],[.3,'a'],[.2,'ss']]],
+  ['lanes',[190,1384,280,1392],[[.5,''],[.3,'a'],[.2,'s']]],
+  // ---- shops. The storeroom is worth the trouble, so that is where they are
+  ['gas in','gas101','U',[[.45,''],[.3,'s'],[.25,'a']]],
+  ['smithy','smithy102','O',[[.4,''],[.35,'a'],[.25,'s']]],
+  ['general','general103','K',[[.25,''],[.35,'a'],[.4,'ss']]],
+  ['drug','drug104','K',[[.12,''],[.33,'s'],[.3,'a'],[.25,'ss']]],
+  ['cafe','cafe105','E',[[.45,''],[.35,'s'],[.2,'a']]],
+  ['bank','bank106','O',[[.4,''],[.35,'a'],[.25,'s']]],
+  ['pool','pool107','K',[[.35,''],[.3,'a'],[.35,'ss']]],
+  ['hotel','hotel108','L',[[.55,''],[.45,'s']]],
+  ['hotel up','hotel108','h',[[.2,''],[.5,'s'],[.3,'a']]],
+  ['hotel b','hotel108','B',[[.6,''],[.4,'a']]],
+  ['church','church109','N',[[.3,''],[.4,'sss'],[.3,'ssss']]],
+  ['school','school110','R',[[.45,''],[.35,'a'],[.2,'ss']]],
+  // ---- houses. Upstairs is not a sure thing any more
+  ['h111','pyramid111b','A',[[.6,''],[.4,'s']]],['h112','shotgun112b','k',[[.65,''],[.35,'a']]],['h113','tenant113b','l',[[.7,''],[.3,'s']]],['h114','foursquare114b','B',[[.55,''],[.25,'a'],[.2,'s']]],
+  ['h121','queen121','h',[[.55,''],[.45,'s']]],['h121u','queen121','D',[[.6,''],[.4,'a']]],['h122','pyramid122','B',[[.65,''],[.35,'s']]],['h123','gablefront123','k',[[.6,''],[.4,'s']]],
+  ['h124','bungalow124','A',[[.65,''],[.35,'a']]],['h125','foursquare125','l',[[.35,''],[.3,'s'],[.35,'aa']]],['h126','shotgun126','A',[[.65,''],[.35,'s']]],['h127','tenant127m','A',[[.7,''],[.3,'a']]],['h128','ell128','B',[[.5,''],[.25,'a'],[.25,'s']]],
+  ['h131','gablefront131b','C',[[.6,''],[.4,'s']]],['h132','pyramid132b','k',[[.65,''],[.35,'a']]],['h133','foursquare133b','A',[[.6,''],[.25,'s'],[.15,'aa']]],['h134','shotgun134b','A',[[.6,''],[.4,'s']]],['h135','bungalow135b','d',[[.65,''],[.35,'a']]],
+  ['h136','pyramid136b','A',[[.65,''],[.35,'s']]],['h137','tenant137b','b',[[.7,''],[.3,'s']]],['h138','pyramid138mb','l',[[.6,''],[.4,'a']]],
+  ['f141','ell141m','k',[[.5,''],[.3,'a'],[.2,'s']]],['f142','barn142','Y',[[.45,''],[.35,'ss'],[.2,'a']]],['f143','tenant143','k',[[.65,''],[.35,'s']]],['f144','barn144','Y',[[.5,''],[.3,'a'],[.2,'ss']]],['f145','cabin145','p',[[.6,''],[.4,'a']]]];
+const TOWN_DEAD=new Map(),TOWN_UPS=new Set(),townKill={};
+for(const [n,q] of TOWN_POSTS.entries()){const [id,at]=q,mix=q[q.length-1],tiles=[];let up=null,cx,cy;
+  if(Array.isArray(at)){const [x0,y0,x1,y1]=at;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(passZ(x,y)&&bIdx[idx(x,y)]<0)tiles.push(idx(x,y));cx=(x0+x1)/2;cy=(y0+y1)/2}
+  else{const H=HOUSES.find(H=>H.town&&H.look===at),room=q[2];if(!H)continue;for(const f of ['ground','up'])if(H.at[f]&&!tiles.length)H.plan[f].forEach((r,j)=>[...r].forEach((c,i)=>{const k=idx(H.at[f][0]+i,H.at[f][1]+j);if(c===room&&map[k]===T.FLOOR&&!KEPT_TILES.has(k)){tiles.push(k);if(f==='up')up=H.at.up[2]}}));cx=H.b.x+H.b.w/2;cy=H.b.y+H.b.h/2}
+  TOWN_DEAD.set(id,{id,n,mix,tiles,up,x:cx*TS,y:cy*TS,on:0})}
+for(const H of HOUSES)if(H.town){H.b.town=1;if(H.wing)H.wing.town=1;if(H.u)TOWN_UPS.add(H.u)}
+// a town with posts keeps nothing in the ledger
+const postTown=(x,y)=>x>=HC.D.x0-8&&x<=HC.D.x1+8&&y>=HC.D.y0-8&&y<=HC.D.y1+8;
+function postWho(p){const k=townKill[p.id];let r=hh(p.n+3,57+(k?k.gen||0:0),P.lootSeed);for(const [c,w] of p.mix){if((r-=c)<0)return w}return''}
+// somewhere sensible to put one: not in a doorway, not on the stairs, not on top of another
+function postSpot(p,asleep){let best=null;for(let t=0;t<60;t++){const k=pick(p.tiles);if(FURNT[k]&2)continue;const s=navPt(k%MW,k/MW|0);best=best||s;
+    if(Z.some(z=>Math.hypot(z.x-s.x,z.y-s.y)<34)||asleep&&t<45&&(STAIRS.some(q=>Math.hypot(q.x-s.x,q.y-s.y)<90)||[0,1,-1,MW,-MW,2,-2,2*MW,-2*MW].some(d=>map[k+d]===T.DOOR)))continue;return s}return best}
+function townDead(g){for(const p of TOWN_DEAD.values()){const d=Math.hypot(p.x-g.x,p.y-g.y),K=townKill[p.id];
+    if(!p.on&&d<1100){p.on=1;      
+      const who=postWho(p)+'a'.repeat(K?K.add||0:0),want=who.length-(K?K.n:0)-Z.reduce((n,z)=>n+(z.post===p.id),0);
+      for(let i=0;i<want;i++){const s=who[i]==='s',at=p.tiles.length&&postSpot(p,s);if(!at)break;const z=newZombie(at.x,at.y);z.post=p.id;if(p.up!=null)z.up=p.up;z.idle=R(0,3);if(s)makeDormant(z);if(i===0)grassPost(p);if(!p.H)cameIn(z.x,z.y)}}
+    else if(p.on&&d>1900){p.on=0;for(let i=Z.length-1;i>=0;i--){const z=Z[i];if(z.post===p.id&&!z.grabbing&&Math.hypot(z.x-g.x,z.y-g.y)>1500)Z.splice(i,1)}}}}
+const postKill=z=>{if(!z.post)return;const k=townKill[z.post]||(townKill[z.post]={n:0,gen:0});k.n++;k.day=day};
+// left alone, they keep to where they were. One that has been drawn off walks back
+function postMind(z){const p=TOWN_DEAD.get(z.post);if(!p||!p.tiles.length)return false;for(let t=0;t<6;t++){const k=pick(p.tiles),x=k%MW,y=k/MW|0;if(FURNT[k]&2||Math.hypot(x*TS-z.x,y*TS-z.y)>420&&t<4)continue;const s=navPt(x,y),w=findPath(z.x,z.y,s.x,s.y);if(w&&w.length){z.path=w;return true}}return false}
+const saveTownDead=()=>JSON.parse(JSON.stringify(townKill));
+function loadTownDead(o){for(const k in townKill)delete townKill[k];Object.assign(townKill,o||{});for(const p of TOWN_DEAD.values())p.on=0;fallenReset()}

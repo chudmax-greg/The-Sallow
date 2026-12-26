@@ -19,27 +19,33 @@ function applyBandage(){P.band=Math.min(3,P.band+1);const before=P.hp,dw=dressWo
 function itemName(it){if(it.kind==='cash')return`$${it.n} in cash`;if(it.kind==='pack')return'your dropped pack';if(isG(it.kind))return'the '+gunName(it.kind).toLowerCase();if(it.kind==='bandages')return it.n>1?`${it.n} bandages`:'a bandage';if(it.kind==='shells')return`${it.n} shell${it.n>1?'s':''}`;if(MELEE[it.kind])return(it.kind==='brick'||it.kind==='board'?'a ':'the ')+MELEE[it.kind].name.toLowerCase();return{rifle:`${it.n} rifle round${it.n>1?'s':''}`,flares:`${it.n} flare${it.n>1?'s':''}`,rounds:`${it.n} pistol round${it.n>1?'s':''}`,scrap:`${it.n} scrap`,arrows:`${it.n} arrow${it.n>1?'s':''}`,food:`${it.n} tin${it.n>1?'s':''} of food`,water:`${it.n} canteen${it.n>1?'s':''} of water`,booze:it.n>1?`${it.n} bottles of whiskey`:'a bottle of whiskey',drugs:it.n>1?`${it.n} bottles of laudanum`:'a bottle of laudanum',repairkit:it.n>1?`${it.n} repair kits`:'a repair kit',pork:it.n>1?`${it.n} slabs of salt pork`:'a slab of salt pork',fever:it.n>1?`${it.n} packets of fever powder`:'a packet of fever powder',bread:it.n>1?`${it.n} loaves of bread`:'a loaf of bread',veg:'some vegetables',powder:`${it.n} pinch${it.n>1?'es':''} of black powder`,oil:`${it.n} tin${it.n>1?'s':''} of lamp oil`}[it.kind]||`${it.n||1} × ${ITEMS[it.kind]?ITEMS[it.kind].name.toLowerCase():it.kind}`}
 function getInteract(){let best=null,bd=1e9;const consider=(o,d,lim,kind,label)=>{if(d<lim&&d<bd){bd=d;best={o,kind,label}}};
   for(const it of items)consider(it,dist(P,it),34,'item',`Pick up ${itemName(it)}`);
-  nearConts(P.x-90,P.y-90,P.x+90,P.y+90,c=>{if(!c.searched)consider(c,dist(P,c),c.car?72:c.wagon?60:46,'cont',c.car?'Search the car':c.kind==='Cellar'?'Open the root cellar':c.kind==='Outhouse'?'Search the outhouse':`Search the ${c.kind.toLowerCase()}`)});
+  nearConts(P.x-90,P.y-90,P.x+90,P.y+90,c=>{if(!c.searched&&!c.off)consider(c,dist(P,c),c.car?72:c.wagon?60:46,'cont',c.car?'Search the car':c.kind==='Cellar'?'Open the root cellar':c.kind==='Outhouse'?'Search the outhouse':`Search the ${c.kind.toLowerCase()}`)});
   for(const s of stations)if(s.kind!=='chest'||chestUse(s.home))consider(s,dist(P,s),46,'station',s.label);
-  nearStair(P.x-70,P.y-80,P.x+70,P.y+80,st=>{if(Math.abs(st.x-P.x)<60&&Math.abs(st.y-P.y)<70)consider(st,Math.hypot(st.x-P.x,st.y+20-P.y),44,'stairs',st.dir==='up'?'Go upstairs':'Go downstairs')});
-  for(const n of G)if(Math.abs(n.x-P.x)<60&&Math.abs(n.y-P.y)<60)consider(n,dist(P,n)+4,44,'npc',`Talk to ${n.first}`);
+  nearStair(P.x-70,P.y-80,P.x+70,P.y+80,st=>{if(Math.abs(st.x-P.x)<60&&Math.abs(st.y-P.y)<70)consider(st,Math.hypot(st.x-P.x,st.y+20-P.y),44,'stairs',st.label||(st.dir==='up'?'Go upstairs':'Go downstairs'))});
+  for(const n of G)if(Math.abs(n.x-P.x)<60&&Math.abs(n.y-P.y)<84){const over=(n.act==='work'||n.act==='stall')&&!n.path.length&&P.y>n.y&&Math.abs(n.x-P.x)<36;consider(n,dist(P,n)+4,over?84:44,'npc',`Talk to ${n.first}`)}   // over: across a counter
   for(const v of VAGRANTS)if(Math.abs(v.x-P.x)<60&&Math.abs(v.y-P.y)<60)consider({kind:'vagrant',v},dist(P,v)+2,44,'vagrant',`Speak to ${v.first}`);
   for(const l of LOST)if(l.state==='dead'&&Math.abs(l.x-P.x)<70&&Math.abs(l.y-P.y)<70)consider(l,dist(P,l),52,'lost',`Search ${l.was==='risen'||l.met?l.first:'the body'}`);
   {const jp=jobPrompt();if(jp)consider(jp,Math.hypot(jp.x-P.x,jp.y-P.y),jp.lim,'job',jp.label)}
   for(const h of HAP)if(h.kind!=='person'&&!h.mine&&Math.abs(h.x-P.x)<70&&Math.abs(h.y-P.y)<70)consider(h,dist(P,h)-4,62,'hap',HAP_LABEL[h.kind]);
   for(const c of CORPSES)if(Math.abs(c.x-P.x)<60&&Math.abs(c.y-P.y)<60)consider(c,dist(P,c)+6,48,'note',P.notes.includes(c.n)?'Read the note again':'Search the body');
+  for(const f of fallen())if(Math.abs(f.x-P.x)<60&&Math.abs(f.y-P.y)<60&&!P[fallKey(f)]&&bAt(f.x,f.y)===bAt(P.x,P.y))consider(f,dist(P,f)+6,50,'fallen','Search the body');
+  for(const b of BONES)if(Math.abs(b.x-P.x)<60&&Math.abs(b.y-P.y)<60&&!P['k_bn'+b.n]&&bAt(b.x,b.y)===bAt(P.x,P.y))consider(b,dist(P,b)+14,48,'bones','Look at the bones');
   for(const p of PAPERS)if(Math.abs(p.x-P.x)<60&&Math.abs(p.y-P.y)<60&&(!p.need||P.notes.includes(p.need))&&!P.notes.includes(p.n))consider({...p,paper:1},dist(P,p)-6,46,'note',p.label);
+  if(!P.lvl)for(const m of marks())if(!m.well&&Math.abs(m.x-P.x)<70&&Math.abs(m.y-P.y)<90)consider(m,dist(P,m)+6,m.H&&!m.fence?78:58,'mark','Look at the mark');
   for(const r of RADIOS)if(Math.abs(r.x-P.x)<60&&Math.abs(r.y-P.y)<60)consider(r,dist(P,r)+4,48,'radio',radioOn(r)?'Turn off the radio':'Turn on the radio');
   for(const t of TRAILS)if(Math.abs(t.x-P.x)<70&&Math.abs(t.y-P.y)<70&&trailOpen(t))consider(t,dist(P,t)-8,54,'trail',t.label);
   if(GSHUT||BITE_GATE)for(const g of GATES)if((GSHUT&&!(g.pass>now))||BITE_GATE===g)consider(g,Math.hypot(P.x-g.x,P.y-g.y),70,'gate',inOutpost(P)?'Ask to be let out':'Knock on the gate');
   if(W[0].brand)consider({kind:'heat'},Math.hypot(P.x-FIRE.x,P.y-FIRE.y),60,'station',P.brandHot>now?'Heat the branding iron again':'Heat the branding iron in the fire');
   const tx=P.x/TS|0,ty=P.y/TS|0;
-  for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const x=tx+ox,y=ty+oy;if(tAt(x,y)===T.DOOR)consider({tx:x,ty:y},Math.hypot(x*TS+16-P.x,y*TS+16-P.y)+6,46,'door',doorOpen[idx(x,y)]?'Close the door':'Open the door')}
+  for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const x=tx+ox,y=ty+oy;if(tAt(x,y)===T.DOOR)consider({tx:x,ty:y},Math.hypot(x*TS+16-P.x,y*TS+16-P.y)+6,46,BARS.has(idx(x,y))?'bar':'door',BARS.has(idx(x,y))?barLabel(BARS.get(idx(x,y))):doorOpen[idx(x,y)]?'Close the door':'Open the door')}
   return best}
 function interact(){if(OFFER){resolveOffer(true);return}if(P.action||P.dead||P.atk||P.dodge||P.grabs.length)return;if(DICE&&DICE.phase==='pick'){if(lastDice)rollDice(lastDice);return}const it=getInteract();if(!it)return;const o=it.o;
   if(it.kind==='lost'){startAction('search',1.4,'Searching',()=>searchLost(o));return}
   if(it.kind==='job'){if(o.go)startAction('search',o.dur,o.act,o.go);return}
   if(it.kind==='note'){startAction('search',.8,'Searching',()=>readNote(o,o.paper));return}
+  if(it.kind==='fallen'){makeNoise(P.x,P.y,40,false);startAction('search',1.5,'Searching',()=>searchFallen(o));return}
+  if(it.kind==='bones'){P['k_bn'+o.n]=1;sfx('cloth',.4);msg(BONE_SAY[o.kind]);return}
+  if(it.kind==='mark'){lookMark(o);return}
   if(it.kind==='radio'){turnRadio(o);return}
   if(it.kind==='trail'){startAction('search',2.2,'Working it loose',()=>openTrail(o));return}
   if(it.kind==='hap'){makeNoise(P.x,P.y,70,false);startAction('search',1.7,'Searching',()=>searchHap(o));return}
@@ -47,6 +53,7 @@ function interact(){if(OFFER){resolveOffer(true);return}if(P.action||P.dead||P.a
   if(it.kind==='vagrant'){const v=o.v,k=P.booze>0?'booze':P.drugs>0?'drugs':null;if(!k){popup(v.name,`"${pick(['Spare a drink?','Got anything for the pain?'])}" You have no bottle and no laudanum on you. "Then we have nothing to talk about."`);return}
     P[k]--;v.calm=now+180;v.warn=0;popup(v.name,`You hand over ${k==='booze'?'the bottle':'the laudanum'}. ${v.first} goes quiet and stops asking for a while.`);sfx('loot');return}
   if(it.kind==='npc'){openTrade(o);return}if(it.kind==='stairs'){useStairs(o);return}if(it.kind==='item'&&o.kind==='cash'){items.splice(items.indexOf(o),1);P.cash+=o.n;sfx('coins');msg(`Picked up $${o.n}. You're carrying $${P.cash}.`);return}
+  if(it.kind==='bar'){barAct(BARS.get(idx(o.tx,o.ty)));return}
   if(it.kind==='door'){const i=idx(o.tx,o.ty);if(doorOpen[i]){const rx=o.tx*TS,ry=o.ty*TS;const blocked=[P,...Z,...G].some(e=>{const cx=clamp(e.x,rx,rx+TS),cy=clamp(e.y,ry,ry+TS);return Math.hypot(e.x-cx,e.y-cy)<e.r});if(blocked){msg("Something's in the doorway.");return}}
     doorOpen[i]^=1;sfx(doorOpen[i]?'door':'doorshut',W[0].pry?.4:1);makeNoise(P.x,P.y,W[0].pry?20:70,false)}
   else if(it.kind==='item'){items.splice(items.indexOf(o),1);sfx(o.kind==='scrap'?'clink':['rounds','rifle','shells','arrows','flares','powder'].includes(o.kind)?'ammo':o.kind==='bandages'?'cloth':o.kind==='oil'?'slosh':o.kind==='food'?'can':'pickup');

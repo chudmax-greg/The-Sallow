@@ -6,7 +6,7 @@ const FX_PALETTE=['#0b0a09','#17130f','#221c16','#2e2620','#3d3024','#4f3d2c','#
   '#2b3122','#3b4430','#4f5a3d','#66704d','#828b60','#a59a52','#141a22','#1f2833','#2e3a46','#45525c','#63707a','#8b8f86',
   '#3a1612','#5c2219','#84342a','#a8503a','#9a5a22','#c47d34','#e0a85a','#6e2c1c',
   '#1c2a20','#26382a','#344a36','#4a6048','#3e4a5a','#5a6c80','#b8b8ac','#e8e4d8','#8a7a3a','#a89a88'];
-const FX_CFG={grainDay:.014,grainNight:.024,dither:.018,palette:.34,satDay:.84,satNight:.64,liftDay:.035};
+const FX_CFG={grainDay:.028,grainNight:.05,dither:.05,palette:.7,satDay:.8,satNight:.58,liftDay:.035};
 const FX={gl:null,cv:null,prog:null,tex:null,u:{},ok:false,tried:false};
 
 function fxInit(){FX.tried=true;try{
@@ -52,7 +52,7 @@ function fxPresent(){if(!FX.tried)fxInit();const on=FX.ok&&!CHEAT.nofx&&started;
   gl.bindTexture(gl.TEXTURE_2D,FX.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,low);
   const DL=daylight(),u=FX.u,ill=clamp((P.fev?.55:0)+(P.hp<35?(35-P.hp)/35*.6:0)+(P.wounds.some(w=>w.k==='concussion')?.6:0),0,1);
   gl.uniform1i(u.t,0);gl.uniform2f(u.res,c.width,c.height);gl.uniform1f(u.tm,now%100);gl.uniform1f(u.dl,DL);gl.uniform1f(u.indoor,(pBnow()>=0||P.lvl)?1:0);gl.uniform1f(u.ill,ill);
-  gl.uniform1f(u.grainA,FX_CFG.grainDay+(FX_CFG.grainNight-FX_CFG.grainDay)*(1-DL));gl.uniform1f(u.dith,FX_CFG.dither);gl.uniform1f(u.palA,FX_CFG.palette);gl.uniform1f(u.satD,FX_CFG.satDay);gl.uniform1f(u.satN,FX_CFG.satNight);gl.uniform1f(u.lift,FX_CFG.liftDay);gl.uniform1f(u.fear,fearLevel());
+  const fine=fineLook();gl.uniform1f(u.grainA,(FX_CFG.grainDay+(FX_CFG.grainNight-FX_CFG.grainDay)*(1-DL))*(1-.55*fine));gl.uniform1f(u.dith,FX_CFG.dither*(1-.75*fine));gl.uniform1f(u.palA,FX_CFG.palette*(1-.75*fine));gl.uniform1f(u.satD,FX_CFG.satDay);gl.uniform1f(u.satN,FX_CFG.satNight);gl.uniform1f(u.lift,FX_CFG.liftDay);gl.uniform1f(u.fear,fearLevel());
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
 function pBnow(){return bIdx[idx(P.x/TS|0,P.y/TS|0)]}
 

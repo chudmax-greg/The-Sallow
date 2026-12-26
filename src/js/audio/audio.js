@@ -90,7 +90,7 @@ function heartTick(dt){let c=0,near=1e9;for(const z of Z){if(z.dormant||z.state!
 // ---- ambient: wind always, tavern talk and fire near them; crickets at night and birds by day out in the country; distant moans; footsteps
 function ambInit(){const loop=(buf,type,f,q)=>{const s=AC.createBufferSource();s.buffer=NZ[buf];s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=AC.createGain();g.gain.value=0;const pn=AC.createStereoPanner();s.connect(fl);fl.connect(g);g.connect(pn);pn.connect(AMBB);s.start();return{g,fl,pn}};
   AMB.talk=loop('p','bandpass',520,1.3);AMB.fire=loop('p','highpass',1800,.5)}
-const surfOf=(x,y)=>{const t=tAt(x/TS|0,y/TS|0);return t===T.FLOOR||t===T.DOOR?'step_wood':t===T.ROAD||t===T.CAR?'step_road':t===T.DIRT||t===T.FIELD?'step_dirt':t===T.CROP?'step_crop':t===T.RAIL?'step_gravel':'step_grass'};
+const surfOf=(x,y)=>{const t=tAt(x/TS|0,y/TS|0);return t===T.FLOOR||t===T.DOOR?'step_wood':t===T.ROAD||t===T.CAR?'step_road':t===T.DIRT||t===T.FIELD?'step_dirt':t===T.CROP?'step_crop':t===T.RAIL?'step_gravel':isTall(x,y)?'step_crop':'step_grass'};
 let lastHourT=null;
 function audioTick(dt){if(!AC||MUTED)return;const at=AC.currentTime,set=(n,v,tc=.4)=>n.g.gain.setTargetAtTime(v,at,tc);
   heartTick(dt);

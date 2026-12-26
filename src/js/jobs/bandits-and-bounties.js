@@ -1,7 +1,7 @@
 // ---------- bandits and bounties: daily town activity, logical groups, delayed spawning and a shared board ----------
 const BOUNTIES=[],BANDIT_GROUPS=[];
 const OUTLAWS=[];let oid=9000;
-const B_AT={x:(WX0+22)*TS+16,y:(WY0+15)*TS+18};
+const B_AT={...NW.board};
 const BOUNTY={open:false,note:'',active:null};
 const bEl=document.getElementById('bounty');
 const bountyById=id=>BOUNTIES.find(b=>b.id===id);
@@ -15,9 +15,11 @@ function openNear(x,y,r){for(let t=0;t<160;t++){const a=Math.random()*6.283,d=Ma
     if(passN(px/TS|0,py/TS|0)&&map[idx(px/TS|0,py/TS|0)]!==T.DOOR)return{x:px,y:py}}return{x,y}}
 function bearingOf(x,y){const dx=x-P.x,dy=y-P.y;const deg=(Math.atan2(dx,-dy)*180/Math.PI+360)%360;
   return{deg:Math.round(deg),dir:['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8],yd:Math.round(Math.hypot(dx,dy)/16)}}
+// either side of the wall
+const inWarwick=(px,py,m)=>{const d=DISTRICTS[0];return px>(d.x0-m)*TS&&px<(d.x1+m)*TS&&py>(d.y0-m)*TS&&py<(d.y1+m)*TS};
 function banditOpenNear(x,y,r,avoidPx,avoidPy,avoidR){for(let t=0;t<260;t++){const a=Math.random()*6.283,d=Math.sqrt(Math.random())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;
     if(px<40||py<40||px>(MW-1)*TS||py>(MH_W-1)*TS)continue;
-    if(px>(WX0-1)*TS&&px<(WX1+1)*TS&&py>(WY0-1)*TS&&py<(WY1+1)*TS)continue;
+    if(inWarwick(px,py,1))continue;
     if(avoidPx!=null&&Math.hypot(px-avoidPx,py-avoidPy)<avoidR)continue;
     const tx=px/TS|0,ty=py/TS|0;if(!passN(tx,ty)||map[idx(tx,ty)]===T.DOOR)continue;return{x:px,y:py}}
   return null}
@@ -29,11 +31,11 @@ function banditPlaceFor(town){
     const ks=Object.keys(SITES).filter(k=>SITES[k]);
     for(let t=0;t<12&&ks.length;t++){const k=pick(ks),p=banditOpenNear(SITES[k].x,SITES[k].y,180);if(p&&banditSpotFree(p.x,p.y))return{key:k,place:siteName(k),x:p.x,y:p.y}}
     const p=banditOpenNear(1500*TS,1290*TS,900);if(p&&banditSpotFree(p.x,p.y))return{key:null,place:'the county roads',x:p.x,y:p.y};
-    return{key:null,place:'the county roads',x:(WX0+90)*TS,y:(WY0-20)*TS};
+    return{key:null,place:'the county roads',x:(TOWN.cx-120)*TS,y:1484*TS};
   }
   const tx=(town.lx!=null?town.lx:(town.x0+town.x1)/2)*TS,ty=(town.ly!=null?town.ly:(town.y0+town.y1)/2)*TS;
   const sites=[];for(const k in SITES){const s=SITES[k];if(!s)continue;const d=Math.hypot(s.x-tx,s.y-ty);if(d<780)sites.push({k,s,d})}sites.sort((a,b)=>a.d-b.d);
-  const farms=[];for(const b of buildings){if(b.kind!=='FARMHOUSE'&&b.kind!=='BARN')continue;const bx=(b.x+b.w/2)*TS,by=(b.y+b.h/2)*TS;if(bx>(WX0-2)*TS&&bx<(WX1+2)*TS&&by>(WY0-2)*TS&&by<(WY1+2)*TS)continue;const dx=Math.max(town.x0*TS-bx,0,bx-town.x1*TS),dy=Math.max(town.y0*TS-by,0,by-town.y1*TS),d=Math.hypot(dx,dy);if(d<95*TS)farms.push({b,bx,by,d})}farms.sort((a,b)=>a.d-b.d);
+  const farms=[];for(const b of buildings){if(b.kind!=='FARMHOUSE'&&b.kind!=='BARN')continue;const bx=(b.x+b.w/2)*TS,by=(b.y+b.h/2)*TS;if(inWarwick(bx,by,2))continue;const dx=Math.max(town.x0*TS-bx,0,bx-town.x1*TS),dy=Math.max(town.y0*TS-by,0,by-town.y1*TS),d=Math.hypot(dx,dy);if(d<95*TS)farms.push({b,bx,by,d})}farms.sort((a,b)=>a.d-b.d);
   const roll=Math.random();
   if(sites.length&&roll<.42){const c=sites[Math.min(sites.length-1,(Math.random()*Math.min(3,sites.length))|0)];const p=banditOpenNear(c.s.x,c.s.y,170);if(p&&banditSpotFree(p.x,p.y))return{key:c.k,place:siteName(c.k),x:p.x,y:p.y}}
   if(farms.length&&roll<.78){const c=farms[Math.min(farms.length-1,(Math.random()*Math.min(6,farms.length))|0)];const p=banditOpenNear(c.bx,c.by,80);if(p&&banditSpotFree(p.x,p.y))return{key:null,place:(c.b.kind==='BARN'?'an old barn':'an abandoned farmhouse')+' outside '+town.name,x:p.x,y:p.y}}
@@ -159,7 +161,7 @@ function outlawShoot(o,t){
   const dx=t.x-o.x,dy=t.y-o.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx),moving=!!t.moving;
   const spread=(.045+.075*Math.min(1,d/650))*(o.hp<o.maxHp*.4?1.5:1)*(moving?1.25:1),acc=a+(Math.random()-.5)*spread*2;
   tracers.push({x1:o.x,y1:o.y-22,x2:o.x+Math.cos(acc)*Math.min(d,760),y2:o.y-22+Math.sin(acc)*Math.min(d,760),l:.07});
-  flashes.push({x:o.x+Math.cos(a)*20,y:o.y-22+Math.sin(a)*20,l:.07});sfx('rifle',.65,o.x,o.y);
+  o.shotT=now;{const m=folkMuzzle(o,a);flashes.push({x:m[0],y:m[1],l:.07})}sfx('rifle',.65,o.x,o.y);
   o.clip--;if(o.clip<=0&&o.ammo>0)o.reloadT=RF(2.2,3.4);
   makeNoise(o.x,o.y,(GUNS[o.gun]&&GUNS[o.gun].noise)||520,true,o);
   const tol=Math.max(.016,d/10500)+(Z.includes(t)?(t.r||12)*.25/d:0); // a shambling body is easier to hit than a person

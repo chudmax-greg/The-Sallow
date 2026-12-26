@@ -1,5 +1,5 @@
 // ---------- the market: townsfolk list what they can spare, and anyone with cash can buy it ----------
-const MKT_AT={x:(WX0+25)*TS+16,y:(WY0+16)*TS+24};
+const MKT_AT={...NW.market};
 const MARKET={list:[],bought:{},open:false,id:1,day:0,tick:3,note:'',buy:[],pack:[],yours:[]};
 // what a shopkeeper keeps in the back room: over-stock above 20 goes to the market, bullets stay in the shop
 const SHOP_PACK={trader:{food:1,oil:3,bandages:1,water:4,powder:3,booze:2,drugs:1},arms:{rounds:12,rifle:8,shells:8,arrows:6,flares:2},tinker:{scrap:4,powder:3,repairkit:2},produce:{food:2,water:4,veg:4},grocer:{food:3,water:5,oil:4,bandages:1,powder:3,repairkit:2,booze:2},butcher:{food:1,pork:2},clothier:{bandages:2,oil:3,water:4,food:1,repairkit:2},gunsmith:{rounds:16,rifle:10,shells:8,arrows:8,flares:2,repairkit:3,powder:4},blacksmith:{scrap:5,powder:3,repairkit:3},vellTrader:{food:2,water:6,bandages:2,scrap:3},harrowTrader:{food:1,water:4,oil:3,bandages:3,repairkit:2,rounds:10,rifle:8,shells:6},fenwickTrader:{bandages:4,drugs:2,water:5,food:1,oil:2},northTrader:{rounds:12,rifle:8,shells:6,food:1,water:3,repairkit:2}};

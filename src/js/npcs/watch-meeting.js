@@ -1,5 +1,5 @@
 // ---------- the weekly watch meeting: the Mayor reads the roster in the square and sets the week's duties ----------
-const DUTY_SLOTS=[{name:'patrol'},{name:'south gate',post:0},{name:'west gate',post:2},{name:'south gate, night',post:1},{name:'west gate, night',post:3},{name:'patrol'}];
+const DUTY_SLOTS=[{name:'patrol'},{name:'north gate',post:0},{name:'east gate',post:2},{name:'north gate, night',post:1},{name:'east gate, night',post:3},{name:'patrol'}];
 const WEEK={n:-1,phase:0,at:0,roster:[]};
 function startMeeting(){const guards=G.filter(n=>n.guard&&!n.dead);if(!guards.length)return;
   WEEK.phase=1;WEEK.n=day;WEEK.at=now+38;

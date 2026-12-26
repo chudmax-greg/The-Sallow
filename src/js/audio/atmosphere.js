@@ -7,12 +7,12 @@ function sndBuf(k){const s=SND[k]||(SND[k]={});s.used=performance.now();if(!s.b&
 function sndTidy(){const t=performance.now();for(const k in SND)if(SND[k].b&&!LAY[k]&&t-SND[k].used>2e5)delete SND[k]}
 // one sound, once. at/len pick a piece of it; dull makes it sound like it is behind a wall
 const SHOTS=[];
-function shot(k,o={}){const b=sndBuf(k);if(!b||!AC||MUTED)return false;const t=AC.currentTime,s=AC.createBufferSource(),g=AC.createGain(),p=AC.createStereoPanner();let vol=o.v??.5,pan=0;if(o.x!=null){const d=Math.hypot(o.x-P.x,o.y-P.y);vol*=Math.pow(clamp(1-d/(o.range||600),0,1),1.2);pan=clamp((o.x-P.x)/420,-1,1)*.8}if(vol<.004)return true;
+function shot(k,o={}){if(CAPT_FOR[k]&&(o.x==null||Math.hypot(o.x-P.x,o.y-P.y)<(o.range||600)*.85))capt(k,CAPT_FOR[k],o.x);const b=sndBuf(k);if(!b||!AC||MUTED)return false;const t=AC.currentTime,s=AC.createBufferSource(),g=AC.createGain(),p=AC.createStereoPanner();let vol=o.v??.5,pan=0;if(o.x!=null){const d=Math.hypot(o.x-P.x,o.y-P.y);vol*=Math.pow(clamp(1-d/(o.range||600),0,1),1.2);pan=clamp((o.x-P.x)/420,-1,1)*.8}if(vol<.004)return true;
   s.buffer=b;s.playbackRate.value=o.rate||1;let last=s;if(o.dull){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=o.dull;s.connect(f);last=f}last.connect(g);p.pan.value=pan;g.connect(p);p.connect(AMBB);const at=o.at||0,len=Math.min(o.len||99,b.duration-at)/(o.rate||1);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.setValueAtTime(vol,t+Math.max(.02,len-.12));g.gain.linearRampToValueAtTime(0,t+len);s.start(t,at);s.stop(t+len+.05);const r={s,g,k};SHOTS.push(r);s.onended=()=>{const i=SHOTS.indexOf(r);if(i>=0)SHOTS.splice(i,1)};return true}
 // a sound that keeps going. Ask for a loudness every time round; it starts, fades and stops by itself
 const LAY={};
-function layer(k,v,pan=0,tc=.5,rate=1){let l=LAY[k];if(v<.002){if(!l)return;l.g.gain.setTargetAtTime(0,AC.currentTime,tc);l.v=0;l.quiet=(l.quiet||0)+.25;if(l.quiet>tc*6+1){try{l.s.stop()}catch(e){}delete LAY[k]}return}
+function layer(k,v,pan=0,tc=.5,rate=1){if(EAR.lv>0&&DUCKED.has(k)){v*=1-.88*EAR.lv;tc=Math.min(tc,.35)}let l=LAY[k];if(v<.002){if(!l)return;l.g.gain.setTargetAtTime(0,AC.currentTime,tc);l.v=0;l.quiet=(l.quiet||0)+.25;if(l.quiet>tc*6+1){try{l.s.stop()}catch(e){}delete LAY[k]}return}
   if(!l){const b=sndBuf(k);if(!b)return;const s=AC.createBufferSource(),g=AC.createGain(),p=AC.createStereoPanner();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g);g.connect(p);p.connect(AMBB);s.start(0,Math.random()*b.duration);l=LAY[k]={s,g,p}}
   l.quiet=0;l.v=v;SND[k].used=performance.now();l.g.gain.setTargetAtTime(v,AC.currentTime,tc);l.p.pan.setTargetAtTime(clamp(pan,-1,1),AC.currentTime,.25);l.s.playbackRate.value=rate}
 const hush=tc=>{for(const k in LAY){LAY[k].g.gain.setTargetAtTime(0,AC.currentTime,tc);LAY[k].v=0}for(const r of SHOTS)r.g.gain.setTargetAtTime(0,AC.currentTime,tc)};
@@ -20,7 +20,7 @@ const hush=tc=>{for(const k in LAY){LAY[k].g.gain.setTargetAtTime(0,AC.currentTi
 // ---------- how much trouble you are really in, 0 to 1. Comes on fast, drains away slowly ----------
 const DGR={lv:0,raw:0,why:''};
 function readDanger(){let sum=0,near=0,close=1e9;for(const z of Z){if(z.dormant||z.inside)continue;const d=Math.hypot(z.x-P.x,z.y-P.y);if(d>620)continue;const w=z.kind==='brute'?1.35:z.kind==='runner'?1.15:1;
-    if(z.state==='chase'&&z.tgt===P&&now-z.lastSeen<5){sum+=w*Math.pow(clamp(1-d/560,0,1),1.15);close=Math.min(close,d)}else if(d<430&&z.state!=='flee')near=Math.max(near,.24*clamp(1.25-d/430,0,1))}
+    if(z.state==='chase'&&z.tgt===P&&now-z.lastSeen<5){sum+=w*Math.pow(clamp(1-d/560,0,1),1.15);close=Math.min(close,d)}else if(d<430&&z.state!=='flee'&&(!z.held||los(z.x,z.y,P.x,P.y)))near=Math.max(near,.24*clamp(1.25-d/430,0,1))}
   for(const o of OUTLAWS)if(!o.dead&&o.alertT>now){const d=Math.hypot(o.x-P.x,o.y-P.y);if(d<700){sum+=.75*clamp(1.15-d/700,0,1);close=Math.min(close,d)}}
   let v=1-Math.exp(-1.15*sum);if(sum>0){const low=clamp((60-P.hp)/60,0,1);v+=.2*low+(P.tired?.07:0);if(close<190){let shut=0;for(let k=0;k<8;k++){const a=k*Math.PI/4;if(solidPt(P.x+Math.cos(a)*62,P.y+Math.sin(a)*62))shut++}if(shut>=4)v+=.04*(shut-3)}v*=1+.1*(1-daylight())}
   if(P.grabs.length)v=Math.max(v,.72)+.12*P.grabs.length;return clamp(Math.max(v,near),0,1)}
@@ -30,7 +30,7 @@ function dangerLayers(){const g=.74,on=DGR.lv>.1&&!P.dead;layer('danger1',on?g*.
 // ---------- what is around you ----------
 const RADIOS=[];
 // a few wireless sets that still find something to play. Same houses every time
-function placeRadios(){const r=seeded(1931),used=new Set(),L=buildings.filter(b=>!b.upper&&!b.ww&&(b.kind==='FARMHOUSE'||!b.kind&&!b.sign)&&b.w*b.h>=30&&!nearW(b.x-3,b.y-3,b.w+6,b.h+6));const near=L.filter(b=>Math.hypot(b.x-WX0,b.y-WY0)<700),pickB=A=>{for(let t=0;t<40&&A.length;t++){const b=A[r()*A.length|0];if(!used.has(b)&&inner(b).length>4){used.add(b);return b}}};
+function placeRadios(){const r=seeded(1931),used=new Set(),L=buildings.filter(b=>!b.upper&&!b.ww&&(b.kind==='FARMHOUSE'||!b.kind&&!b.sign)&&b.w*b.h>=30&&!nearW(b.x-3,b.y-3,b.w+6,b.h+6));const near=L.filter(b=>Math.hypot(b.x-TOWN.cx,b.y-TOWN.cy)<700),pickB=A=>{for(let t=0;t<40&&A.length;t++){const b=A[r()*A.length|0];if(!used.has(b)&&inner(b).length>4){used.add(b);return b}}};
   const put=b=>{if(!b)return;const I=inner(b).filter(([x,y])=>tAt(x,y-1)===T.WALL&&!CTILE.has(y*MW+x)&&!PAPERS.some(p=>(p.x/TS|0)===x&&(p.y/TS|0)===y));const t=I.length?I[r()*I.length|0]:null;if(t)RADIOS.push({i:RADIOS.length,x:t[0]*TS+16,y:t[1]*TS+12,b:bIdx[idx(t[0],t[1])]})};
   for(let k=0;k<4;k++)put(pickB(near));for(let k=0;k<9;k++)put(pickB(L));const tv=wwB('TAVERN')[0];if(tv)put(tv)}
 const radioOn=r=>!(P.radioOff||[]).includes(r.i);
@@ -38,7 +38,7 @@ function turnRadio(r){P.radioOff=P.radioOff||[];const i=P.radioOff.indexOf(r.i);
 function drawRadio(r){const [x,y]=scr(r.x,r.y),on=radioOn(r);rect(x-13,y+6,26,4,'rgba(0,0,0,.35)');rect(x-12,y-6,24,14,'#0e0b09');rect(x-11,y-5,22,12,'#4a3020');rect(x-11,y-5,22,2,'#6a4830');rect(x-9,y+7,3,3,'#2a1c12');rect(x+6,y+7,3,3,'#2a1c12');
   rect(x-9,y-26,18,21,'#0e0b09');rect(x-7,y-28,14,3,'#0e0b09');rect(x-8,y-25,16,19,'#6a4426');rect(x-6,y-27,12,2,'#6a4426');rect(x-8,y-25,2,19,'#86592f');for(let k=0;k<4;k++)rect(x-5+k*3,y-24,2,9,'#2a1a10');rect(x-5,y-13,10,4,on?(Math.sin(now*9)+Math.sin(now*23)>1.5?'#8a6a30':'#e0b050'):'#3a2c1c');rect(x-4,y-8,2,2,'#1c120a');rect(x+2,y-8,2,2,'#1c120a')}
 // every body the flies would find
-function flyBodies(){const o=[],add=(x,y,n)=>{if(Math.abs(x-P.x)<760&&Math.abs(y-P.y)<760)o.push({x,y,n})};for(const c of CORPSES)add(c.x,c.y,1);for(const l of LOST)if(l.state==='dead'&&!l.out)add(l.x,l.y,1);for(const b of BODIES)add(b.x,b.y+(b.kind==='hang'?-20:0),1);for(const h of HAP)if(h.kind!=='person'&&Math.abs(h.x-P.x)<900&&Math.abs(h.y-P.y)<900)for(const b of sceneOf(h).b)add(h.x+b.x,h.y+b.y,1);return o}
+function flyBodies(){const o=[],add=(x,y,n)=>{if(Math.abs(x-P.x)<760&&Math.abs(y-P.y)<760)o.push({x,y,n})};for(const c of CORPSES)add(c.x,c.y,1);for(const l of LOST)if(l.state==='dead'&&!l.out)add(l.x,l.y,1);for(const f of FALLEN)if(!f.up)add(f.x,f.y,1);for(const b of BODIES)add(b.x,b.y+(b.kind==='hang'?-20:0),1);for(const h of HAP)if(h.kind!=='person'&&Math.abs(h.x-P.x)<900&&Math.abs(h.y-P.y)<900)for(const b of sceneOf(h).b)add(h.x+b.x,h.y+b.y,1);return o}
 const bAt=(x,y)=>bIdx[idx(clamp(x/TS|0,0,MW-1),clamp(y/TS|0,0,MH-1))];
 const ENV={t:0,out:0,fk:0,ham:0,hamT:0,fake:30,wasIn:null,bye:0,bodies:[],gust:.4,crick:0,cdSwell:0,cdHunt:0,cdTin:8,cdCreak:20,cdUp:3,loud:-99,tins:[],tx:-1,ty:-1,hid:0};
 const oldHouse=b=>b&&!b.ww&&!b.brick&&b.mat!==3;
@@ -46,7 +46,7 @@ function atmoTick(dt){if(!AC||MUTED)return;
   DGR.raw=P.dead?0:readDanger();DGR.lv+=(DGR.raw-DGR.lv)*Math.min(1,dt*(DGR.raw>DGR.lv?(P.grabs.length?2.5:.9):P.dead?2:.17));
   // the dead, when you cannot see them: they drag their feet
   let dr=0;for(const z of Z){if(z.dormant||z.state==='chase'||z.grabbing||z.kind==='runner')continue;const d=Math.hypot(z.x-P.x,z.y-P.y);if(d>470)continue;const m=Math.hypot(z.x-(z._gx??z.x),z.y-(z._gy??z.y));z._gx=z.x;z._gy=z.y;z._gw=Math.min(90,(z._gw||0)+m);
-    if(z._gw>26&&(z._gt||0)<now&&dr<1&&SHOTS.filter(s=>s.k==='drag').length<3){const k=Math.random()*DRAGS.length|0;z._gt=now+1.7+Math.random()*.25;z._gw=0;dr++;z.heardT=now;shot('drag',{at:DRAGS[k],len:1.72,v:.62,x:z.x,y:z.y,range:470,dull:los(z.x,z.y,P.x,P.y)?0:900})}}
+    if(z._gw>26&&(z._gt||0)<now&&dr<1&&SHOTS.filter(s=>s.k==='drag').length<3){const k=Math.random()*DRAGS.length|0;z._gt=now+1.7+Math.random()*.25;z._gw=0;dr++;z.heardT=now;shot('drag',{at:DRAGS[k],len:1.72,v:.62*(behindDoor(z)?1+.8*EAR.lv:1),x:z.x,y:z.y,range:470,dull:wallDull(z)})}}
   ENV.t-=dt;if(ENV.t>0)return;const el=.25-ENV.t;ENV.t=.25;sndTidy();
   const bi=bAt(P.x,P.y),B=bi>=0?buildings[bi]:null,inB=!!B||!!P.lvl,base=P.lvl?P.lvl.base:B,home=inOutpost(P),night=1-daylight(),dz=home?0:dangerAt(P.x/TS,P.y/TS),calm=1-.65*dEase(.5,1);
   // walking out of Warwick is like wading into cold water: it takes most of a minute to get all the way in
@@ -76,7 +76,7 @@ function atmoTick(dt){if(!AC||MUTED)return;
   // an old wooden house in the wind
   const old=oldHouse(base),big=base?clamp(base.w*base.h/90,.4,1):0;layer('groan',inB&&old&&!lived?.62*big*(.3+.7*gu)*(.6+.4*night):0,0,1.8);layer('chimney',inB&&base&&base.roof==='gable'?(lived?0:.4)*clamp(gu*1.7-.5,0,1):0,0,1.4);
   // the house breathes when something in it is asleep
-  let sl=0,sx=0,sn=null;if(base&&!home)for(const z of Z){if(!z.dormant)continue;const zb=bAt(z.x,z.y);if(zb<0)continue;const q=buildings[zb];if(q!==base&&q.base!==base)continue;const up=q!==B&&!(P.lvl&&q===P.lvl),d=up?260:Math.hypot(z.x-P.x,z.y-P.y),v=clamp(1.1-d/420,0,1);if(v>sl){sl=v;sx=up?P.x:z.x;sn=up?null:z}}layer('pressure',.5*sl*calm,clamp((sx-P.x)/260,-.6,.6),1.2);
+  let sl=0,sx=0,sn=null;if(base&&!home)for(const z of Z){if(!z.dormant)continue;const zb=bAt(z.x,z.y);if(zb<0)continue;const q=buildings[zb];if(q!==base&&q.base!==base)continue;const up=q!==B&&!(P.lvl&&q===P.lvl),d=up?260:Math.hypot(z.x-P.x,z.y-P.y),v=clamp(1.1-d/420,0,1)*(z.held&&!los(z.x,z.y,P.x,P.y)?behindDoor(z)?.15+.85*EAR.lv:.1:1);if(v>sl){sl=v;sx=up?P.x:z.x;sn=up?null:z}}layer('pressure',.5*sl*calm,clamp((sx-P.x)/260,-.6,.6),1.2);
   // people talking on the other side of a wall: townsfolk, or the dead who still have words. Or a fever
   let mu=0,mx=0;for(const z of Z)if(z.lucid&&z.state!=='chase'){const d=Math.hypot(z.x-P.x,z.y-P.y);if(d<430&&!los(z.x,z.y,P.x,P.y)){const v=.4*(1-d/430);if(v>mu){mu=v;mx=z.x}}}
   if(mu<.1&&!home)for(const n of G){const d=Math.hypot(n.x-P.x,n.y-P.y);if(d>240||n.dead)continue;const nb2=bAt(n.x,n.y);if(nb2<0||nb2===bi)continue;const v=.16*(1-d/240);if(v>mu){mu=v;mx=n.x}}const fv=sickLv();if(fv>.6)mu=Math.max(mu,.5*(fv-.6)/.4);layer('murmur',mu,mu&&mx?clamp((mx-P.x)/260,-.8,.8):0,1);
@@ -89,7 +89,7 @@ function atmoTick(dt){if(!AC||MUTED)return;
   if(inB&&old&&!home&&ENV.cdCreak<=0){ENV.cdCreak=R(26,70)-16*gu;shot('creak',{v:.7,x:P.x+R(-160,160),y:P.y+R(-90,40),range:700})}
   if(ENV.cdUp<=0&&base){ENV.cdUp=1;const u=Z.find(z=>!z.dormant&&z.up!=null&&buildings[z.up]&&buildings[z.up].base===base&&buildings[z.up]!==P.lvl&&buildings[z.up].level>(P.lvl?P.lvl.level:1));if(u&&shot('upstairs',{v:.85,x:P.x+(u.x-(buildings[u.up].x+base.w/2)*TS)*.8,y:P.y,range:900}))ENV.cdUp=R(11,24)}
   // you have walked in on something asleep
-  if(sn&&ENV.cdSwell<=0&&DGR.lv<.3&&Math.hypot(sn.x-P.x,sn.y-P.y)<270&&!sn.heard){sn.heard=1;ENV.cdSwell=260;shot('swell_a',{v:.5})}
+  if(sn&&ENV.cdSwell<=0&&DGR.lv<.3&&Math.hypot(sn.x-P.x,sn.y-P.y)<270&&!sn.heard&&(!sn.held||los(sn.x,sn.y,P.x,P.y))){sn.heard=1;ENV.cdSwell=260;shot('swell_a',{v:.5})}
   // something is after you, and you cannot see it
   let hunt=0;for(const z of Z)if(z.state==='chase'&&z.tgt===P&&!z.dormant){const d=Math.hypot(z.x-P.x,z.y-P.y);if(los(z.x,z.y,P.x,P.y)&&d<420){hunt=0;break}if(d<520)hunt=1}ENV.hid=hunt?ENV.hid+el:0;if(ENV.hid>2.2&&ENV.cdHunt<=0){ENV.cdHunt=230;ENV.hid=0;shot('swell_b',{v:.5})}}
 // the one time the game lies to you: a fever bad enough to hear things. Nothing is there

@@ -39,3 +39,95 @@
 - `DGR.lv` (0 to 1) is how much trouble the player is really in. Change `readDanger` to change what counts.
 - Nothing is drawn over a zombie to say it has seen you. That has to come from how it moves and what you hear.
 - After every build, rebuild `The Sallow.exe` as `tools/launcher/README.md` says, so the exe always holds the latest game.
+
+- The player is drawn by `characters/draw-player.js` from the pictures in `characters/player-art.js` (generated, never edit by hand). He has 8 directions (`dir8`); townspeople and the dead still use `dir4`. The legs and the upper body are separate layers, so any pose works while walking.
+- All zombies are drawn by `characters/draw-dead.js`, dressed by `zedFit`/`zedCell` in `characters/dress-people.js`. Never put hats on them. There is a story rule about them that Noah keeps off GitHub: ask him before writing any text about what they are.
+- The living are drawn by `characters/draw-people.js` with `characters/dress-people.js`. `folkTools` also runs in a worker: it may use nothing from the rest of the game except `HERO_PARTS` (`fitOf` is the exception, it only runs on the page).
+- `heroUpper()` picks the pose from the fight's own state (`P.atk.stage`, `P.charge`, `P.aiming`, `P.draw`, `P.guard`). It must never change that state: timing and damage live in `combat/`.
+- `heroMuzzle()` only says where the flash and tracer start. What a shot hits is still worked out from `P.y-22` in `aim.js`.
+- A new weapon needs an entry in `HERO_ART` (see "The new player" in `ART_HANDOFF.md`). Without one the old drawing code is used.
+
+- Houses with real rooms are drawn as letter plans in `world/houses.js` and placed after the map is made. Never move that file earlier, or the whole county changes. Inside one (`b.house`), `houseWall()` and `houseDoor()` draw walls south of the player low and the rest full height. The back wing is a roof-only entry (`roofOf`); its floor tiles belong to the main house. `HOUSE_ROOMS` holds each room's wallpaper.
+- A house with `b.front` gets its whole front wall from `render/house-front.js` (siding, windows, gable, chimney, porch). Sizes are in `FRONT`. Window centers mirror, and the door must be the middle tile, so give these houses an odd width.
+- The kitchen shows the target look for every room: `render/room-art.js`. Rules: one-pixel dark outline (`inked()`), clean blocks of light and shade from the upper left, no speckle, drawn at the player's own pixel size (never scaled up), and a background slightly darker and quieter than the player. Give a room `art` in `HOUSE_ROOMS`, a floor and wall in `ROOM_ART`, an entry in `E.art` for its place and side windows, and its furniture an `art` piece from `PIECES`.
+- Scale: the player is 70 pixels tall and 5'11", so one pixel is one inch. Draw furniture at its real size. Nothing on it should be busier than the player, whose shapes are two to six pixels across.
+- Inside a house, walls running up and down the screen are always drawn low, so `sideDoor()` and `sideWindow()` appear where they really are. Only walls running across stand tall.
+- Interiors: a floor plan (`TFARM`) is separate from who lived there (`LOOKS` in `world/houses.js`). A look gives each room a style from `STYLES` in `render/room-looks.js` (boards, rug, floor marks, wallpaper, lower wall, things hung, tears) plus its own furniture. New houses should mix these so no two feel alike. Keep the number of searchable pieces the same in every look.
+- Solid furniture: `world/solid-furniture.js`. Every new piece needs its floor size in `FOOT`, or it can be walked through. The dead path around it (`goAround`), and each tile keeps a point with room to stand (`navPt`). Leave at least 32px between big pieces.
+- House plans (`TFARM`, `BUNGALOW`) hold their own size, rooms, windows and front door; `placeHouse(plan, x, y, look)` builds any of them. A new plan needs a front: `front` 1 is painted in `render/house-front.js`, 2 in `render/bungalow-front.js`.
+- Facing: furniture never faces the wall it stands against. South wall: use the `<Name>Back` picture. Beside a table or side wall: `<Name>East` / `<Name>West` (the way it faces). Seats face the fire, the radio or the table. `checkFacing()` in `world/barricades.js` must return an empty list.
+- Barricades: `world/barricades.js`. Any door can carry one (`addBar(tile, kind, side)`), so player-built ones can use the same code. Every house needs a way in that costs something, and a key must never be behind its own chain.
+- Loot in hand-drawn houses is scarce: `loot` in the plan is how many spots hold a search (4 farmhouse, 3 bungalow), picked fresh each playthrough from every piece with a `place`. A third come up empty and they never refill. `prize` in a look's `bars` is always decent.
+- Rooms that keep something in: `world/kept-in.js`. Boards on the outside of a door mean something was shut in, boards on the inside mean somebody hid. `keep` in a look's `bars` rolls what is there (`KEEP_MIX`), and nothing must always be possible. Sounds are never faked: an empty room is silent, and a door only carries what is behind it. Any new sound that warns the player needs a caption (`CAPT_FOR` or `capt()`).
+- A room that is still shut up (`keep` in its `bars`, `mix:'none'` if nothing ever lives there) is drawn black while its doors are shut (`darkRooms`). Never show the inside of a room while hiding what is standing in it.
+
+## Adding buildings (the catalog)
+- A building is a floor plan in letters plus a short outside description, in `world/building-plans.js`. Do not write drawing code for one building. If the outside needs something new (a roof shape, a tower), add it as an option in `render/building-fronts.js` so every plan can use it.
+- `placeBuilding(plan, x, y, {seed, life, paint, trim, roofC, mirror, bars})` in `world/more-buildings.js` sets it down. Change seed, life, paint and mirror and the same plan is a different home.
+- Furniture is placed by rule in `world/furnish.js`. To change what belongs in a room, edit LIVES (homes) or WORKPLACES (shops, school, barn). Every piece needs a size in `world/furniture-sizes.js`, and needs to be in FOOT_BACK, FOOT_SIDE or FOOT_PLAIN before it can stand against a south or side wall. No tall pieces on a front wall: they hide the player.
+- Gaps between furniture are either closed or wide enough for the dead (42px). A gap only the player fits through is a free safe spot.
+- Wallpaper, floors, rugs and wall hangings are mixed per room in `render/room-maker.js`.
+- The flag for a drawn house front is `b.face`. `b.front` belongs to the old town lots and means which side the door is on. Do not mix them up.
+- Period details to keep right: `privy` puts outhouses beside anything without a bathroom (two at a school), `farm` keeps gas stoves off farms, `sideWin` gives a room its own row of tall side windows. New building types should be checked against real American examples from 1880 to 1932 first. The game never says which state it is set in, so nothing in it should name one or depend on one.
+- Limestone: pass `wall:'stone'` to placeBuilding and any plan is built in it, with corner stones and lintels. A stone barn also takes `out:{gableWall:'batten'}`, because real ones are stone below and wood above. The two color sets are LIME (rough blocks) and `dressed` (cut stone) in `render/building-fronts.js`.
+- Batch two options, all usable by any plan: `steeple`, `arch` (church windows), `columns` and `carve` (bank), `gableSign`, `bay` (garage doors), `crossGable`, `tower`, `upperWall` (shaped shingles), wall `ashlar`, porch `floor:'slab'` and `sign`.
+- `back:1` in placeBuilding turns a house around for the far side of a street: front door north, back yard toward the player. Houses only. Shops need their counter near the door, so they still need their own version.
+- `wing` + `body` + `door` make an L-shaped house: one floor plan, two roofs. `steel` marks vault doors. A bar with `hide:1` is a shelf covering a secret door; give the room behind it `hideWin` and a `keep` with mix `none` so it stays black until found.
+
+## Hollow Creek, the first town laid out by hand
+- `world/clear-town.js` takes an old town off the map after the county is generated, so nothing anywhere else moves. `world/hollow-creek.js` puts the new one down: one line per building. Copy the pair to redo another town.
+- Main Street is the highway. Shops face south onto it. A house on the south side of a street shows its back (`back:1`), and long houses need `top` about 12 rows from the street or the roof covers it.
+- Barricades are set by hand here, about one building in six, never next door to each other. What is behind one is still rolled each playthrough.
+- Fronts and rooms are painted when needed and dropped when far away (`picStore`). Don't hold on to those pictures.
+- The dead: `z.open` must go back to exactly 0 when a door gives, and one that is close but blocked by furniture must keep walking.
+
+## Who and what is in Hollow Creek
+- `zombies/town-dead.js`: every one of the dead in a hand-laid town has a post (a room or a stretch of street), rolled per playthrough. The random map-square ledger is all but off inside the town. Killed ones stay dead until another walks in.
+- `items/looting.js`, `HS_LOOT`: what each kind of building gives, for the new buildings only. The old `LOOT` still runs everywhere else.
+- `H.sure` (set in `hollow-creek.js`) names the room with a building's good find. It is never empty. Put a post near it.
+- Sleepers wake at 75 px, or 26 if you are crouched. Footsteps still wake them; crouched steps make none.
+
+## The dead move, they do not appear (`zombies/migration.js`)
+- The county ledger is a real count. `cellKill` is how many a square is short, below zero if it has more than its share. Never add one of the dead near the player from nothing: move one with `crossOver`, or take it off a square.
+- Squares even out every town hour, fastest along the roads. New ones only come out of the big towns (`CITY`). `MIG` holds the speeds.
+- Noise pulls from the squares around it. If those are empty nobody comes, and the messages say so.
+- A hand-laid town refills from the country round it, streets first. Indoors only if an outside door was left open. Upper floors elsewhere need an open door too.
+- Someone dying and getting up, job sites, happenings and the night watch still make their own.
+
+## Tall grass and paths (`world/tall-grass.js`, `render/grass-art.js`)
+- `GRASS_AREA` is where it grows: Warwick to Hollow Creek for now. Widen it to cover more of the map.
+- A path must be true. It comes from a real body moving (`tgWalk`), from how one of the dead got to where it stands (`cameIn`), or from the road to somebody living who is off it (`livingWay`). Never draw one for show.
+- Flat for 11 hours, low until 19, bent until 27, then standing again.
+
+## Clues about what went wrong
+- The game never says what caused it, and no clue may point only at the grain. For every one that does, there should be others that fit a different answer at least as well.
+- The hidden truth is kept off GitHub. Ask Noah.
+- What people believed instead, all of it reasonable: God's judgment (the commonest), the flu of 1918 come back, strangers off the freight trains, poisoned liquor. Bad water is a minor one. No army or secret weapon theories: nobody in 1932 would think that way.
+- Nothing after 1932 happened. Check dates before using anything from the Depression.
+
+## Drifters' marks (`world/drifter-marks.js`, `render/mark-art.js`)
+- Only about five buildings in the town carry one. They go on walls and fences, never on posts of their own.
+- A mark is worked out from who is really in the building this playthrough. Change what a building holds and its mark follows.
+- The game never explains a mark by itself. The tally book does, except the linked circles, whose page is missing. Keep that one unexplained.
+
+## Wear (render/ruin.js)
+- `spec.wear` 0-3 drives everything: 1 weathered, 2 run down, 3 close to falling in. Hollow Creek sets it by seed in `WEAR` (world/hollow-creek.js), 2 when not listed. Places people still live in stay at 0.
+- Wear is only paint. It must never change a door, wall, barricade, search spot or collision, and it always comes from the building's own seed.
+- ruin.js loads right after characters/appearance.js because the ground is painted while the game loads.
+- Porches lose the post farthest from the door (`porchRuin`) and the roof sags over it. Drifters' marks keep below that sagging beam (`under` in mark-art.js).
+
+## The fallen (npcs/the-fallen.js)
+- Eight fresh bodies in Hollow Creek and two on the road per playthrough, about one in five gets up, never more than three. Eighteen sets of old bones that never move. One to a building at most.
+- The tell must stay honest: flies are on every fresh body that is really dead and never on one that will rise. A riser is a sleeping zombie drawn as a body (`z.pd`), so it can be hit where it lies. It gets up when searched, or when the player has been close and then turns his back.
+- What they carry hints at every theory, not just the true one. Never explain.
+
+## New Warwick (world/new-warwick.js, world/town-plans.js, render/town-art.js)
+- Steps 1 and 2 of 3 are done: this IS Warwick. 43 buildings (28 held, 15 lost), everybody's home, job and routine, the gates, the watch, the night horde, newcomers and the grain cart all run from here.
+- The county is still GENERATED round the old site: world/warwick.js, WX0/WY0 and TWX0 stay for that and nothing else. new-warwick.js then clears it back to fields and moves the town. Code that runs in play reads `TOWN` (the held box, and TOWN.lost) and the named points on `NW` (road, out, in, posts, gates, market, board, stall, mill, pyre). Never use WX0 in a new file.
+- Buildings carry `b.propId`, `b.props` (one building can be two properties: the land office is a counter in the town hall) and `b.ww` (held). Look them up with `townB(id)`. `workAt(id, rooms, arts, dy)` finds where somebody stands to work: dy is measured from the foot of the furniture, minus is behind it.
+- Four gates: north (highway) and east (the wall) have guards, south and platform only a bar. `g.out` says which way is outside.
+- Nothing inside a held building can be searched; its containers become furniture. SAFE is every tile inside the wall.
+- world/solid-furniture.js loads before townsfolk.js so nobody is given a spot inside a cupboard.
+- HELD (E.nw==='held', wear 0, kept 1) is west of the wall, LOST (E.nw==='lost', wear 3) is east of it. NW holds the street rows and the wall column; move the town by changing X and Y there.
+- Step 3, not started: the lost side gets its dead, loot and barricades (plan bars are switched off there for now: E.bars=[]).
+- A trade that shares the storefront plan is one line in town-plans.js plus its furniture in WORKPLACES.

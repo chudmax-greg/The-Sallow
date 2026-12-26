@@ -10,8 +10,8 @@ const FARMS=['Haskell Farm','Sorrel Farm','Pruett Farm','Ames Farm','Doyle Farm'
 const supNPC=role=>G.find(n=>n.role===role&&!n.dead);
 const farmFolk=name=>G.filter(n=>!n.dead&&n.settlement===name);
 function farmAt(name){const h=HOMESTEADS.find(q=>q.name===name);if(h)return{x:h.x*TS+16,y:h.y*TS+16};const f=farmFolk(name)[0];return f?{x:f.x,y:f.y}:null}
-const COOP_AT=()=>{const b=buildings.find(b=>b.propId==='coop_barn');return b?{x:(b.x+b.w/2)*TS,y:(b.y+b.h)*TS+20}:{x:(WX0+8)*TS,y:(WY0+10)*TS}};
-const MILL_AT={x:(WX0+5)*TS+16,y:(WY0+13)*TS+16};
+const COOP_AT=()=>{const b=buildings.find(b=>b.propId==='coop_barn');return b?{x:(b.x+b.w/2)*TS,y:(b.y+b.h)*TS+20}:NW.mill};
+const MILL_AT={...NW.mill};
 function supInit(fresh=true){if(SUP.on)return;SUP.on=true;if(fresh){for(const [r,b] of [['miller',160],['baker',120],['courier',30]]){const n=supNPC(r);if(n)n.bank=(n.bank|0)+b}}   /* working money to start the chain */
   
   for(const f of FARMS)SUP.farms[f]={name:f,grainE:{k:'grain',n:12},seed:SUP_CFG.seedKeep,hands0:Math.max(1,farmFolk(f).length),fed:true};
@@ -88,13 +88,13 @@ const escortPlan=(n,h)=>SUP.run&&supNPC('courier')?'escortc':within(h,16,21)?'ta
 // ---- vacancies: a dead miller, baker, courier or guard is replaced after a few days by someone new ----
 const SUP_ROLES={miller:['Miller',m=>({x:MILL_AT.x+20,y:MILL_AT.y})],baker:['Baker',()=>bakeryWork()],courier:['Courier · the grain cart',null],escort:['Hired gun · the grain cart',null]};
 const SUP_NAMES={m:['Ezra Holt','Walt Brenner','Clem Duvall','Amos Lark','Seth Pickard','Otto Brandt','Lyle Ketch'],f:['Ada Holt','Ruth Brenner','Ivy Duvall','Hazel Lark','Edna Pickard','Mae Sutter','Iris Vane']};
-function bakeryWork(){const st=buildings.find(b=>b.propId==='bakery');return st?{x:(st.x+4)*TS+16,y:(st.y+3)*TS+16}:MILL_AT}
+function bakeryWork(){return workAt('bakery','E',['BakeOven'],44)}
 function supVacancies(){for(const role of Object.keys(SUP_ROLES)){if(supNPC(role)){delete SUP.vac[role];continue}const v=SUP.vac[role];
     if(!v){SUP.vac[role]={since:day,at:day+R(SUP_CFG.successorDays[0],SUP_CFG.successorDays[1])};addNews(role==='courier'?'Nobody is driving the grain cart.':role==='miller'?'The mill has stopped.':role==='baker'?'The bakery is shut.':'The grain cart has no guard.',null,null,null,null,0);continue}
     if(day>=v.at){supHire(role);delete SUP.vac[role]}}}
 function supHire(role){const sx=Math.random()<.5?'m':'f',nm=pick(SUP_NAMES[sx].filter(x=>!G.some(n=>n.name===x)))||('Stranger '+R(10,99)),home=buildings.find(b=>b.propId==='boarding')||buildings.find(b=>b.ww);
   const t=inner(home)[R(0,inner(home).length-1)],homeP={x:t[0]*TS+16,y:t[1]*TS+16},work=role==='miller'?{x:MILL_AT.x+20,y:MILL_AT.y}:role==='baker'?bakeryWork():homeP;
-  const n={id:NPC_ID++,name:nm,first:nm.split(' ')[0],title:SUP_ROLES[role][0],role,look:npcLook(sx,{bandolier:role==='escort'}),x:(WX0+26)*TS,y:(WY1-2)*TS,r:11,aim:-Math.PI/2,walk:0,lx:0,ly:0,home:homeP,homeB:home,
+  const n={id:NPC_ID++,name:nm,first:nm.split(' ')[0],title:SUP_ROLES[role][0],role,look:npcLook(sx,{bandolier:role==='escort'}),x:NW.in.x,y:NW.in.y,r:11,aim:Math.PI/2,walk:0,lx:0,ly:0,home:homeP,homeB:home,
     path:[],act:null,goal:null,idleT:0,wait:0,cd:1,hp:110,maxHp:110,threatT:0,alarmT:0,gun:role==='escort'?'win94':role==='courier'?'hammer':null,gunCond:85,jit:Math.random()*.3,opened:[],talkT:0,li:0,
     plan:role==='courier'?courierPlan:role==='escort'?escortPlan:role==='baker'?sched([[4,14,'work'],[14,17,'square'],[17,20,'tavern']]):sched([[6,16,'work'],[16,19,'tavern']]),work,inv:{},cash:R(10,30),bank:R(20,60),hunger:0,bodyguard:role==='escort'?1:0};
   n.last=nm.split(' ').slice(1).join(' ');n.lx=n.x;n.ly=n.y;G.push(n);socialJoin(n);addNews(`${nm} has taken up the ${role==='escort'?'guard work on the grain cart':role==='courier'?'grain cart':role==='miller'?'mill':'bakery'}.`,null,n,null,null,0)}

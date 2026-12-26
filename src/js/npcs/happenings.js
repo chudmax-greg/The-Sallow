@@ -8,7 +8,7 @@ const COMPASS=['east','southeast','south','southwest','west','northwest','north'
 function whereIs(x,y){const L=DISTRICTS.filter(d=>!d.noMap).map(d=>{const cx=d.lx??(d.x0+d.x1)/2,cy=d.ly??(d.y0+d.y1)/2,gx=Math.max(d.x0-x,0,x-d.x1),gy=Math.max(d.y0-y,0,y-d.y1);return{d,cx,cy,g:Math.hypot(gx,gy)}}).sort((a,b)=>a.g-b.g);
   const a=L[0],b=L[1];return a.g<70||!b?`just ${compass(x-a.cx,y-a.cy)} of ${a.d.name}`:`on the road between ${a.d.name} and ${b.d.name}`}
 function hapSpot(){for(let t=0;t<300;t++){const v=Math.random()<.45,near=Math.random()<.65?720:2400;let x,y;if(v){x=pick([WX0+26,...HWX.slice(0,3)]);y=R(60,WY0-70)}else{y=pick(HWY);x=R(40,MW-60)}
-    if(Math.hypot(x-(WX0+26),y-WY0)>near)continue;const s=Math.random()<.5?-1:1;x+=v?s*R(6,14):R(-6,6);y+=v?R(-6,6):s*R(6,14);
+    if(Math.hypot(x-TOWN.cx,y-TOWN.cy)>near)continue;const s=Math.random()<.5?-1:1;x+=v?s*R(6,14):R(-6,6);y+=v?R(-6,6):s*R(6,14);
     if(x<6||y<6||x>MW-8||y>MH_W-8||inDist(x,y,0,0,9)||nearW(x-20,y-20,40,40)||HAP.some(h=>Math.hypot(h.tx-x,h.ty-y)<70))continue;
     let ok=true;for(let q=-2;q<=2&&ok;q++)for(let p=-2;p<=2;p++)if(tAt(x+p,y+q)!==T.GROUND||CTILE.has((y+q)*MW+x+p)){ok=false;break}if(ok)return{x,y}}return null}
 function makeHap(aged,want){if(HAP.length>=HAP_MAX&&!want)return null;const s=hapSpot();if(!s)return null;const d=dangerAt(s.x,s.y),people=HAP.some(h=>h.kind==='person'),kind=want||pick(['wagon','wagon','cellar','cellar','camp','camp',d>.25?'guns':'camp',people?'wagon':'person',people?'camp':'person']),nm=`${pick(HAP_F)} ${pick(HAP_L)}`,st=newStory(kind),what=storyWhat(kind,st);

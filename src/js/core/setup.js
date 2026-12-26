@@ -18,7 +18,8 @@ const pick=a=>a[Math.floor(rng()*a.length)];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const angDiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d};
 const idx=(x,y)=>y*MW+x;
-const map=new Uint8Array(MW*MH),doorOpen=new Uint8Array(MW*MH),shade=new Float32Array(MW*MH),bIdx=new Int16Array(MW*MH).fill(-1);
+const KEPT_TILES=new Set();   // floor inside rooms that keep something in (world/kept-in.js): nothing else may spawn there
+const map=new Uint8Array(MW*MH),doorOpen=new Uint8Array(MW*MH),shade=new Float32Array(MW*MH),bIdx=new Int16Array(MW*MH).fill(-1),FURNT=new Uint8Array(MW*MH);   // FURNT: 1 furniture near this tile, 2 no room left to stand, 4 a barricaded door (see world/solid-furniture.js)
 const buildings=[],containers=[],stations=[],items=[],cars=[],torches=[],STRUCTS=[],FARM_MILLS=[],SITES={};
 let CAGE=null,GALLOWS=null;
 // a tile index of what already sits on a tile, so the bigger world does not scan every container for each new one
@@ -28,10 +29,12 @@ function addDeco(o){decos.push(o);DTILE.add(o.ty*MW+o.tx)}
 function nearCont(x,y){for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)if(CTILE.has((y+oy)*MW+(x+ox)))return true;return false}
 // Warwick: the walled settlement on the east end. SAFE marks every tile inside the palisade (and its gate mouths); zombies treat it as solid.
 const WX0=56,WY0=1580,WX1=146,WY1=1620,TWX0=WX0-12,TWY0=WY0-14,TWX1=WX1+22,TWY1=WY1,RAIL_Y=WY1+8,HWX=[900,1800,2700,3490],HWY=[320,900,1300,WY0-90],SAFE=new Uint8Array(MW*MH),COB=new Uint8Array(MW*MH),BROKEN=new Set(),WALL_REPAIRS=[],decos=[],PROPS=[],gardenRows=Array.from({length:MH},()=>[]);
-const STAIRS=[],UPZ=[],BREACH={on:false,pt:null,at:null,clearT:0,infest:0},FIRE={x:(WX0+31)*TS+16,y:(WY0+17)*TS+10},nearW=(x,y,w=0,h=0)=>x+w>=TWX0-8&&y+h>=TWY0-9&&y<=WY1+10;
+const STAIRS=[],UPZ=[],BREACH={on:false,pt:null,at:null,clearT:0,infest:0},FIRE={x:(WX0+31)*TS+16,y:(WY0+17)*TS+10},
+  // where Warwick is. While the county is being made this is the old site, which everything was laid out around; world/new-warwick.js then moves it. Anything that runs in play reads TOWN, never WX0
+  TOWN={x0:TWX0,y0:TWY0,x1:MW,y1:WY1,cx:WX0+26,cy:WY0},nearW=(x,y,w=0,h=0)=>x+w>=TOWN.x0-8&&x<=TOWN.x1+8&&y+h>=TOWN.y0-9&&y<=TOWN.y1+10;
 const tAt=(x,y)=>(x<0||y<0||x>=MW||y>=MH)?T.WALL:map[idx(x,y)];
 const wallish=t=>t===T.WALL||t===T.DOOR||t===T.PAL;
 function solidT(x,y,forZ,sight){const t=tAt(x,y);if(t===T.WALL||t===T.PAL||t===T.CAR||t===T.TREE||t===T.STRUCT||t===T.VOID)return true;if(t===T.FENCE)return !sight;if(t===T.DOOR&&!doorOpen[idx(x,y)])return true;return forZ&&(t===T.OUT||(SAFE[idx(x,y)]===1&&!BREACH.on))}
 const solidPt=(x,y)=>solidT(Math.floor(x/TS),Math.floor(y/TS),false,true);
-function passZ(x,y){if(x<0||y<0||x>=MW||y>=MH)return false;if(SAFE[idx(x,y)]&&!BREACH.on)return false;const t=map[idx(x,y)];return t===T.GROUND||t===T.ROAD||t===T.FLOOR||t===T.DOOR||t===T.DIRT||t===T.FIELD||t===T.CROP||t===T.RAIL}
+function passZ(x,y){if(x<0||y<0||x>=MW||y>=MH)return false;if(SAFE[idx(x,y)]&&!BREACH.on||FURNT[idx(x,y)]&2)return false;const t=map[idx(x,y)];return t===T.GROUND||t===T.ROAD||t===T.FLOOR||t===T.DOOR||t===T.DIRT||t===T.FIELD||t===T.CROP||t===T.RAIL}
 

@@ -7,6 +7,12 @@ const BOTC=['#3a3028','#2e3440','#3c4a5a','#4a4234','#2a2a2a','#5a4a36'];
 const BOOTC=['#1e1812','#3a2a1c','#2a2a2a','#4a3a2a'];
 const HEADC=['#2e2218','#3a3a3e','#5a3a2a','#4e5a3e','#6a5a3a','#7a2e1a'];
 const SCARFC=['#6e2a1e','#3e4a5a','#5a5a3a','#7a6a4a','#4a2a3a'];
+// what the player's clothes can be dyed: id, name, colour. All cloth, leather and dye a county like this had in 1932. The first of each is the drawing as made (player-art.js).
+const WEARC={
+  shirt:[['ecru','Unbleached cotton','#a89576'],['white','Sunday white','#bcb6a4'],['chambray','Faded chambray','#74818a'],['indigo','Indigo work blue','#485363'],['flannel','Gray flannel','#83807a'],['drab','Army olive drab','#77704f'],['butternut','Butternut','#93774a'],['barn','Barn-red flannel','#7c453b'],['bottle','Bottle green','#525c4a'],['tobacco','Tobacco brown','#775840'],['black','Mourning black','#413d3b']],
+  trousers:[['wool','Brown wool','#5f4738'],['denim','Blue denim','#4a5462'],['charcoal','Charcoal wool','#56534f'],['black','Black wool','#3a3634'],['duck','Tan duck canvas','#846b4a'],['khaki','Khaki drill','#7d7050'],['drab','Army olive drab','#5c583d'],['serge','Navy serge','#373e4a'],['cord','Russet corduroy','#684532']],
+  boots:[['brown','Brown leather','#5f4735'],['black','Black leather','#383331'],['tan','Tan work leather','#836646'],['russet','Army russet','#6e4630'],['oxblood','Oxblood','#5a2e28'],['gray','Worn gray','#625c54']]};
+const wearOf=(L,k)=>{const v=(L.wear||{})[k];return WEARC[k].find(o=>o[0]===v)||WEARC[k][0]};
 const HAIRS=['short','messy','buzz','thick','thinning','bald','long','ponytail','bun','braid'];
 // the 12 drawn faces (characters/head-art.js). Men first, then women. FACE_PARTS keeps the old face settings in step, for the portraits.
 const FACES_M=['veteran','scarecrow','bulldog','brawler','farmhand','gambler','greenhorn','preacher'],FACES_F=['widow','nurse','drifter','matron'],FACES=[...FACES_M,...FACES_F];

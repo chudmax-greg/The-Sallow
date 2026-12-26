@@ -17,7 +17,7 @@ function makeJob(kind){const id=jobSeq++,st=()=>{const s=pickSite();return s?{ke
   if(kind==='missing'){const s=st();if(!s)return null;const f=Math.random()<.5,[first,last]=freshName(),kin=pickKin();if(!kin)return null;
     return{id,kind,...s,title:`Find ${first} ${last}`,who:`${first} ${last}`,first,last,sex:f?'f':'m',kin:kin.name,pay:jobPay(85,2),risk:2,desc:`${first} went out to ${siteName(s.key)} and did not come back. ${kin.name} put up the notice.`}}
   if(kind==='scrap')return{id,kind,title:'Haul 20 scrap to the stash',pay:jobPay(45,1),risk:1,t:1800,base:stash,desc:'Put 20 scrap in the stash for the north wall.'};
-  if(kind==='watch')return{id,kind,title:'Night watch at the board',pay:jobPay(50,1),risk:1,t:0,post:{x:B_AT.x,y:B_AT.y+20},near:0,desc:'Hold the board through the night. Trouble may come, and the dead may come up the south gate. $5 a body.'};
+  if(kind==='watch')return{id,kind,title:'Night watch at the board',pay:jobPay(50,1),risk:1,t:0,post:{x:B_AT.x,y:B_AT.y+20},near:0,desc:'Hold the board through the night. Trouble may come, and the dead may come through the east gate. $5 a body.'};
   if(kind==='thief'){const v=VAGRANTS.find(x=>!x.wanted);if(!v)return null;
     return{id,kind,title:`Cage the thief`,who:v.name,pay:jobPay(75,2),risk:2,t:900,desc:`${v.first} took from a stall. Get them in the cage.`}}
   if(kind==='body'){const s=st();if(!s)return null;return{id,kind,...s,title:`Put a name to the body at ${siteName(s.key)}`,pay:jobPay(45,1),risk:1,desc:'Somebody is lying out there. Cover them, and bring back whatever says who they were. Town Hall keeps the list.'}}
@@ -88,7 +88,7 @@ function sendOnJob(n,j){const s=j.site||{x:n.x,y:n.y},hrs=j.kind==='scrap'?R(3,6
   if(j.site){n.away={job:j.id,ph:'out',back:j.taker.back};n.path=[];n.talkT=0}witness(B_AT.x,B_AT.y,`${n.name} takes a notice off the board: ${j.title.charAt(0).toLowerCase()+j.title.slice(1)}.`,320);if(BOUNTY.open)renderBounty();return j}
 // walking out, being there, and the way home. Out of your sight it is only a clock
 function awayStep(n,dt){const w=n.away,j=JOBS.find(j=>j&&j.id===w.job);if(!j||!j.site){comeHome(n);return}
-  if(w.ph==='out'){const gx=GATES[2].x,gy=GATES[2].y-70;if(nearYou(n.x,n.y,900)&&inOutpost(n)){walkTo(n,gx,gy,66,dt);return}if(nearYou(n.x,n.y,900)&&!P.dead){walkTo(n,n.x+(j.site.x>n.x?300:-300),n.y-260,66,dt);return}
+  if(w.ph==='out'){const gx=GATES[0].x,gy=GATES[0].y-70;if(nearYou(n.x,n.y,900)&&inOutpost(n)){walkTo(n,gx,gy,66,dt);return}if(nearYou(n.x,n.y,900)&&!P.dead){walkTo(n,n.x+(j.site.x>n.x?300:-300),n.y-260,66,dt);return}
     if(nearYou(j.site.x,j.site.y,900))return;const p=openNear(j.site.x,j.site.y,150);n.x=n.lx=p.x;n.y=n.ly=p.y;n.path=[];w.ph='at'}}
 function comeHome(n){n.away=null;n.lostId=0;n.following=0;n.escort=0;n.x=n.lx=n.home.x;n.y=n.ly=n.home.y;n.path=[];n.act=null;n.needPath=true}
 const jobOdds=(n,j)=>clamp(.9-j.risk*.14+(GUNS[n.gun]?.1:0)+((n.soul?n.soul.courage:.5)-.5)*.2-(j.tries||0)*.04,.3,.93);

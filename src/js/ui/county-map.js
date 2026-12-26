@@ -38,7 +38,7 @@ function renderMap(){
   const inside=r=>r.x>=MPAD+3&&r.x+r.w<=MPAD+MIW-3&&r.y>=MPAD+3&&r.y+r.h<=MPAD+MIH-3;
   const cpx=W-58,cpy=64;addRect(cpx-25,cpy-25,50,52,0);
   // Warwick outline and label
-  {const [x0,y0]=mapXY(WX0*TS,WY0*TS),[x1,y1]=mapXY(WX1*TS,WY1*TS);
+  {const [x0,y0]=mapXY(TOWN.x0*TS,TOWN.y0*TS),[x1,y1]=mapXY(TOWN.x1*TS,TOWN.y1*TS);
     if(x1>MPAD&&x0<MPAD+MIW&&y1>MPAD&&y0<MPAD+MIH){
       g.strokeStyle='rgba(94,42,30,.85)';g.lineWidth=2;g.setLineDash([4,3]);g.strokeRect(x0-5,y0-5,x1-x0+10,y1-y0+10);g.setLineDash([]);
       const f='700 25px "IM Fell English",Georgia,serif';g.font=f;const tw=g.measureText('Warwick').width;let lx=Math.max(MPAD+4,x0-8),ly=y0-17;if(ly<MPAD+18)ly=y1+24;

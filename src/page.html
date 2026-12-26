@@ -34,6 +34,7 @@
       <h1 class="h2" id="mmPT">Settings</h1>
       <div id="mmSetBody">
         <div class="mmOpt"><span>Sound<small><kbd data-kn="mute"></kbd> does it in the game.</small></span><button id="mmMute" class="ghost">Sound: On</button></div>
+        <div class="mmOpt"><span>Captions<small>Describes sounds that warn you, like scratching behind a door.</small></span><button id="mmCapt" class="ghost">Captions: Off</button></div>
         <h3>Controls</h3>
         <dl class="mmKeys keyList"></dl><p class="note" style="margin:0 0 12px">Click a key to change it.</p>
         <p class="goal"><b>Open county:</b> You begin in Warwick, but your goals are your own. Take work, trade, travel the county, or leave by the north gate. If you go down, your pack stays where you fell; your equipment, your chest at home and your bank money remain yours.</p>
@@ -117,9 +118,6 @@
 </div>
 <audio id="menuMusic" loop preload="auto" src="data:audio/wav;base64,{{base64:src/media/menu-music.wav}}"></audio>
 <script>
-const ITEM_ATLAS_DATA='data:image/svg+xml;base64,{{base64:src/Assets/item-icons.svg}}';
-const PROP_ATLAS_DATA='data:image/svg+xml;base64,{{base64:src/Assets/furniture-props.svg}}';
-const WEAPON_ATLAS_DATA='data:image/svg+xml;base64,{{base64:src/Assets/weapon-icons.svg}}';
 {
 {{scripts}}}
 

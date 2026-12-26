@@ -6,9 +6,8 @@ function genWarwick(){const X0=WX0,Y0=WY0,X1=WX1,Y1=WY1,SG=X0+25,A0=TWX0,B0=TWY0
   for(let x=A0;x<=A1;x++){tile(x,B0,T.PAL);tile(x,Y1,T.PAL)}for(let y=B0;y<=Y1;y++){tile(A0,y,T.PAL);tile(A1,y,T.PAL)}
   for(let y=B0+1;y<Y1;y++)for(let x=A0+1;x<A1;x++)SAFE[idx(x,y)]=1;
   for(let x=SG;x<SG+3;x++){tile(x,Y1,T.DIRT);SAFE[idx(x,Y1)]=1}for(let y=Y0+20;y<=Y0+22;y++){tile(A0,y,T.DIRT);SAFE[idx(A0,y)]=1}
-  // North and east gates are three tiles wide and aligned with their approach roads.
-  {const NGX=X0+20;for(let x=NGX-1;x<=NGX+1;x++){tile(x,B0,T.DIRT);SAFE[idx(x,B0)]=1}for(let y=B0+1;y<Y0+2;y++)for(let x=NGX-1;x<=NGX+1;x++)tile(x,y,T.DIRT);for(let y=Y0+2;y<Y0+11;y++)for(let x=NGX-1;x<=NGX+1;x++)tile(x,y,T.DIRT)}
-  for(let y=Y0+20;y<=Y0+22;y++){tile(A1,y,T.DIRT);SAFE[idx(A1,y)]=1}
+  // north gate: a lane runs down from it to the gap between the barn and the church
+  {const NGX=X0+20;tile(NGX,B0,T.DIRT);SAFE[idx(NGX,B0)]=1;for(let y=B0+1;y<Y0+2;y++)for(let x=NGX-1;x<=NGX+1;x++)tile(x,y,T.DIRT);for(let y=Y0+2;y<Y0+11;y++)tile(NGX,y,T.DIRT)}
   // streets: main street from the west gate right across to the east wall, the avenue from the church down to the south gate, the cobbled square
   for(let x=A0+1;x<A1;x++)for(let y=Y0+20;y<=Y0+22;y++)tile(x,y,T.DIRT);
   for(let y=Y0+10;y<Y1;y++)for(let x=SG;x<SG+3;x++)tile(x,y,T.DIRT);
@@ -21,14 +20,12 @@ function genWarwick(){const X0=WX0,Y0=WY0,X1=WX1,Y1=WY1,SG=X0+25,A0=TWX0,B0=TWY0
   for(let x=X0+19;x<=X0+28;x++)for(let y=B0-8;y<=B0-6;y++)tile(x,y,T.DIRT);
   // east ward streets: East Street, Hall Lane, South Lane and Market Lane
   for(let y=Y0+2;y<Y1;y++)for(let x=X0+52;x<=X0+54;x++)tile(x,y,T.DIRT);
-  for(let x=X0+52;x<A1;x++)for(let y=Y0+10;y<=Y0+12;y++)tile(x,y,T.DIRT);
-  for(let x=X0+52;x<A1;x++)for(let y=Y0+31;y<=Y0+33;y++)tile(x,y,T.DIRT);
-  for(let y=Y0+2;y<Y1;y++)for(let x=X1+8;x<=X1+10;x++)tile(x,y,T.DIRT);   /* Far Lane, down the new east ward */
-  for(let y=Y0+23;y<=Y0+34;y++)for(let x=X0+74;x<=X0+76;x++)tile(x,y,T.DIRT);
-  // the east gate opens onto a road beyond the palisade
-  for(let x=A1+1;x<=A1+9;x++)for(let y=Y0+20;y<=Y0+22;y++)tile(x,y,T.DIRT);
+  for(let x=X0+52;x<A1;x++)for(let y=Y0+10;y<=Y0+11;y++)tile(x,y,T.DIRT);
+  for(let x=X0+52;x<A1;x++)for(let y=Y0+32;y<=Y0+33;y++)tile(x,y,T.DIRT);
+  for(let y=Y0+2;y<Y1;y++)for(let x=X1+9;x<=X1+10;x++)tile(x,y,T.DIRT);   /* Far Lane, down the new east ward */
+  for(let y=Y0+23;y<=Y0+33;y++)for(let x=X0+74;x<=X0+75;x++)tile(x,y,T.DIRT);
   const fenceRing=(x0,y0,x1,y1,gaps)=>{for(let x=x0;x<=x1;x++){tile(x,y0,T.FENCE);tile(x,y1,T.FENCE)}for(let y=y0;y<=y1;y++){tile(x0,y,T.FENCE);tile(x1,y,T.FENCE)}for(const [gx,gy] of gaps)tile(gx,gy,T.GROUND)};
-  const bld=(x,y,w,h,kind,doors,extra)=>{const b=addBld(x,y,w,h,{kind,ww:1,...(extra||{})},doors,['Crate'],-1);if(b.sign){b.signDoor=b.frontDoor||b.doors[0]||null;b.signSeed=(rng()*1e9)|0}for(const d of b.doors)doorOpen[idx(d.x,d.y)]=0;return b};
+  const bld=(x,y,w,h,kind,doors,extra)=>{const b=addBld(x,y,w,h,{kind,ww:1,...(extra||{})},doors,['Crate'],-1);if(b.sign){b.signDoor=b.doors.find(d=>d.side===1)||b.doors.find(d=>d.side===0)||b.doors[0];b.signSeed=(rng()*1e9)|0}for(const d of b.doors)doorOpen[idx(d.x,d.y)]=0;return b};
   // north: gardens, barn, church and graveyard, workshop
   fenceRing(X0+2,Y0+2,X0+11,Y0+9,[[X0+6,Y0+9],[X0+7,Y0+9]]);
   for(let y=Y0+3;y<=Y0+8;y++)for(let x=X0+3;x<=X0+10;x++){tile(x,y,T.FIELD);if(y!==Y0+5)gardenRows[y].push({x:x*TS+16,y:y*TS+26,v:x<X0+7?(y<Y0+5?0:3):(y<Y0+5?1:2),s:ri(0,2),o:ri(-3,3)})}
@@ -103,7 +100,7 @@ function genWarwick(){const X0=WX0,Y0=WY0,X1=WX1,Y1=WY1,SG=X0+25,A0=TWX0,B0=TWY0
   // watchtowers: corners, sides, both gates; the northeast one has come down
   const tw=(x,y,k)=>addStruct(x,y,2,2,k);
   tw(A0,B0,'watch');const ne=tw(A1-1,B0,'watchB');tw(A0,Y1-1,'watch');tw(A1-1,Y1-1,'watch');tw(X0+45,B0,'watch');tw(X0+80,B0,'watch');tw(A1-1,Y0+14,'watch');tw(X0+15,Y1-1,'watch');tw(X0+70,Y1-1,'watch');tw(A0,Y0+6,'watch');
-  tw(SG-2,Y1-1,'watchG');tw(SG+3,Y1-1,'watchG');tw(A0,Y0+17,'watchG');tw(A0,Y0+24,'watchG');tw(X0+18,B0,'watchG');tw(X0+21,B0,'watchG');tw(A1-1,Y0+17,'watchG');tw(A1-1,Y0+24,'watchG');
+  tw(SG-2,Y1-1,'watchG');tw(SG+3,Y1-1,'watchG');tw(A0,Y0+17,'watchG');tw(A0,Y0+24,'watchG');tw(X0+18,B0,'watchG');tw(X0+21,B0,'watchG');
   // water tower just outside the northeast corner
   addStruct(A1+2,B0-9,5,5,'tower');
   // broken stretches of wall, tracked so quests can repair them later

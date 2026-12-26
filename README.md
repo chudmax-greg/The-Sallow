@@ -136,6 +136,8 @@ If an edit has a typing mistake in the code, the build stops, names the file and
 | `png-sprites.js` | Loader for drawn PNG character sheets (off by default) | 3 KB |
 | `draw-finish.js` | Smooths and shades the small people; zombie and player drawing | 29 KB |
 | `draw-weapons.js` | Weapons in hand and stowed on the body | 20 KB |
+| `draw-player.js` | The player: 8 directions, picks his pose from the fight's state | 9 KB |
+| `player-art.js` | His frames for every weapon (generated) | 4.6 MB |
 | `portraits.js` | Portrait painting | 34 KB |
 | `portraits-ink.js` | The inked, painterly portrait finish | 14 KB |
 

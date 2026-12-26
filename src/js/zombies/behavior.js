@@ -7,11 +7,11 @@ function releaseGrab(z){z.grabbing=false;z.warnBite=0;const i=P.grabs.indexOf(z)
 function alertNear(src){if(src.hp<=0)return;const t=src.tgt&&zTgtLive(src.tgt)?src.tgt:null;for(const z of Z){if(z===src||z.state==='chase'||z.state==='flee')continue;if(t===P&&Math.hypot(z.x-src.x,z.y-src.y)<240){if(!z.dormant){z.aw=Math.max(z.aw||0,.55);zSuspect(z,src.x,src.y)}continue}if(Math.hypot(z.x-src.x,z.y-src.y)<300){z.state='chase';z.tgt=t;z.prey=t&&t!==P?t:null;z.lastSeen=now-1;z.lk=t?{x:t.x,y:t.y}:{x:src.x,y:src.y};z.path=[];z.repath=Math.random()*.3;z.mark=1;if(t&&G.includes(t))t.threatT=now+25}}}
 function steer(z,tx,ty,speed,dt){const a=Math.atan2(ty-z.y,tx-z.x);z.dir+=angDiff(a,z.dir)*Math.min(1,dt*8);moveCircle(z,Math.cos(a)*speed*dt,Math.sin(a)*speed*dt,true)}
 function followPath(z,speed,dt){
-  if(z.open>0){z.open-=dt;if(z.open<=0){doorOpen[z.openTile]=1;const ox=(z.openTile%MW)*TS+16,oy=(z.openTile/MW|0)*TS+16;floatAt(ox,oy-20,'creak','#cfc6b4');sfx('bash',1,ox,oy);sfx('door',1,ox,oy)}return true}
+  if(z.open>0){z.open-=dt;if(z.open<=0){z.open=0;const br=BARS.get(z.openTile);if(br){zHitBar(z,br);return true}doorOpen[z.openTile]=1;const ox=(z.openTile%MW)*TS+16,oy=(z.openTile/MW|0)*TS+16;floatAt(ox,oy-20,'creak','#cfc6b4');sfx('bash',1,ox,oy);sfx('door',1,ox,oy)}return true}
   while(z.path.length&&Math.hypot(z.path[0].x-z.x,z.path[0].y-z.y)<7)z.path.shift();
   if(!z.path.length)return false;
   const wp=z.path[0],ti=idx(wp.x/TS|0,wp.y/TS|0);
-  if(map[ti]===T.DOOR&&!doorOpen[ti]&&Math.hypot(wp.x-z.x,wp.y-z.y)<32){z.open=1.1;z.openTile=ti;atDoor(z);return true}
+  if(map[ti]===T.DOOR&&!doorOpen[ti]&&Math.hypot(wp.x-z.x,wp.y-z.y)<32){if(BARS.has(ti)){if(z.state!=='chase'&&z.state!=='investigate'){z.path=[];z.idle=2;return false}z.open=1;z.openTile=ti;return true}z.open=1.1;z.openTile=ti;atDoor(z);return true}
   steer(z,wp.x,wp.y,speed,dt);return true}
 function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,MW-1),clamp(z.y/TS|0,0,MH-1))]===1&&!BREACH.on;
   if(z.downT>0)z.downT-=dt;zPoiseInit(z);
@@ -24,7 +24,8 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
   if(z.mark>0)z.mark-=dt;if(z.atkCd>0)z.atkCd=Math.max(0,z.atkCd-dt);if(z.recT>0)z.recT=Math.max(0,z.recT-dt);
   if(z.bleed>0){z.hp-=z.bleed*dt*.9;z.bleed=Math.max(0,z.bleed-dt*(z.bleed*.28+.3));z.bleedT=(z.bleedT||0)-dt;if(z.bleedT<=0){z.bleedT=.3;paintBlood(z.x+R(-4,4),z.y+R(-2,4),Math.min(5,1+z.bleed/5))}if(z.hp<=0){fl2(z,'BLED OUT','#d0402a');killZ(z,0);return}}
   if(z.crawler&&Math.random()<dt*2)paintBlood(z.x,z.y+2,2);
-  if(z.dormant){if(z.riseAt&&now>z.riseAt&&!z.riseT){z.riseAt=0;z.riseT=.7;sfx('rise',1,z.x,z.y)}if(!z.riseT&&z.wakeRoll&&!P.dead&&Math.hypot(P.x-z.x,P.y-z.y)<75&&los(z.x,z.y,P.x,P.y)){z.riseT=.7;sfx('rise',1,z.x,z.y)}
+  if(z.dormant){if(!z.pd&&!P.toldSleep&&started&&!P.crouch&&Math.hypot(P.x-z.x,P.y-z.y)<170&&los(z.x,z.y,P.x,P.y)){P.toldSleep=1;msg(`That one is lying still. Crouch (${kn('crouch')}) and give it room, and it may stay that way.`)}
+    if(z.riseAt&&now>z.riseAt&&!z.riseT){z.riseAt=0;z.riseT=.7;sfx('rise',1,z.x,z.y)}if(!z.riseT&&z.wakeRoll&&!P.dead&&Math.hypot(P.x-z.x,P.y-z.y)<(P.crouch?26:75)&&los(z.x,z.y,P.x,P.y)){z.riseT=.7;sfx('rise',1,z.x,z.y)}
     if(z.riseT){z.riseT-=dt;if(z.riseT<=0){z.dormant=false;z.riseT=0;z.state='chase';z.lastSeen=now;z.lk={x:P.x,y:P.y};z.mark=1.3;z.atkCd=.2;if(z.turned&&Math.hypot(P.x-z.x,P.y-z.y)>380)z.state='wander'}}return}
   if(z.grabbing){if(z.stun>.3||P.dead){releaseGrab(z)}else{const a=z.ga,off=z.r+P.r-2;z.x=P.x;z.y=P.y;moveCircle(z,Math.cos(a)*off,Math.sin(a)*off,true);z.dir=a+Math.PI;
       z.grabT=(z.grabT||0)+dt;   // held too long, it gets its teeth in: one deep bite (shove free before it does)
@@ -71,7 +72,7 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
     const prof=infProfile(z),nightV=1+.18*(1-daylight()),recMul=z.recT>0?Math.max(.55,1-.25*(z.recDur>0?z.recT/z.recDur:1)):1;
     const lunger=z.kind==='runner'||z.style==='lunger',stalkWait=z.style==='stalker'&&!playerOpen()&&Math.abs(angDiff(Math.atan2(z.y-P.y,z.x-P.x),P.aim))<1.4&&d<140&&((z.stalkT=(z.stalkT||0)+dt)<(z.patience||(z.patience=3+Math.random()*3)));   // it waits, but not forever
     if(lunger&&sees&&d>55&&d<130&&(z.lungeCd||0)<now&&z.atkCd<=0&&!P.dead){if(infBeginAttack(z,P,'lunge'))return}
-    if(d<z.r+P.r+(stalkWait?14:40)&&z.atkCd<=0&&!P.dead&&!(stalkWait&&d>z.r+P.r+8)){if(infBeginAttack(z,P))return}
+    if(d<z.r+P.r+(stalkWait?14:wayClear(z.x,z.y,P.x,P.y,2)&&los(z.x,z.y,P.x,P.y)?40:18)&&z.atkCd<=0&&!P.dead&&!(stalkWait&&d>z.r+P.r+8)){if(infBeginAttack(z,P))return}
     if(sees){
       const lead=d<240?clamp(d/230,0,.55)*(z.kind==='runner'?1:[0,.25,.75,1][z.iq||2]):0;
       let tx=P.x+(P.vx||0)*lead,ty=P.y+(P.vy||0)*lead;if(lead&&!los(z.x,z.y,tx,ty)){tx=P.x;ty=P.y}
@@ -90,7 +91,7 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
         if(z.style==='lunger'&&(z.lungeCd||0)>now&&d<100){const a0=Math.atan2(z.y-P.y,z.x-P.x)+Math.sin(now*.9+z.id)*.9;tx=P.x+Math.cos(a0)*92;ty=P.y+Math.sin(a0)*92;if(!los(z.x,z.y,tx,ty)){tx=P.x;ty=P.y}}
         if(z.kind==='runner'){const a0=Math.atan2(P.y-z.y,P.x-z.x),w=Math.sin(now*2.1+z.id*1.9)*INF_CFG.runnerWeave;tx+=Math.cos(a0+Math.PI/2)*w;ty+=Math.sin(a0+Math.PI/2)*w;if(!los(z.x,z.y,tx,ty)){tx=P.x;ty=P.y}}
       }
-      z.path=[];z.open=0;if(d>z.r+P.r+12)steer(z,tx,ty,114*nightV*spd*prof.chase*recMul,dt);
+      z.open=0;if((d>z.r+P.r+12||!wayClear(z.x,z.y,P.x,P.y,2))&&goAround(z,P.x,P.y,114*nightV*spd*prof.chase*recMul,dt));else{z.path=[];if(d>z.r+P.r+12)steer(z,tx,ty,114*nightV*spd*prof.chase*recMul,dt)}
     }else{z.repath-=dt;if(z.repath<=0){z.repath=.5+Math.random()*.2;if(!z.open)z.path=findPath(z.x,z.y,z.lk.x,z.lk.y)||[]}
       const moving=followPath(z,108*nightV*spd*prof.chase*recMul,dt);
       if(now-z.lastSeen>(z.profile==='intelligent'?5:z.kind==='runner'?4:z.profile==='shambler'||z.kind==='shambler'?2.5:3.5)&&(!moving||Math.hypot(z.lk.x-z.x,z.lk.y-z.y)<24)){z.state='investigate';z.target={...z.lk};z.path=[];z.lookT=0;z.triedPath=false;z.tgt=null;z.prey=null}}
@@ -103,9 +104,11 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
     if(pd<12){z.dir+=angDiff(Math.atan2(pk.ty-pk.y,pk.tx-pk.x),z.dir)*Math.min(1,dt*2)}
     else if(pd<170&&los(z.x,z.y,tx,ty)){z.path=[];steer(z,tx,ty,Math.min(52,24+pd*.4)*spd,dt)}
     else{z.repath-=dt;if(z.repath<=0||!z.path.length){z.repath=1.5;z.path=findPath(z.x,z.y,tx,ty)||[]}followPath(z,48*spd,dt)}
+  }else if(z.held&&heldMind(z,dt)){
   }else{
-    if(z.idle>0){z.idle-=dt;z.dir+=Math.sin(now+z.id)*dt*.6}
-    else if(!followPath(z,36*spd,dt)){const tx=(z.x/TS|0)+R(-6,6),ty=(z.y/TS|0)+R(-6,6);if(passZ(tx,ty)){const p=findPath(z.x,z.y,tx*TS+16,ty*TS+16);if(p&&p.length){z.path=p}else z.idle=1}if(!z.path.length)z.idle=R(1,4)}
+    if(z.trek){if(!followPath(z,44*spd,dt)&&!(z.idle>0&&(z.idle-=dt)>0))trekOn(z)}
+    else if(z.idle>0){z.idle-=dt;z.dir+=Math.sin(now+z.id)*dt*.6}
+    else if(!followPath(z,36*spd,dt)&&!(z.post&&(z.idle=R(1.5,6),postMind(z)))){const tx=(z.x/TS|0)+R(-6,6),ty=(z.y/TS|0)+R(-6,6);if(passZ(tx,ty)){const p=findPath(z.x,z.y,tx*TS+16,ty*TS+16);if(p&&p.length){z.path=p}else z.idle=1}if(!z.path.length)z.idle=R(1,4)}
   }
   z.stuckT+=dt;if(z.stuckT>1){if(Math.hypot(z.x-z.sx,z.y-z.sy)<4&&z.path.length&&z.open<=0){z.path=[];z.repath=0;moveCircle(z,R(-8,8),R(-8,8),true)}z.sx=z.x;z.sy=z.y;z.stuckT=0}
 }

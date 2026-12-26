@@ -30,7 +30,6 @@ function townBld(x,y,w,h,brick,extra){
         if(dx!==mx)break}
       if(dx===mx)dx=mx+1;
       map[idx(dx,dy)]=T.DOOR;doorOpen[idx(dx,dy)]=rng()<.3?1:0;b.doors.push({x:dx,y:dy,side:s})}
-    b.frontDoor=b.doors.find(d=>d.side===b.front)||b.doors[0]||null;
     for(let k=0;k<4;k++)b.patches.push([rng(),rng(),rng()]);
     const nc=ri(2,3);
     for(let k=0;k<nc;k++)for(let t2=0;t2<40;t2++){const cx=ri(x+1,x+w-2),cy=ri(y+1,y+h-2);if(map[idx(cx,cy)]!==T.FLOOR)continue;

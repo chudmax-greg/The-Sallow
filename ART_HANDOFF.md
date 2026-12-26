@@ -157,3 +157,59 @@ How the money works now (Warwick and the five farms):
 - **New body-art format:** instead of one drawing per top+bottom pair, each top and each legs set is its own layer (`BODY_ART[sex][build][view].tops` and `.legs`), joined at run time by `bodySet()` in `characters/appearance.js`. Layers are stored before the walk bob, and the game shifts both by the legs' bob. Overalls and the dress bring their own legs. This keeps the file at about 13 MB for 14 tops x 5 bottoms instead of over 60 MB.
 - Review sheets: `python3 tools/art/body/new_outfits_sheet.py out.png`, `python3 tools/art/head/hats.py out.png`, and in game `node tools/tests/clothes_sheet.js`.
 - Still to judge by eye: whether the breeches flare reads at game size, and whether the poncho's boxy shoulders work.
+
+# The new player (Dec 24, 2026, art build 6)
+
+Noah approved this look and every animation. Do not redraw or "improve" them unless he asks.
+
+- **Look:** a blocky, hollow-eyed survivor in big pixels (1 art pixel = 1 world unit), drawn by Higgsfield, cut to pixels and animated by code. 8 directions, right-handed in all of them.
+- **In the game:** `src/js/characters/player-art.js` (generated: one small picture per weapon plus the legs) and `draw-player.js`. All 76 weapons, counting bare hands, are covered.
+- **Movements:** one-handed swing, two-handed swing, stab, punch, thrust, sweep, bow, pistol, long gun. A tap plays wind-up then strike; holding raises the weapon overhead and shakes; a heavy release ends low.
+- **How it was made:** `tools/art/player/`. `sheets/` holds the Higgsfield pictures. `cutatk.py` and `cutnew.py` cut poses, `weapcut.py` cuts tools, `guns.py` holds the hand-drawn guns, `gear.py` and `hands.py` put any weapon in any pose, `export.py` packs the frames. The scripts expect the sheets in a folder named `atk/` beside them. Python with Pillow, numpy and OpenCV.
+- **To add a weapon:** add its picture to `weapcut.py` or `guns.py`, a line to `M` in `gear.py`, run `export.py`, then rewrite `player-art.js` from `export.pkl` (one `HERO_ART` entry per weapon).
+- **Not done yet:** the player does not show the character creator's looks, armour or weapons on his back. Townspeople and the dead still use the old art. Blocking reuses the wind-up pose. The portrait is still the old one.
+- **Next:** customization. Colours first, then heads (hair, beards, hats, faces), then clothes that mix and match. Try one jacket first. Women need their own body and poses.
+
+## His colours (Dec 24, 2026, art build 7)
+
+- Skin, hair, shirt, trousers and boots can each be recoloured. The suspenders always stay brown leather, on purpose: one less thing to choose or break. The clothing dyes are `WEARC` in `characters/appearance.js` (id, name, colour); add a colour there and it appears in the creator. The first of each list is the drawing as made. Keep them to muted cloth and leather a poor county had in 1932.
+- The choice is saved as `LOOK.wear` (ids). Old saves have none and show the original clothes.
+- `heroDye` in `draw-player.js` recolours a weapon's picture once and keeps it. It finds each part by exact colour, from `HERO_PARTS` in `player-art.js`.
+- `tools/art/player/tag.py` makes that table. Run it after `export.py`: `python3 finish.py ../../../src/js/characters/player-art.js`. Where a colour alone would name the wrong part (a shirt shadow drawn in skin brown), it moves that pixel by 1 in 255 so the part can be told apart. **Never save the player's pictures as JPG, or resize or requantise them after tagging: the parts would be lost.**
+
+## Fixes after the first playtest (Dec 24, 2026, art build 8)
+
+- **Shirts:** the two-handed and rifle carries now use his clean torso with fresh sleeves (`SLV` and `sleeves` in `hands.py`). `mend` in `tag.py` fills stray specks, pinholes and the old torn shoulder in every frame. Check new poses with a white shirt on a bright background: the plain tan shirt hides these faults.
+- **Raised two-handed swing (`ah`):** the near arm is drawn in front of his head (`NEARARM` and `raised` in `hands.py`).
+- **Two-handed carry facing left:** the handle runs through both fists (`C2['axe']['left']`).
+
+## Hair, beards and hats (Dec 24, 2026, art build 9)
+
+- His head is no longer part of the frames. Each frame holds his body, where his head goes, and (sometimes) an arm or gun that passes in front of his head. `heroHead` in `draw-player.js` builds the head from hair, beard and hat; `heroPut` puts the three together.
+- The choices are the ones the creator and portrait already had: `LOOK.hair`, `facial`, `head`, `headC`. The heads are in `HERO_HEADS` (`player-art.js`): `h_` hair, `b_` beard, `t_` hat, `c_` the hair a hat hides.
+- `messy` hair with `stubble` is the approved face, untouched. Every other style keeps that same face and only changes what is round it.
+- The styles come from five sheets in `tools/art/player/heads/`. `hd.py` and `hd2.py` shrink them, `hd3.py` fits them to his face, `slots.py` takes his head out of the poses, `finish.py` (run last) packs everything.
+
+## Black hands, the first zombie in the new art (Dec 25, 2026, art build 10)
+- Pictures: `src/js/characters/zombie-art.js` (generated by `tools/art/zombies/zexport.py`, never edit by hand). Drawing: `src/js/characters/draw-dead.js`.
+- `z.art` names the kind. `zedPick` (called at the end of `setupZ`) gives it to 1 in 6 plain walkers with no weapon and both arms. Looks only: health, speed, damage and attacks are a normal walker's.
+- 8 directions like the player (5 to 7 are 3 to 1 flipped). Frames: shamble, hunting with arms out, reach/grab, arm up, arm down, hit, standing, falls on his face or his back.
+- Old drawing still used for: every other zombie, older saves, and a Black hands who has lost an arm or a leg (`ZED_KINDS.look` keeps his clothes the same colours).
+- Bodies: when the game stops drawing a fallen one it is laid on the ground as a picture (`fput` in `floor-layer.js` takes a colour or a picture).
+- Not in yet: the all-fours bolt, and a creepier set of movements for him (Noah wants to come back to it).
+
+## The living, in the new art (Dec 25, 2026, art build 11)
+- Everyone alive (Warwick, the settlements, guards, scavengers, strangers, outlaws, bounty hunters, prisoners) is the survivor's own frames wearing somebody else's face, build and clothes. Looks, jobs, schedules and talk did not change.
+- `src/js/characters/dress-people.js`: pure pixel work, one frame in, one dressed frame out. It is a port of `tools/art/people/*.py` (approved drawings). `porttest.py` compares the two; `armedtest.py` draws people holding weapons.
+- `src/js/characters/draw-people.js`: which pose, the background worker that makes frames, the store of finished frames (`FOLK_CFG.keep`), hits, falls, bodies, gallows. While a new frame is being made the last one is shown. The old drawing is only used if no frame at all can be made in 4 seconds.
+- Poses come from `n.shotT` / `n.aimT` (aim), `n.swingT` (swing), `n.hurtT` (knees give), `bodyFall` (buckle, topple, eyes shut). Shots leave from the end of their gun (`folkMuzzle`).
+- Not drawn: canteen, rope, pocket watch, ID discs. Guards: steel helmet and red scarf, no armband.
+- Next: the ordinary dead, made from these same people (and Black hands rebuilt on the same body).
+
+## The dead, in the new art (Dec 25, 2026, art build 12)
+- Every zombie (walkers, runners, brutes, armed, turned townspeople, one-armed, crawlers, Black hands) is a person from the same dresser as the living: `zedFit`, `zedCell` in `dress-people.js`. No hats, hoods, glasses, gloves or packs. Looks are tied to the zombie's own seed, so they survive saving.
+- `src/js/characters/draw-dead.js`: `zedPose` picks the frame from the fight's own state; `drawZombie`, `drawZedFall`, `zedCorpse` (the picture laid on the ground). Speed, health, damage and attacks were not touched.
+- The poses are the survivor's, with the weapon taken out (`disarm`, `shorten`): fists `pj` = coming at you, `pg` = hit or down, hoe `as` = grab, hoe `af` = sick and crawling, hammer `hq hs hf` = strike. Right-facing frames are the left ones mirrored, except armed and one-armed ones.
+- `ZED_KINDS`: special ones. Black hands is still 1 in 6 plain unarmed walkers. `zombie-art.js` (his old pictures) is gone.
+- Up to 3 background workers make frames now (`FOLK_CFG.crew`). Fifty at once drew more than twice as fast as build 11.
+- Next: the specials, one at a time: Scratcher (blind, hunts by sound), Caller (talks, then screams; two faces), Praying Man, Burned Man, Housewife. Ideas are in `tools/art/people/special.py`.

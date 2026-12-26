@@ -21,6 +21,7 @@ const ITEMS={
   cigs:{name:'Cigarettes',stack:10,desc:'Hand-rolled in newsprint, worth more than most things in a pack. A smoke steadies your wind for a while and costs you a little health. Everybody wants them.'},
   cigar:{name:'Cigar',stack:4,desc:'A real cigar, kept dry in waxed paper. Better for your wind than a cigarette and longer lasting, and worth a small fortune in trade.'},
   drugs:{name:'Laudanum',stack:3,desc:'A brown bottle of tincture. Kills pain and most of the day with it. Vagrants ask for it by name.'},
+  cutters:{name:'Bolt cutters',stack:1,desc:'Long handles, short jaws. Goes through a chain or a padlock without much noise.'},
   water:{name:'Canteen of water',stack:2,desc:'Clean boiled water in a tin canteen. Use it from the pack to drink. Wells along the roads, waystations and friendly towns will fill your canteens. Warwick has no well of its own.'}};
 const PACK_SIZE=12,INV={slots:Array(PACK_SIZE).fill(null)};
 const isW=k=>!!MELEE[k];
