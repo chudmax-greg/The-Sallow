@@ -139,8 +139,8 @@ If an edit has a typing mistake in the code, the build stops, names the file and
 | `draw-weapons.js` | Weapons in hand and stowed on the body | 20 KB |
 | `draw-player.js` | The player: 8 directions, picks his pose from the fight's state | 9 KB |
 | `player-art.js` | His frames for every weapon (generated) | 4.6 MB |
-| `portraits.js` | Portrait painting | 34 KB |
-| `portraits-ink.js` | The inked, painterly portrait finish | 14 KB |
+| `portrait-art.js` | The portrait pictures (made by `tools/art/portraits/cut.py`, never edit by hand) | 252 KB |
+| `portraits.js` | Puts a portrait together from the player's choices and wounds | 9 KB |
 
 ### `src/js/render/`: Drawing the world
 

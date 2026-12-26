@@ -213,3 +213,14 @@ Noah approved this look and every animation. Do not redraw or "improve" them unl
 - `ZED_KINDS`: special ones. Black hands is still 1 in 6 plain unarmed walkers. `zombie-art.js` (his old pictures) is gone.
 - Up to 3 background workers make frames now (`FOLK_CFG.crew`). Fifty at once drew more than twice as fast as build 11.
 - Next: the specials, one at a time: Scratcher (blind, hunts by sound), Caller (talks, then screams; two faces), Praying Man, Burned Man, Housewife. Ideas are in `tools/art/people/special.py`.
+
+## New portraits (Dec 26, 2026)
+
+- Style: "H, heavy brush", in pixels. Noah tried 12 styles. Rejected: anything polished or evenly detailed ("too ai-coded"), extra shading on the face, and cartoon proportions.
+- `tools/art/portraits/sheets/`: `faces.jpg` (12 bald heads), `hair.jpg`, `items.jpg`, `bald.png` (the blank everything is drawn on), `base.jpg` (the approved first drawing, source of the messy hair and stubble).
+- `python3 tools/art/portraits/cut.py src/js/characters/portrait-art.js` cuts the pieces, fits each to all 12 heads (measurements in `F`) and packs them. `look.py out.png` shows them without the game.
+- Pixels hold a number for what they are (ink, skin, hair...), so every colour choice is made in the game (`colorsOf`).
+- **To add a piece:** draw it on the bald man (send `bald.png` repeated on a 4 x 3 sheet and change one thing per panel), save the sheet, add a line to `B` in `cut.py`, `put()` it in `paint()`.
+- Wound stages are the numbers in `PORT_CFG`. No blood on the shirt, on purpose.
+- Taken out of the creator until the sprite can wear them: tops, scarf, gloves, bandolier, gear. Old saves keep those settings unused.
+- **Not done:** picking a woman or another face still only changes the portrait. The sprite keeps his own face and body.

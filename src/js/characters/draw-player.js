@@ -17,12 +17,17 @@ function heroColors(L){const w=k=>{const o=wearOf(L,k);return o===WEARC[k][0]?nu
 function heroDye(im,C){const parts=Object.keys(C).filter(k=>C[k]);if(!parts.length)return im;
   const lut=new Map();for(const k of parts){const n=parseInt(C[k].slice(1),16),B=[n>>16,n>>8&255,n&255],m=HERO_MID[k];
     for(const c of HERO_PARTS[k]){const r=Math.min(1.6,lumOf(c)/m),s=(r-1)*9,o=B.map(v=>clamp(Math.round(v*r+s),0,235));lut.set((255<<24|(c&255)<<16|(c>>8&255)<<8|c>>16)>>>0,(255<<24|o[2]<<16|o[1]<<8|o[0])>>>0)}}
-  const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+  const c=document.createElement('canvas');c.width=im.naturalWidth||im.width;c.height=im.naturalHeight||im.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
   const d=g.getImageData(0,0,c.width,c.height),u=new Uint32Array(d.data.buffer);let last=0,to=0;for(let i=0;i<u.length;i++){const v=u[i];if(!v)continue;if(v!==last){last=v;to=lut.get(v)||v}u[i]=to}g.putImageData(d,0,0);return c}
+// the scar over his eye is one colour of its own in the drawing, so without the scar each of those pixels takes the one beside it
+const HERO_SCAR=0xe0b199,heroScar=()=>(LOOK.marks||[]).includes('scar');
+function heroUnscar(im){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+  const d=g.getImageData(0,0,c.width,c.height),u=new Uint32Array(d.data.buffer),s=(255<<24|(HERO_SCAR&255)<<16|(HERO_SCAR>>8&255)<<8|HERO_SCAR>>16)>>>0;
+  for(let i=u.length-1;i>=0;i--)if(u[i]===s)u[i]=u[i+1]||u[i-1];g.putImageData(d,0,0);return c}
 // new colours picked: throw away the dyed copies, they are made again from the pictures already loaded
-function heroRecolor(){const k=JSON.stringify([heroColors(LOOK),LOOK.hair,LOOK.facial,LOOK.head]);if(k===HERO.dye)return;HERO.dye=k;HERO.img={};HERO.heads=[];HERO.cells.clear();HERO.last=null}
+function heroRecolor(){const k=JSON.stringify([heroColors(LOOK),LOOK.hair,LOOK.facial,LOOK.head,heroScar()]);if(k===HERO.dye)return;HERO.dye=k;HERO.img={};HERO.heads=[];HERO.cells.clear();HERO.last=null}
 function heroImg(id){let h=HERO.img[id];if(h)return h;const A=id==='heads'?HERO_HEADS:HERO_ART[id];if(!A)return null;let r=HERO.raw[id];if(!r){r=HERO.raw[id]=new Image();r.src='data:image/png;base64,'+A.p}
-  if(!r.complete||!r.naturalWidth)return null;return HERO.img[id]={im:heroDye(r,heroColors(LOOK)),ok:true}}
+  if(!r.complete||!r.naturalWidth)return null;return HERO.img[id]={im:heroDye(id==='heads'&&!heroScar()?heroUnscar(r):r,heroColors(LOOK)),ok:true}}
 const heroReady=id=>{const h=heroImg(id);return !!(h&&h.ok)};
 // his head from one side: hair, then beard, then hat. A hat first hides the hair that would be under it
 function heroHead(d){let c=HERO.heads[d];if(c)return c;c=HERO.heads[d]=document.createElement('canvas');c.width=HERO_CFG.cw;c.height=HERO_CFG.ch;const g=c.getContext('2d'),im=HERO.img.heads.im,M=HERO_HEADS.m;

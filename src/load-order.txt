@@ -106,8 +106,8 @@ characters/dress-people.js
 characters/draw-people.js
 characters/draw-dead.js
 characters/draw-weapons.js
+characters/portrait-art.js
 characters/portraits.js
-characters/portraits-ink.js
 render/period-props.js
 render/buildings.js
 render/house-front.js
