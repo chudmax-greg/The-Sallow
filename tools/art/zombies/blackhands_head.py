@@ -1,4 +1,4 @@
-"""Black hands with a real ergot look: waxy sallow skin, bruising round the eyes and down the arms, black fingers, hair falling out in patches."""
+"""Black hands: waxy sallow skin, bruising round the eyes and down the arms, black fingers, hair falling out in patches."""
 from oldface import *
 SAL=[(66,54,50),(101,89,75),(138,126,102),(170,158,126),(194,183,150)]
 BR=[(58,40,48),(84,60,68),(112,84,88),(138,110,106)]
@@ -7,7 +7,7 @@ CLOTH=dict(style.MAT);SHIRT=[(55,59,64),(73,78,83),(94,99,102),(115,119,118)]
 style.MAT.update({2:(SAL[1:],(9,36,84)),3:([(28,24,28),(43,35,40),(60,48,54)],(30,84)),5:(SHIRT,(13,31,54)),9:([(62,55,48),(82,73,62)],(35,))})
 def noise(seed,n=9):
     r=np.random.RandomState(seed);g=r.rand(n,n).astype('float32');return lambda u,v:cv2.remap(g,np.clip(u*(n-1),0,n-1).astype('float32'),np.clip(v*(n-1),0,n-1).astype('float32'),cv2.INTER_CUBIC)
-def ergot_head(f,i,sc=9.75):
+def bh_head(f,i,sc=9.75):
     lab,l,x0,y0=AL.LAB[f,i];hl=AL.HL[f,i];ax=AL.F_[f][i][2]*RR-x0;M,B=cellmap(hl,l,ax,sc);k,n=nd.label(M>0,E8);z=np.bincount(k.ravel());z[0]=0;M[k!=z.argmax()]=0
     a=old[f,i];m=nd.binary_dilation(M>1,E8)&(a[...,3]>0)
     L=a[...,:3]@np.array([.299,.587,.114]);o=np.zeros((CH,CW,4),'uint8');sk=m&(M==2);hr=m&(M==10);ink=m&~sk&~hr
@@ -76,9 +76,9 @@ def build():
         for i in range(8):
             lab,l,x0,y0=AL.LAB[f,i];H=lab.shape[0];ax=AL.F_[f][i][2]*RR-x0;b=lab.copy();b[lab==4]=0;b[(lab==1)&(cv2.dilate((lab==4).astype('uint8'),np.ones((15,15),'uint8'))>0)&(cv2.dilate(((lab>1)&(lab!=4)).astype('uint8'),np.ones((9,9),'uint8'))==0)]=0
             M,B=shrink(b,l,ax);o,M=paint(M,B,f<5 or i in(0,4),LACE.get(f));o=arms(o,M,f,i);k_,n_=nd.label(o[...,3]>0,E8);z_=np.bincount(k_.ravel());o[(k_>0)&(z_[k_]<(30 if (f,i)==(5,3) else 9))]=0
-            h=ergot_head(f,i)
+            h=bh_head(f,i)
             if f==4 and i in(0,2):                               # one head for the whole walk seen from behind, so his hair does not change with each step
-                g=ergot_head(4,3);p=[np.where((q[...,3]>0)&~(q[...,:3]==K).all(-1)) for q in(h,g)];w=[(np.median(a[1][a[0]<a[0].min()+12]),a[0].min()) for a in p];n_=np.roll(np.roll(g,int(w[0][1]-w[1][1]),0),int(round(w[0][0]-w[1][0])),1);u=n_[...,3]>0;h=h.copy();top=np.where(u)[0].max()-3;h[:top]=0;h[u]=n_[u]
+                g=bh_head(4,3);p=[np.where((q[...,3]>0)&~(q[...,:3]==K).all(-1)) for q in(h,g)];w=[(np.median(a[1][a[0]<a[0].min()+12]),a[0].min()) for a in p];n_=np.roll(np.roll(g,int(w[0][1]-w[1][1]),0),int(round(w[0][0]-w[1][0])),1);u=n_[...,3]>0;h=h.copy();top=np.where(u)[0].max()-3;h[:top]=0;h[u]=n_[u]
             A[f,i,'body']=o.copy();A[f,i,'head']=h
             hy=np.where(h[...,3]>0);tuft=o.copy()
             if (f,i) in((0,3),(0,4),(0,6),(4,0),(5,2),(5,1)):o[:hy[0].min()+6,hy[1].min()-1:hy[1].max()+2]=0;A[f,i,'body']=o.copy()

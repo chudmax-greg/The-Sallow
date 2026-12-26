@@ -1,6 +1,6 @@
 """The ordinary dead: Black hands' body and movement, sallow hands with bruised fingertips, and the approved walkers' own heads in the same look."""
-import ergot as EG
-from ergot import *
+import blackhands_head as EG
+from blackhands_head import *
 Zs=pickle.load(open('Zall.pkl','rb'))
 # rows of (from y, x from, x to) for each view: what counts as head on the old stills
 CUT={'blackhand':[[(19,40,61),(35,45,56),(39,1,0)],[(19,40,61),(35,43,53),(39,1,0)],[(19,41,61),(34,41,57),(36,43,52),(39,1,0)],[(19,41,61),(36,42,48),(38,1,0)],[(19,41,61),(37,1,0)]],

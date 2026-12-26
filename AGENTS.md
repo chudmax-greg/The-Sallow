@@ -102,9 +102,9 @@
 - Flat for 11 hours, low until 19, bent until 27, then standing again.
 
 ## Clues about what went wrong
-- The game never says what caused it, and no clue may point only at the grain. For every one that does, there should be others that fit a different answer at least as well.
-- The hidden truth is kept off GitHub. Ask Noah.
-- What people believed instead, all of it reasonable: God's judgment (the commonest), the flu of 1918 come back, strangers off the freight trains, poisoned liquor. Bad water is a minor one. No army or secret weapon theories: nobody in 1932 would think that way.
+- The game never says what caused it, and no clue may point to only one answer. Every clue should fit at least one other explanation just as well.
+- The hidden truth is kept off GitHub. Ask Noah. This repository is public: never write it in notes, comments, file names or commit messages.
+- What people believe, all of it reasonable: God's judgment (the commonest), the flu of 1918 come back, strangers off the freight trains, poisoned liquor. Bad water is a minor one. No army or secret weapon theories: nobody in 1932 would think that way.
 - Nothing after 1932 happened. Check dates before using anything from the Depression.
 
 ## Drifters' marks (`world/drifter-marks.js`, `render/mark-art.js`)
@@ -139,7 +139,7 @@
 - **Light (`render/lamplight.js`).** Every flame goes through `nearLights()`: clipped by `visPoly` so it stops at walls, and by `offRoofs` so it never lands on a roof standing in front of it. Add a new light source there, not in `render.js`. Pass `gy`, where the light stands, as well as the height of its flame.
 - **Lit windows are true.** `LAMPS.on` holds buildings with a living person inside who is still up (`asleepNow`: home between 22:30 and 5:30). Never light a window for looks. `glassOf(b)` lists where a front's glass is; if you add a new kind of window to a front painter, add it there too.
 - **Lightning.** `strike(dist)` flashes; `LTN.k()` is the brightness right now (0 to 1). Only storms call it. It lights the player for stealth too. `LTN.dist` (0 near, 1 far) is there so thunder can arrive late once there is a recording. At most two pulses a strike and never closer than 6 s; "Soft" in Settings replaces the flash with a slow glow. Keep both.
-- **Color (`render/post.js`).** The look is DUST: one shared palette (`FX_PALETTE`) plus day, overcast, dusk and night tints. Recolor the game there, not sprite by sprite. Flame colors are only for things someone lit, bruise purple only for the dead, healthy green only for the tainted farms.
+- **Color (`render/post.js`).** The look is DUST: one shared palette (`FX_PALETTE`) plus day, overcast, dusk and night tints. Recolor the game there, not sprite by sprite. Flame colors are only for things someone lit, bruise purple only for the dead, healthy green only for a few farms.
 - **Shadows (`render/shadows.js`).** `castShadows()` lays every standing thing's picture on the ground, away from the sun by day and away from the player's lantern by night. Shadows are true: only draw one for something that is really there, seen or not. New tall scenery needs a line there. Strengths are in `SHADES` (F2 panel, Shadows).
 - **The dying land.** Trees, brush and weeds are drawn in `render/pixels.js` (`TREES`, 12 kinds; always pick one with `treeOf(tileIndex)`). Only kind 7 is still in leaf. Use `fpick`, never `pick`, for art: `pick` uses the world seed and would change the map. Bare earth, wheel ruts (`roadAt`, `rutLine`) and dried mud are in `render/ground.js`; `bareAt` decides both where the ground is bare and where weeds stop.
 - **Standing water (`render/puddles.js`).** `WX.wet` fills in the rain and dries over hours; it is saved. Puddles sit in ruts and yards, never on a porch.
