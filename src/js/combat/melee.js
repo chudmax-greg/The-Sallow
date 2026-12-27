@@ -47,6 +47,8 @@ function attackStageAngle(atk){
   if(atk.stage===3)return high+(atk.to-high)*easeOut;
   return atk.to+(atk.aim-atk.to)*smooth;
 }
+// is the one in front of him open? Then quick ones run on from each other
+const nfSoft=()=>{const l=NF.on&&NF.lock,n=l&&l.z.nf;return !!n&&(n.s==='open'||n.s==='reel'&&n.steady!==1)};
 function startMeleeAttack(w,chg){
   if(meleeBroken(w))return null;chg=chg||{quick:false,frac:0};
   const d=meleeDef(w),worn=wornMelee(w),C=NF.on?classOf(w.id):null,cost=C?Math.round(100/C.swings*(chg.quick?.35:.35+.65*chg.frac)):Math.round(d.stamina*(worn?1.5:1)*(chg.quick?.75:1+.7*chg.frac)),weak=P.tired||P.st<(NF.on?cost*.5:cost),mul=weak?STAM_CFG.exhaustStageMul:1;
@@ -56,7 +58,7 @@ function startMeleeAttack(w,chg){
   const startAngle=playerWeaponAngle(w),from=P.aim-d.arc/2,to=P.aim+d.arc/2;
   P.blocking=false;P.cd=Math.max(P.cd||0,d.cycle*mul);P.swing=0;
   P.atk={id:++atkSeq,weaponId:w.id,weapon:w,dmg:d.dmg,weight:d.weight,reach:d.reach,arc:C?C.arc:d.arc,cls:C,stamina:cost,stagger:d.stagger,knockback:d.knockback,handling:d.handling,aim:P.aim,startAngle,from,to,angle:startAngle,stage:0,stageName:ATTACK_STAGES[0],t:0,chg:chg.frac,quick:chg.quick,heavyW:d.weight>=4,durs:[d.windup*mul*(chg.quick?.7:.35),d.accel*mul,d.contact*mul,d.followThrough*mul,d.recovery*mul],cycle:d.cycle*mul,weak,hitZ:new Set(),hitOutlaws:new Set(),resolved:false};
-  if(NF.on){P.atk.lock=chg.quick?null:nfLockPart(C);const q=chg.quick||chg.frac<.4;P.atk.durs=C.durs.map((t,i)=>t*mul*(chg.quick&&i===4?Math.max(1,.42/C.durs[4]):q&&i>2?.6:1));P.atk.from=P.aim-C.arc/2;P.atk.to=P.aim+C.arc/2}
+  if(NF.on){P.atk.lock=chg.quick?null:nfLockPart(C);const q=chg.quick||chg.frac<.4;P.atk.durs=C.durs.map((t,i)=>t*mul*(chg.quick&&i===4?nfSoft()?.7:Math.max(1,.42/C.durs[4]):q&&i>2?.6:1));P.atk.from=P.aim-C.arc/2;P.atk.to=P.aim+C.arc/2}
   if(C)sfx(C===WCLASS.stab?'wc_swing_stab':C===WCLASS.blade?'wc_swing_blade':'wc_swing_club',(chg.quick?.7:1)*(weak?.6:1)*1.4);else sfx((SWING_COST[w.id]||0)>=18||w.cd>.75||chg.frac>.6?'swingH':'swing',weak?.6:1);makeNoise(P.x,P.y,(w.id==='fists'?50:90)*(P.crouch?.5:1),false);refreshCombatState();return P.atk;
 }
 // hold to wind up, release to swing. A tap is a quick, weak swing. Winding up slows you, stops you blocking, and any hit knocks it out of you.
@@ -98,7 +100,7 @@ function resolveMeleeContact(atk){
   if(NF.on&&!atk.met&&!atk.envHit&&!atk.quick&&atk.chg>=.4){const env=swingCaught(atk,atk.cls);if(env){atk.envHit=env;atk.caught=1;applyEnvImpact(w,atk,env)}}if(atk.caught)return;
   for(const z of atk.cls&&atk.cls.one?[...Z].sort((a,b)=>dist(P,a)-dist(P,b)):[...Z]){if(atk.cls&&atk.cls.one&&atk.met||hit&&atk.cls&&atk.cls.one)break;if(!Z.includes(z)||atk.hitZ.has(z))continue;if(!swingTouches(z,x,y,atk))continue;if(!los(x,y,z.x,z.y))continue;atk.hitZ.add(z);meleeHit(z,w,Math.atan2(z.y-y,z.x-x),atk.weak,{px:x,py:y,aim:atk.aim,chg:atk.chg,quick:atk.quick});hit=true}
   for(const o of [...OUTLAWS]){if(o.dead||atk.hitOutlaws.has(o))continue;const oy=o.y-24;if(!meleeContact(x,y,atk.aim,atk.reach,atk.arc,o.x,oy,13))continue;if(!los(x,y,o.x,oy))continue;atk.hitOutlaws.add(o);hitOutlaw(o,w.dmg*wear.dmg*(atk.weak?.5:1),Math.atan2(oy-y,o.x-x));hit=true}
-  if(hit&&!atk.met){atk.met=true;applyWeaponWear(w,'infected');if(atk.chg>.5&&Math.random()<.5&&!meleeBroken(w))applyWeaponWear(w,'infected')}
+  if(hit&&!atk.met){atk.met=true;if(!atk.beat)applyWeaponWear(w,'infected');if(atk.glance&&!meleeBroken(w))applyWeaponWear(w,'infected');if(!atk.beat&&atk.chg>.5&&Math.random()<.5&&!meleeBroken(w))applyWeaponWear(w,'infected')}
   if(!atk.met&&!atk.envHit){const env=meleeEnvContact(x,y,atk.aim,atk.reach,atk.arc);if(env){atk.envHit=env;applyEnvImpact(w,atk,env)}}
 }
 function meleeOver(atk){if(!atk.live)return;atk.live=false;if(!atk.met&&(!atk.envHit||atk.caught)){

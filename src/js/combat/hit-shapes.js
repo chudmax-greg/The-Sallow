@@ -18,7 +18,7 @@ function onZed(z,x,y){const s=z._sil,off=z._silAt;if(!(z.downT>0||z.dormant)&&s&
 // the one the cursor is on. Two of them, one in front of the other: the one in front
 function zedAtCursor(){const x=mouse.wx,y=mouse.wy;let b=null;for(const z of Z){if(z.hideUntil>now||z.hp<=0||Math.abs(z.x-x)>60||Math.abs(z.y-y)>90)continue;if(b&&z.y<=b.y)continue;if(onZed(z,x,y))b=z}return b}
 // where he aims. With something to swing in his hands, and the cursor on one of them, he swings at where it STANDS, not at the spot on the screen
-function playerAim(){const w=curW();if(w&&w.type==='melee'){const z=NF.on&&nfLocked()?nfLocked().z:zedAtCursor();if(z&&Math.hypot(z.x-P.x,z.y-P.y)<220){const l=zLine(z),dx=z.x+(l?(l[0]+l[2])/2:0)-P.x,dy=z.y+(l?(l[1]+l[3])/2:0)-P.y;if(Math.abs(dx)+Math.abs(dy)>2)return Math.atan2(dy,dx)}}
+function playerAim(){const w=curW();if(w&&w.type==='melee'){const z=NF.on&&mouse.aim&&nfLocked()?nfLocked().z:zedAtCursor();if(z&&Math.hypot(z.x-P.x,z.y-P.y)<220){const l=zLine(z),dx=z.x+(l?(l[0]+l[2])/2:0)-P.x,dy=z.y+(l?(l[1]+l[3])/2:0)-P.y;if(Math.abs(dx)+Math.abs(dy)>2)return Math.atan2(dy,dx)}}
   return Math.atan2(mouse.wy-(P.y-22),mouse.wx-P.x)}
 // does this swing touch it? On the ground first; then by what is drawn: his weapon and arms, past his own body, over its picture
 function swingTouches(z,x,y,atk){const l=zLine(z),pic=z._sil&&z._silAt&&now-z._sil[3]<1;let low=0;
