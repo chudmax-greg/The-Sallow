@@ -10,10 +10,10 @@ function picMask(c){let m=PIC_MASK.get(c);if(m)return m;const w=c.width,h=c.heig
 // a crawling or lying one is long: from here to here on the ground, measured from the pictures. 0 toward you, then clockwise
 const CRAWL_LINE=[[-2,-4,-2,-28],[-10,-12,24,-28],[-16,-8,22,-8],[-10,-26,20,-6],[-1,-38,-1,-14]];
 function zLine(z){const s=z.sc||1;if(z.downT>0||z.dormant)return[-26*s,2,26*s,2];if(!z.crawler)return null;const d=dir8(z.dir),l=CRAWL_LINE[d>4?8-d:d],k=d>4?-1:1;return[l[0]*k*s,l[1]*s,l[2]*k*s,l[3]*s]}
-const Z_BODY=12;
+const Z_BODY=12,ON_EXACT=[[0,0],[3,0],[-3,0],[0,3],[0,-3]],ON_NEAR=[...ON_EXACT,[9,0],[-9,0],[0,9],[0,-9],[6,6],[-6,6],[6,-6],[-6,-6]];      // in the new fight a near miss with the cursor still counts
 // is this point of the world on it, as it is drawn?
 function onZed(z,x,y){const s=z._sil,off=z._silAt;if(!(z.downT>0||z.dormant)&&s&&off&&now-s[3]<.3){const m=picMask(s[0]),sc=s[5]/m.w,px=(x-Math.round(z.x)-off[0])/sc,py=(y-Math.round(z.y)-off[1])/sc;
-    for(const [i,j] of [[0,0],[3,0],[-3,0],[0,3],[0,-3]]){const X=Math.floor(px+i),Y=Math.floor(py+j);if(X>=0&&Y>=0&&X<m.w&&Y<m.h&&m.a[Y*m.w+X])return true}return false}
+    for(const [i,j] of NF.on?ON_NEAR:ON_EXACT){const X=Math.floor(px+i),Y=Math.floor(py+j);if(X>=0&&Y>=0&&X<m.w&&Y<m.h&&m.a[Y*m.w+X])return true}return false}
   const l=zLine(z);if(l)return distSeg2(x,y,z.x+l[0],z.y+l[1]-6,z.x+l[2],z.y+l[3]-6)<=18*18;return Math.abs(x-z.x)<15&&y>z.y-66&&y<z.y+5}
 // the one the cursor is on. Two of them, one in front of the other: the one in front
 function zedAtCursor(){const x=mouse.wx,y=mouse.wy;let b=null;for(const z of Z){if(z.hideUntil>now||z.hp<=0||Math.abs(z.x-x)>60||Math.abs(z.y-y)>90)continue;if(b&&z.y<=b.y)continue;if(onZed(z,x,y))b=z}return b}
@@ -39,6 +39,7 @@ function drawHitShapes(){if(!CHEAT.hits||P.dead)return;const g=ctx,S=KS,line=(c,
   poly(pill(P.x,P.y,P.x+.01,P.y,P.r),'#60a8ff');
   for(const z of Z){if(Math.abs(z.x-P.x)>500||Math.abs(z.y-P.y)>320)continue;const l=zLine(z);poly(l?pill(z.x+l[0],z.y+l[1],z.x+l[2],z.y+l[3],Z_BODY):pill(z.x,z.y,z.x+.01,z.y,z.r),'#60d060');
     if(!l){const [hx,hy,hr]=nfHead(z),s=z.sc||1;poly(pill(z.x+hx*s,z.y+hy*s,z.x+hx*s+.01,z.y+hy*s,hr*s),'#f0d040');poly([[z.x-12*s,z.y-24*s],[z.x+12*s,z.y-24*s],[z.x+12*s,z.y+6],[z.x-12*s,z.y+6]],'rgba(240,208,64,.6)')}
+    if(NF.on&&z.nf){const [tx,ty]=toS(z.x,z.y-82);text(`${Math.max(0,Math.round(z.hp/z.maxHp*100))}%${z.nfLimp?'  bad leg':''}${z.zx.oneArm?'  arm off':z.nfArm>0?'  bad arm':''}`,tx,ty,'#60d060',400,13,'center')}
     const n=z.nf;if(n&&(n.s==='tell'||n.s==='strike')){const K=NF_CFG[n.k],on=n.s==='strike',a=n.a==null?z.dir:n.a,c=Math.cos(a),s=Math.sin(a),sw=n.k==='sweep',m=sw?n.side:1,s0=sw?-K.near:-K.half,s1=sw?K.far:K.half,at=(f,q)=>[z.x+c*f-s*q*m,z.y+s*f+c*q*m];
       poly([at(-9,s0),at(K.front,s0),at(K.front,s1),at(-9,s1)],on?'#ff4030':'#f09030',on?'rgba(255,60,40,.3)':null)}
     else if(!n&&(z.atk>0||z.lunge)){const D=infAtkDef(z,z.atkK||'swipe');poly(fan(z.x,z.y,z.dir,Math.min(6.28,D.arc*2),0,z.r+D.reach),'#f09030')}}

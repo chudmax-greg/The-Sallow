@@ -5,12 +5,12 @@
 //   cancel: the last stage he can still roll out of (-1: not once he has let go). arc: how wide. one: stops at the first body. react: what a full swing does to one (see WREACT)
 //   dmg: shares of an ordinary one's health, for the weapon named in ref
 const WCLASS={
-  stab:{ref:'knife',swings:8,miss:0,charge:.3,durs:[.04,.05,.05,.09,.15],move:[.85,.85,.8,.85,.9],hold:.85,near:1,cancel:1,arc:.4,one:1,lunge:12,drain:4,react:'flinch',free:.6,
-    dmg:{open:.15,head:.34,leg:.08,tell:.1,walk:.09,down:9,quick:.05},headAt:.6,wary:0},
-  blade:{ref:'machete',swings:5,miss:3,charge:.42,durs:[.06,.06,.05,.14,.22],move:[.5,.5,.45,.5,.6],hold:.55,near:.9,cancel:0,arc:1.8,lunge:16,drain:8,react:'turned',free:.6,bleed:2,several:2.6,
-    dmg:{open:.3,head:.4,leg:.14,tell:.13,walk:.05,down:.34,quick:.04},headAt:.42,wary:.7},
-  club2:{ref:'sledge',swings:3,miss:10,charge:.8,durs:[.12,.09,.05,.26,.43],move:[0,0,0,0,.15],hold:.2,near:.8,cancel:-1,arc:1.8,one:1,lunge:22,drain:12,react:'floored',walls:1,free:1,
-    dmg:{open:.38,head:.45,leg:.24,tell:.2,walk:.08,down:.17,quick:.05},headAt:.42,wary:1.5}};
+  stab:{ref:'knife',swings:8,miss:0,charge:.3,durs:[.04,.05,.05,.09,.15],move:[.85,.85,.8,.85,.9],hold:.85,near:1,cancel:1,arc:.4,one:1,lunge:12,drain:2,react:'flinch',free:.6,
+    dmg:{open:.26,head:.42,leg:.16,arm:.16,tell:.12,walk:.095,down:9,quick:.036},headAt:1,wary:0},
+  blade:{ref:'machete',swings:5,miss:3,charge:.42,durs:[.06,.06,.05,.14,.22],move:[.5,.5,.45,.5,.6],hold:.55,near:.9,cancel:0,arc:1.8,lunge:16,drain:4,react:'turned',free:.6,bleed:2,several:1.5,
+    dmg:{open:.34,head:.5,leg:.2,arm:.2,tell:.16,walk:.11,down:.5,quick:.045},headAt:.7,wary:.7},
+  club2:{ref:'sledge',swings:3,miss:10,charge:.92,durs:[.12,.09,.05,.26,.43],move:[0,0,0,0,.15],hold:.2,near:.8,cancel:-1,arc:1.8,one:1,lunge:22,drain:7,react:'floored',walls:1,free:1,
+    dmg:{open:.5,head:.6,leg:.34,arm:.34,tell:.28,walk:.15,down:.25,quick:.055},headAt:.7,wary:.4}};
 const WCLASS_OF={punch:'stab',stab:'stab',thrust:'stab'};
 function classOf(id){const f=(HERO_ART[id]||{}).f;return WCLASS[WCLASS_OF[f]||(f==='one'?(MELEE[id]&&MELEE[id].cls==='sharp'?'blade':'club2'):'club2')]}
 const myClass=()=>NF.on?classOf(curW().id):null;
@@ -23,9 +23,9 @@ function nfReact(z,kind,a,part,weak){const n=z.nf;if(z.kind==='brute')kind=WSTEP
   if(kind==='floored'&&(z.downT>0||now<(z.nfUp||0)))kind=z.downT>0?'down':'buckle';if(kind==='down'){z.lastRx='down';return'down'}
   z.lastRx=kind;n.fl=now+.15;n.fa=a;if(kind==='flinch')return kind;
   const c=z.nfRow=now-(z.nfRowT||-9)<WR_CFG.again?(z.nfRow||0)+1:0;z.nfRowT=now;const R=WREACT[kind],t=R.t*Math.max(WR_CFG.least,Math.pow(WR_CFG.less,c))*(part==='head'?WR_CFG.head:1);z.nfLast=t;
+  if(z.crawler){nfThrow(z,a,220,Math.max(t,.7));n.rk='stumble';return z.lastRx='stumble'}
   if(kind==='turned'){n.tw=now+t;n.ts=1;n.px=Math.cos(a)*150;n.py=Math.sin(a)*150;
     if(n.s==='tell'){const at=Math.atan2(P.y-z.y,P.x-z.x);n.ts=n.k==='sweep'?n.side:1;n.a=at+n.ts*WR_CFG.turn[Math.min(2,c)];n.wide=1;if(n.k==='grab'&&n.quick)n.t=Math.max(n.t,.25)}return kind}      // it still swings. Only not at you, as long as you stay where you are
-  if(z.crawler){nfThrow(z,a,220,t);n.rk='stumble';return kind}
   if(kind==='floored'){nfSet(z,'reel',.45);z.nf.steady=1;knockDown(z,t);z.lieA=Math.cos(a)>=0?Math.PI/2:-Math.PI/2;z.kx=Math.cos(a)*300;z.ky=Math.sin(a)*300;z.nfUp=now+t+WR_CFG.up;nfThud(1.1,z);return kind}
   nfThrow(z,a,kind==='stumble'?430:150,t);z.nf.rk=kind;return kind}
 // which way a blow sends it: along the swing for something heavy, across it for a blade, a little back for a point

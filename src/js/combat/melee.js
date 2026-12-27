@@ -6,7 +6,7 @@ const COMBAT_CFG={defaultSpeed:1,defaultWeight:2,windupRatio:.30,accelRatio:.10,
 function blockStaminaCost(dmg,impact){const heavy=impact==='heavy'?COMBAT_CFG.blockStaminaHeavyMul:1;return Math.max(COMBAT_CFG.blockStaminaMinCost,Math.round(Math.max(0,dmg||0)*COMBAT_CFG.blockStaminaFactor*heavy))}
 function combatMoveMul(){let m=1;if(P.atk&&(P.atk.stage===0||P.atk.stage===4)){const w=P.atk.weight||0;if(w>COMBAT_CFG.heavyMoveWeight){const t=clamp((w-COMBAT_CFG.heavyMoveWeight)/(COMBAT_CFG.heavyMoveFullWeight-COMBAT_CFG.heavyMoveWeight),0,1);m*=1-(1-COMBAT_CFG.heavyMoveMul)*t}}if(P.tired)m*=COMBAT_CFG.exhaustMoveMul;return m}
 function tickStamina(dt,sprinting){if(!Number.isFinite(P.st))P.st=STAM_CFG.max;if(P.stDelay>0&&!P.atk)P.stDelay=Math.max(0,P.stDelay-dt);{const sm=smokeOn();if(sprinting)P.st=Math.max(0,P.st-STAM_CFG.sprintDrain*(sm?1-sm.drain:1)*dt)}if(!Number.isFinite(P.stMax))P.stMax=STAM_CFG.max;if(now-(P.fightT||-99)>15&&P.stMax<STAM_CFG.max)P.stMax=Math.min(STAM_CFG.max,P.stMax+5*dt);
-  if(sprinting);else if(!P.atk&&!P.charge&&P.stDelay<=0&&P.st<P.stMax){const guardMul=P.blocking?COMBAT_CFG.blockRegenMul:1;P.st=Math.min(P.stMax,P.st+STAM_CFG.regen*guardMul*survStam()*(smokeOn()?1+smokeOn().regen:1)*dt)}{const cap=P.stMax*needCap();if(P.st>cap)P.st=Math.max(cap,P.st-6*dt)}if(P.st<=0)P.tired=true;else if(P.tired&&P.st>STAM_CFG.exhaustExit)P.tired=false;return P.st}
+  if(sprinting);else if(!P.atk&&!P.charge&&P.stDelay<=0&&P.st<P.stMax){const guardMul=P.blocking?COMBAT_CFG.blockRegenMul:1;P.st=Math.min(P.stMax,P.st+(NF.on?26:STAM_CFG.regen)*guardMul*survStam()*(smokeOn()?1+smokeOn().regen:1)*dt)}{const cap=P.stMax*needCap();if(P.st>cap)P.st=Math.max(cap,P.st-6*dt)}if(P.st<=0)P.tired=true;else if(P.tired&&P.st>STAM_CFG.exhaustExit)P.tired=false;return P.st}
 const COMBAT_STATES=Object.freeze({IDLE:'Idle',PREPARE:'PreparingAttack',ATTACK:'Attacking',FOLLOW:'FollowingThrough',RECOVER:'Recovering',BLOCK:'Blocking',DODGE:'Dodging',SHOVE:'Shoving',GRAPPLE:'Grappled',EXHAUSTED:'Exhausted'});
 const ATTACK_STAGES=Object.freeze(['Preparation','Acceleration','Contact','FollowThrough','Recovery']);
 let atkSeq=0;
@@ -50,7 +50,7 @@ function attackStageAngle(atk){
 function startMeleeAttack(w,chg){
   if(meleeBroken(w))return null;chg=chg||{quick:false,frac:0};
   const d=meleeDef(w),worn=wornMelee(w),C=NF.on?classOf(w.id):null,cost=C?Math.round(100/C.swings*(chg.quick?.35:.35+.65*chg.frac)):Math.round(d.stamina*(worn?1.5:1)*(chg.quick?.75:1+.7*chg.frac)),weak=P.tired||P.st<(NF.on?cost*.5:cost),mul=weak?STAM_CFG.exhaustStageMul:1;
-  P.st=Math.max(0,P.st-cost);P.stDelay=STAM_CFG.regenDelay;fatigue(cost*.15);
+  P.st=Math.max(0,P.st-cost);P.stDelay=NF.on?.45:STAM_CFG.regenDelay;fatigue(cost*(NF.on?.08:.15));
   if(worn&&!DUR_FLAGS.worn.has(w)){DUR_FLAGS.worn.add(w);msg(`Your ${w.name.toLowerCase()} is worn. It hits softer and tires you faster. Use a repair kit.`)}
   if(weak&&now-(P.weakMsgT||-9)>4){P.weakMsgT=now;floatAt(P.x,P.y-84,'WINDED','#a89a80')}
   const startAngle=playerWeaponAngle(w),from=P.aim-d.arc/2,to=P.aim+d.arc/2;
@@ -69,7 +69,7 @@ function beginCharge(){const w=curW();if(!w||w.type!=='melee'||P.charge||!canSwi
 function cancelCharge(){if(!P.charge)return;P.charge=null;refreshCombatState()}
 function tickCharge(dt){const c=P.charge;if(!c)return;if(curW()!==c.w||P.dead||P.grabs.length||P.dodge){cancelCharge();return}
   c.t+=dt;if(!c.rung&&c.t>=c.full){c.rung=true;sfx('thud',.3);sfx('swing',.25)}
-  if(c.t>c.full){P.st=Math.max(0,P.st-(NF.on?classOf(c.w.id).drain:CHARGE_CFG.overDrain)*dt);P.stDelay=Math.max(P.stDelay||0,.3);if(P.st<=0)releaseCharge()}}
+  if(c.t>c.full){P.st=Math.max(0,P.st-(NF.on?classOf(c.w.id).drain:CHARGE_CFG.overDrain)*dt);P.stDelay=Math.max(P.stDelay||0,.3);if(P.st<=0){if(NF.on){cancelCharge();NF.spent=true}else releaseCharge()}}}
 function releaseCharge(){const c=P.charge;if(!c)return;P.charge=null;const quick=c.t<CHARGE_CFG.tap,frac=quick?0:clamp((c.t-CHARGE_CFG.tap)/Math.max(.05,c.full-CHARGE_CFG.tap),0,1);startMeleeAttack(c.w,{quick,frac})}
 // fight fatigue: every swing, block, shove and dodge wears down how much wind you have; it only comes back once you are clear of the fight
 function fatigue(n){P.stMax=Math.max(50,(P.stMax||100)-n);if(P.st>P.stMax)P.st=P.stMax;P.fightT=now}

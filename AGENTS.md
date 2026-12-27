@@ -182,9 +182,13 @@
 - Every melee weapon belongs to one class (`classOf`: the swing it has in `HERO_ART`, plus sharp or blunt). The class sets speed, movement, rolling out, width, what a hit does, what a miss costs, sound, and one weak spot. Better weapons in a class are only better at the same thing. No class does another's job.
 - Built: stab (knife), blade (machete), club2 (sledgehammer). To come: fists, 1H clubs, 2H axes and tools, poles, sweepers. Then tuning inside each class.
 - Reactions, weakest first: flinch, turned, stumble, buckle (one knee), floored (`nfReact`). Only the last three stop an attack; turned sends it wide. Only a FULL swing gets the class's reaction, a tap is a flinch. Brutes and tired swings drop one step. Head lasts longer, legs can drop it, never by chance.
-- No stunlock: each in a row is shorter and turns an attack less, and one getting up cannot be floored again for a moment. It learns: stop its attack the same way twice and it hangs back longer from a raised weapon.
+- No stunlock: each in a row is shorter and turns an attack less, and one getting up cannot be floored again for a moment.
 - One knee is made from the other poses with new legs (`kneel` in `dress-people.js`).
-- Stand-and-swing must lose with every weapon. Knife best indoors, sledge best on a brute, machete best against two.
+- Hands (`nfHands`): hold right to raise, left to swing, let go of right to lower it with nothing spent. Left alone is a jab.
+- Limbs: the first good hit to a leg or arm spoils it for good (limps; no grab, weaker blow), the next takes it, the sledge does it in one. Aim is forgiving (`ON_NEAR`): a near miss with the cursor counts.
+- Easy to survive, hard to master (his words: fun but difficult, and rewarding to learn). Never make a landed hit worth almost nothing to beat a bad habit: he landed about 30 stabs and lost once, and that was wrong. Judge it with a beginner who does not know the rules as well as a skilled player.
+- A roll in the last moment (`sharp`) gives the stamina back and a longer opening.
+- It shows how hurt it is: stooped and slower under 60%, worse under 30%. The number shows only with the hit shapes on.
 
 ## The new fight, a test (`combat/new-fight.js`)
 - Only in the practice spot (F2, "Practice fight"): `NF.on`. One ordinary zombie. T restarts, O the old fight, Y weapon, U one or two, I a brute, N the tight room.
@@ -192,7 +196,8 @@
 - `NF_CFG.warn` is the length of every warning and is never shortened. Vary the gaps between attacks instead.
 - No roll makes you untouchable. The zombie is solid and its line is fixed before it strikes, so a well-timed dodge the right way must ALWAYS clear it. A sweep covers the side the raised arm is drawn on (`nfDir8`): change the picture and the safe side changes with it.
 - He staggers less than it does. A hit costs him .2 s, a miss .5 s.
-- Grabs are never random: a big swing that meets nothing, or running out of stamina.
+- Grabs are never random: only when he is out of stamina. A miss costs a stumble, not a grab.
+- What looks committed is committed: a crawling one is fixed the moment it rears up, a standing one for the last .4 s.
 - No icons, floating text or on-screen instructions: `floatAt` and `msg` are silent while it is on.
 - Aim goes by where the head is drawn (`nfHead`), which is low and forward when it is bent over.
 - Test at human reactions (.45 to .75 s), never faster. Mashing, standing and circling lose; only backing up stalls; dodge-only and swing-first-only do clearly worse than mixing.
