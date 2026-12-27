@@ -30,7 +30,7 @@ function zedPose(z,d){const arm1=z.zx.oneArm?1:0;
   return{...base,leg:0,o:{...ex,hy:1,ang:r>.6&&u>.3&&u<.38?8:0}}}
 // a frame, or the nearest one there is while it is being made
 function zedGet(z,F,p,d){const id=folkReady(p.id)?p.id:'fists';return folkGet(F,id,d,id===p.id?p.up:null,p.leg||0,0,p.o||{})}
-function zedPut(z,c,x,y){const sc=z.sc||1,X=x+(c.ox-HERO_CFG.fx)*sc,Y=y+(c.oy-HERO_CFG.fy)*sc;litDraw(c.c,X,Y,c.w*sc,c.h*sc,z.x,z.y);return z._sil=[c.c,X,Y,now,z.y,c.w*sc,c.h*sc]}
+function zedPut(z,c,x,y){const sc=z.sc||1,X=x+(c.ox-HERO_CFG.fx)*sc,Y=y+(c.oy-HERO_CFG.fy)*sc;litDraw(c.c,X,Y,c.w*sc,c.h*sc,z.x,z.y);{const [qx,qy]=scr(z.x,z.y);z._silAt=[X-qx,Y-qy]}return z._sil=[c.c,X,Y,now,z.y,c.w*sc,c.h*sc]}
 // lying, falling or getting up: turned about the feet. s: which way (-1 left, 1 right), u: how far over, 1 = flat
 function zedLie(z,c,x,y,s,u){const sc=z.sc||1;lc.save();lc.translate(Math.round(x),Math.round(y));lc.rotate(s*Math.PI/2*u);if(sc!==1)lc.scale(sc,sc);litDraw(c.c,c.ox-HERO_CFG.fx,c.oy-HERO_CFG.fy,c.w,c.h,z.x,z.y);lc.restore()}
 const zedFlat=z=>({id:'fists',up:z.zx.oneArm?null:'pg',o:{dead:1,sink:4,arm1:z.zx.oneArm?1:0,nohead:z.decap?1:0}});

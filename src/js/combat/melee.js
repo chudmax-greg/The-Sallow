@@ -91,14 +91,17 @@ function applyEnvImpact(w,atk,env){
   if(door){makeNoise(env.x,env.y,heavy?75:45,false);smashBar(env,w)}
   applyWeaponWear(w,env.cause);
 }
+// checked for as long as the blow is coming through, not at one instant. Only once it is over, and met nothing, is it a miss (meleeOver)
 function resolveMeleeContact(atk){
-  if(!atk||atk.resolved)return;atk.resolved=true;const w=atk.weapon;if(!w||meleeBroken(w))return;
+  if(!atk)return;atk.resolved=true;atk.live=true;const w=atk.weapon;if(!w||meleeBroken(w))return;
   const x=P.x,y=P.y,wear=meleeWear(w);let hit=false;
-  for(const z of [...Z]){if(!Z.includes(z)||atk.hitZ.has(z))continue;if(!meleeContact(x,y,atk.aim,atk.reach,atk.arc,z.x,z.y,z.r))continue;if(!los(x,y,z.x,z.y))continue;atk.hitZ.add(z);meleeHit(z,w,Math.atan2(z.y-y,z.x-x),atk.weak,{px:x,py:y,aim:atk.aim,chg:atk.chg,quick:atk.quick});hit=true}
+  for(const z of [...Z]){if(!Z.includes(z)||atk.hitZ.has(z))continue;if(!swingTouches(z,x,y,atk))continue;if(!los(x,y,z.x,z.y))continue;atk.hitZ.add(z);meleeHit(z,w,Math.atan2(z.y-y,z.x-x),atk.weak,{px:x,py:y,aim:atk.aim,chg:atk.chg,quick:atk.quick});hit=true}
   for(const o of [...OUTLAWS]){if(o.dead||atk.hitOutlaws.has(o))continue;const oy=o.y-24;if(!meleeContact(x,y,atk.aim,atk.reach,atk.arc,o.x,oy,13))continue;if(!los(x,y,o.x,oy))continue;atk.hitOutlaws.add(o);hitOutlaw(o,w.dmg*wear.dmg*(atk.weak?.5:1),Math.atan2(oy-y,o.x-x));hit=true}
-  if(hit){applyWeaponWear(w,'infected');if(atk.chg>.5&&Math.random()<.5&&!meleeBroken(w))applyWeaponWear(w,'infected')}
-  else{const env=meleeEnvContact(x,y,atk.aim,atk.reach,atk.arc);if(env){atk.envHit=env;applyEnvImpact(w,atk,env)}
-    else if(NF.on)nfWhiff(atk);
+  if(hit&&!atk.met){atk.met=true;applyWeaponWear(w,'infected');if(atk.chg>.5&&Math.random()<.5&&!meleeBroken(w))applyWeaponWear(w,'infected')}
+  if(!atk.met&&!atk.envHit){const env=meleeEnvContact(x,y,atk.aim,atk.reach,atk.arc);if(env){atk.envHit=env;applyEnvImpact(w,atk,env)}}
+}
+function meleeOver(atk){if(!atk.live)return;atk.live=false;if(!atk.met&&!atk.envHit){
+    if(NF.on)nfWhiff(atk);
     else if(atk.chg>=CHARGE_CFG.whiffAt||(atk.heavyW&&!atk.quick)){P.stumble=now+CHARGE_CFG.whiffTime;atk.durs[4]+=CHARGE_CFG.whiffRec;sfx(surfOf(P.x,P.y),.9);sfx('zstep',.5);shake=Math.max(shake,2)}}
 }
 function updateMeleeAttack(dt){
@@ -107,7 +110,9 @@ function updateMeleeAttack(dt){
   while(P.atk&&dt>0&&guard++<8){
     const atk=P.atk,dur=Math.max(.0001,atk.durs[atk.stage]),step=Math.min(dt,Math.max(0,dur-atk.t));
     atk.t=Math.min(dur,atk.t+step);dt-=step;atk.angle=attackStageAngle(atk);
+    if(atk.live&&(atk.stage===2||atk.stage===3)){resolveMeleeContact(atk);if(P.atk!==atk)break;if(atk.stage===3&&atk.t>=dur*.3)meleeOver(atk)}
     if(atk.t+1e-7<dur)break;
+    if(atk.stage===3)meleeOver(atk);
     if(atk.stage>=4){P.atk=null;P.cd=0;P.swing=0;refreshCombatState();break}
     atk.stage++;atk.stageName=ATTACK_STAGES[atk.stage];atk.t=0;
     if(atk.stage===1&&atk.chg>.5){const q=(NF.on&&atk.weight>=2?NF_CFG.heavy.lunge:CHARGE_CFG.step)*atk.chg;moveCircle(P,Math.cos(atk.aim)*q,Math.sin(atk.aim)*q,false)};

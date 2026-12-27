@@ -14,7 +14,7 @@
 const NF={on:false,want:null,wantF:0,lurch:null,kx:0,ky:0,settle:0,jab:-9};
 const NF_CFG={speed:98,run:175,rush:155,patience:3,reach:62,warn:1.15,lock:.25,dodgeLock:.3,gap:[.15,.95],gapWild:[.05,1.35],wild:.35,twice:.45,wary:.45,
   slam:{fly:.2,go:230,front:44,half:21,open:1.5,dmg:36},
-  sweep:{fly:.2,go:215,front:44,near:15,far:88,open:1.5,dmg:36},
+  sweep:{fly:.2,go:215,front:44,near:13,far:28,step:310,open:1.5,dmg:36},
   low:{fly:.28,go:330,front:32,half:19,open:1.6,dmg:30},
   grab:{fly:.26,go:235,front:30,half:26,open:.7,pounce:.7,leap:400},
   crawl:36,crawlReach:104,headAt:.34,far:.55,
@@ -49,7 +49,8 @@ function nfMind(z,dt){
     if(d>40&&n.a==null&&!z.crawler)moveCircle(z,dx/d*14*dt,dy/d*14*dt,true);
     if(!n.set&&u>n.d*.55){n.set=1;if(!z.crawler)sfx('zstep',.9,z.x,z.y)}
     if(n.t<=0){const a=n.a==null?z.dir:n.a;nfSet(z,'strike',K.fly);n.a=a;z.dir=a;sfx(n.k==='sweep'?'swing':'swingH',1.2,z.x,z.y);if(n.k==='low')nfRec('drag',{at:.1,len:.35,v:.5,rate:1.3},z)}return true}
-  if(n.s==='strike'){const go=n.quick?K.leap:K.go;moveCircle(z,Math.cos(n.a)*go*dt,Math.sin(n.a)*go*dt,true);
+  if(n.s==='strike'){const go=n.quick?K.leap:K.go;moveCircle(z,Math.cos(n.a)*go*dt,Math.sin(n.a)*go*dt,true);if(n.k==='sweep'&&!n.hit){const q=n.side,sd=(-(P.x-z.x)*Math.sin(n.a)+(P.y-z.y)*Math.cos(n.a))*q;if(sd>16)moveCircle(z,-Math.sin(n.a)*q*Math.min(K.step*dt,sd-16),Math.cos(n.a)*q*Math.min(K.step*dt,sd-16),true)}      // you went the side its arm is on: it steps into it and the arm really reaches you
+    
     const ex=P.x-z.x,ey=P.y-z.y,f=ex*Math.cos(n.a)+ey*Math.sin(n.a),sd=(-ex*Math.sin(n.a)+ey*Math.cos(n.a))*(n.k==='sweep'?n.side:1);
     if(!n.hit&&f>-9&&f<K.front&&(n.k==='sweep'?sd>-K.near&&sd<K.far:Math.abs(sd)<K.half)&&los(z.x,z.y,P.x,P.y)){n.hit=true;nfLand(z,K);return true}
     if(n.t<=0)nfMissed(z,K);return true}

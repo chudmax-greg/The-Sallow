@@ -170,6 +170,14 @@
 ## The one that follows (`zombies/follower.js`)
 - One of the dead already there keeps its distance instead of attacking. Never spawn one for it, never announce or explain it. `FOL_CFG` holds how often and how close; `shadowMind` is all of its behaviour.
 
+## Hit shapes (`combat/hit-shapes.js`)
+- What you see is what counts. A swing that is drawn touching one must never be a miss, and nothing (his or theirs) hits from further off than it is drawn. F2, "Show hit shapes", draws them all.
+- `DRAWN_REACH` is every weapon's length, measured from its strike frame looking left and right. A new weapon or picture has to be measured and added.
+- With something to swing in hand and the cursor on one of them, he swings at where it stands (`playerAim`); the part he points at is kept. Off them, aiming is as it was.
+- A crawling or lying one is a long shape (`zLine`), not a circle at its feet.
+- A swing is checked for as long as the blow is coming through. Only then is it a miss (`meleeOver`).
+- Test with the real mouse from all eight sides, near and far, at head, chest and legs.
+
 ## The new fight, a test (`combat/new-fight.js`)
 - Only in the practice spot (F2, "Practice fight"): `NF.on`. One ordinary zombie, shovel only. The old fight is untouched underneath; O compares them, T restarts.
 - When it winds up there are three answers: back off (safe, wins nothing), dodge past it (costs stamina, direction matters), or land a full swing before it does. Each must stay worth using. An opening then gives a choice: head (first `headAt` seconds, kills), leg (cripples), shove (room to run).

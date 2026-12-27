@@ -77,8 +77,8 @@ function applyMeleeLocation(z,locName,dmg,poiseDmg,p,loc){
 // ---- aimed melee: where the cursor sits on a zombie picks the part you swing at. The head counts if the cursor was on it at any
 // moment in the last 0.8 s (a moving head is hard to hold), so a swing that started on the head still lands there ----
 const AIM_MEM=new Map();
-function cursorPart(z){const sc=z.sc||1,mx=mouse.wx,my=mouse.wy;if(z.dormant||z.downT>0||z.crawler)return Math.hypot(mx-z.x,my-(z.y-6))<16*sc?'torso':null;
-  {const [hx,hy,hr]=nfHead(z);if(Math.hypot(mx-z.x-hx*sc,my-(z.y+hy*sc))<hr*sc)return'head'}if(Math.abs(mx-z.x)>12*sc)return null;if(my>z.y-24*sc&&my<z.y+6)return'legs';if(my>=z.y-50*sc&&my<=z.y-24*sc)return'torso';return null}
+function cursorPart(z){const sc=z.sc||1,mx=mouse.wx,my=mouse.wy;if(z.dormant||z.downT>0||z.crawler)return onZed(z,mx,my)?'torso':null;
+  {const [hx,hy,hr]=nfHead(z);if(Math.hypot(mx-z.x-hx*sc,my-(z.y+hy*sc))<hr*sc)return'head'}if(!onZed(z,mx,my))return null;return my>z.y-24*sc?'legs':'torso'}
 function trackMeleeAim(){const w=curW();if(!w||w.type!=='melee'||handsEmpty())return;for(const z of Z){if(Math.abs(z.x-P.x)>170||Math.abs(z.y-P.y)>170)continue;const p=cursorPart(z);if(!p)continue;const m=AIM_MEM.get(z);
   if(p==='head'||!m||now-m.t>.8||m.part!=='head')AIM_MEM.set(z,{part:p,t:now});else m.t2=now}
   if(AIM_MEM.size>40)for(const [z,m] of AIM_MEM)if(now-m.t>2||!Z.includes(z))AIM_MEM.delete(z)}

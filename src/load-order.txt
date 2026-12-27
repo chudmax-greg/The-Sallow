@@ -89,6 +89,7 @@ world/tall-grass.js
 npcs/traces.js
 zombies/follower.js
 combat/new-fight.js
+combat/hit-shapes.js
 world/drifter-marks.js
 npcs/the-fallen.js
 items/looting.js
