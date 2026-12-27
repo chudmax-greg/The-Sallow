@@ -4,7 +4,7 @@ function render(){zoomTick();sprBudget=performance.now()+4;buildLights();
   const vw=LW,vh=LH,mx=(LW-ZW)/2,my=(LH-ZH)/2,ww=MW*TS,wh=(P.lvl?MH:MH_W)*TS;
   P._aimK=(P._aimK||0)+((P.aiming?1:0)-(P._aimK||0))*.12;const lead=.15+(AIM_CFG.lead-.15)*P._aimK;   // aiming leans the view toward the cursor
   cam.x=clamp(P.x-vw/2+(mouse.sx-VW/2)/KS*lead,-mx,ww-vw+mx);cam.y=clamp(P.y-24-vh/2+(mouse.sy-VH/2)/KS*lead,-my,wh-vh+my);
-  cam.x+=(Math.random()-.5)*shake;cam.y+=(Math.random()-.5)*shake;cx=Math.round(cam.x);cy=Math.round(cam.y);
+  cam.x+=(Math.random()-.5)*shake;cam.y+=(Math.random()-.5)*shake;{const [kx,ky]=nfCam();cam.x+=kx;cam.y+=ky}cx=Math.round(cam.x);cy=Math.round(cam.y);
   vX=cx+mx;vY=cy+my;mouse.wx=vX+mouse.sx/KS;mouse.wy=vY+mouse.sy/KS;
   lc.setTransform(RS,0,0,RS,0,0);lc.imageSmoothingEnabled=false;if(LW>MW*TS||LH>MH*TS)rect(0,0,LW,LH,'#0a0908');
   drawFloor(cx,cy);

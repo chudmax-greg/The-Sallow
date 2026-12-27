@@ -41,7 +41,7 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
       return;
     }
   }
-  if(z.stun>0){z.stun=Math.max(0,z.stun-dt);moveCircle(z,z.kx*dt,z.ky*dt,true);z.kx*=.85;z.ky*=.85;return}
+  if(z.stun>0){z.stun=Math.max(0,z.stun-dt);moveCircle(z,z.kx*dt,z.ky*dt,true);{const k=Math.pow(.85,dt*60);z.kx*=k;z.ky*=k}return}
   if(z.daze>0){z.daze=Math.max(0,z.daze-dt);z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.recT=0;z.lunge=null;z.dir+=Math.sin(now*3+z.id)*dt*3;moveCircle(z,Math.cos(z.dir)*14*dt,Math.sin(z.dir)*14*dt,true);return}
   if(FOL.z===z&&shadowMind(z,dt))return;
   if((NF.on||z.nf)&&nfMind(z,dt))return;

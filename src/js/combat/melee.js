@@ -56,6 +56,7 @@ function startMeleeAttack(w,chg){
   const startAngle=playerWeaponAngle(w),from=P.aim-d.arc/2,to=P.aim+d.arc/2;
   P.blocking=false;P.cd=Math.max(P.cd||0,d.cycle*mul);P.swing=0;
   P.atk={id:++atkSeq,weaponId:w.id,weapon:w,dmg:d.dmg,weight:d.weight,reach:d.reach,arc:d.arc,stamina:cost,stagger:d.stagger,knockback:d.knockback,handling:d.handling,aim:P.aim,startAngle,from,to,angle:startAngle,stage:0,stageName:ATTACK_STAGES[0],t:0,chg:chg.frac,quick:chg.quick,heavyW:d.weight>=4,durs:[d.windup*mul*(chg.quick?.7:.35),d.accel*mul,d.contact*mul,d.followThrough*mul,d.recovery*mul],cycle:d.cycle*mul,weak,hitZ:new Set(),hitOutlaws:new Set(),resolved:false};
+  if(NF.on&&d.weight>=2){P.atk.durs[3]*=NF_CFG.heavy.follow;P.atk.durs[4]*=NF_CFG.heavy.recover}
   sfx((SWING_COST[w.id]||0)>=18||w.cd>.75||chg.frac>.6?'swingH':'swing',weak?.6:1);makeNoise(P.x,P.y,(w.id==='fists'?50:90)*(P.crouch?.5:1),false);refreshCombatState();return P.atk;
 }
 // hold to wind up, release to swing. A tap is a quick, weak swing. Winding up slows you, stops you blocking, and any hit knocks it out of you.
@@ -108,7 +109,7 @@ function updateMeleeAttack(dt){
     if(atk.t+1e-7<dur)break;
     if(atk.stage>=4){P.atk=null;P.cd=0;P.swing=0;refreshCombatState();break}
     atk.stage++;atk.stageName=ATTACK_STAGES[atk.stage];atk.t=0;
-    if(atk.stage===1&&atk.chg>.5)moveCircle(P,Math.cos(atk.aim)*CHARGE_CFG.step*atk.chg,Math.sin(atk.aim)*CHARGE_CFG.step*atk.chg,false);
+    if(atk.stage===1&&atk.chg>.5){const q=(NF.on&&atk.weight>=2?NF_CFG.heavy.lunge:CHARGE_CFG.step)*atk.chg;moveCircle(P,Math.cos(atk.aim)*q,Math.sin(atk.aim)*q,false)};
     if(atk.stage===2)resolveMeleeContact(atk);
     atk.angle=attackStageAngle(atk);refreshCombatState();
   }

@@ -176,3 +176,5 @@
 - Arms stay DOWN while it walks at you. If the walk looks like an attack, nobody can read the attack.
 - Check changes with tactics, not feel alone: mashing must lose, the right answers must win, and circling or backing away must not be the best way.
 - `ARENA` puts the player's game aside and gives it back on leaving; `saveGame` refuses while it is on.
+- It has to be fair to somebody who needs half a second to see a move and answer it. A tester at 0.25 s made the first version look fine when it was not. Test at 0.45 to 0.75 s.
+- It must not turn into walking backwards while swinging. A swing plants the feet (`NF_CFG.feet`), facing one close to you can only shuffle, and the way out of a swipe is ONE step (the dodge key), not a held direction. Do not give movement back during a swing or a wind-up.
