@@ -6753,15 +6753,15 @@ function shadowMind(z,dt){if(FOL.z!==z)return false;if(z.state==='chase'||P.dead
 //   low = the crawling one rears up and throws itself along the ground. grab = arms straight out: only ever an answer to your mistake.
 // No roll makes you untouchable. A miss is a miss because you were not there.
 const NF={on:false,want:null,wantF:0,lurch:null,kx:0,ky:0,settle:0,jab:-9};
-const NF_CFG={speed:98,run:175,rush:155,patience:3,reach:62,warn:1.15,lock:.25,dodgeLock:.3,gap:[.15,.95],gapWild:[.05,1.35],wild:.35,twice:.45,wary:.9,
+const NF_CFG={speed:98,run:175,rush:155,patience:3,reach:62,warn:1.15,lock:.25,dodgeLock:.3,gap:[.15,.95],gapWild:[.05,1.35],wild:.35,twice:.45,wary:.45,
   slam:{fly:.2,go:230,front:44,half:21,open:1.5,dmg:36},
   sweep:{fly:.2,go:215,front:44,near:15,far:88,open:1.5,dmg:36},
   low:{fly:.28,go:330,front:32,half:19,open:1.6,dmg:30},
-  grab:{fly:.26,go:235,front:30,half:26,open:.7,pounce:.34,leap:400},
+  grab:{fly:.26,go:235,front:30,half:26,open:.7,pounce:.7,leap:400},
   crawl:36,crawlReach:104,headAt:.34,far:.55,
-  hurt:{body:.29,head:.36,leg:.2,first:.28,guard:.1,jab:.03,greedy:.06},reel:.95,shoved:1.5,
+  hurt:{body:.29,head:.36,leg:.2,first:.24,walk:.11,jab:.03,again:.2,down:.3},full:.6,reel:1.6,reelWalk:1,floor:1.9,shoved:1.5,
   chargeMul:.62,feet:{near:140,fwd:.8,side:.42,back:.55,hold:.3,swing:[.2,0,0,0,.18],settle:.15},
-  dodge:{speed:440,dur:.2,cost:34,cd:.12,settle:.1,keep:.38},heavy:{follow:1.35,recover:1.5,lunge:24,quick:.55}};
+  dodge:{speed:440,dur:.2,cost:34,cd:.12,settle:.1,keep:.38},heavy:{follow:1.35,recover:1.5,landed:.45,lunge:24,quick:.55}};
 const nfFits=z=>NF.on&&z.arena&&z.tgt===P&&z.hp>0;
 function nfSet(z,s,t,k){const n=z.nf||(z.nf={});n.s=s;n.t=n.d=t||0;if(k)n.k=k;n.hit=false;z.atk=0;z.atkK=null;z.lunge=null}
 function nfFace(z,k){z.dir+=angDiff(Math.atan2(P.y-z.y,P.x-z.x),z.dir)*Math.min(1,k)}
@@ -6775,12 +6775,12 @@ function nfMind(z,dt){
   z.state='chase';z.lastSeen=now;z.lk={x:P.x,y:P.y};z.path=[];z.grabT=0;z.stun=0;n.t-=dt;
   if(n.px||n.py){moveCircle(z,n.px*dt,n.py*dt,true);const k=Math.pow(.86,dt*60);n.px*=k;n.py*=k;if(Math.abs(n.px)+Math.abs(n.py)<4)n.px=n.py=0}
   if(ARENA.over){nfFace(z,dt*4);n.s='wait';return true}
-  if(n.s==='held'){nfSet(z,'reel',1.1);return true}
+  if(n.s==='held'){const a=Math.atan2(-dy,-dx);nfThrow(z,a,520,1.9);n.steady=2;return true}
   if(n.s==='close'){n.far=(n.far||0)+dt;if(d>reach){steer(z,P.x,P.y,z.crawler?sp:n.far>C.patience?C.run:n.rush?C.rush:sp,dt);nfFace(z,dt*6);return true}
-    const g=nfWild(z)?C.gapWild:C.gap;n.held=n.rush=0;nfSet(z,'wait',g[0]+Math.random()*(g[1]-g[0]));return true}
+    const g=nfWild(z)?C.gapWild:C.gap;const hot=n.rush;n.held=n.rush=0;nfSet(z,'wait',hot?.08:g[0]+Math.random()*(g[1]-g[0]));return true}
   if(n.s==='wait'){nfFace(z,dt*7);if(d>reach+34){nfSet(z,'close');return true}
     // a raised shovel makes it think twice, for a while. Your arms tire first
-    if(P.charge&&P.charge.t>=P.charge.full&&n.held<C.wary&&!z.crawler){n.held+=dt;n.t=Math.max(n.t,.12);if(d<78)moveCircle(z,-dx/d*52*dt,-dy/d*52*dt,true);else{const s=(z.id&1?1:-1)*26*dt;moveCircle(z,-dy/d*s,dx/d*s,true)}return true}
+    if(P.charge&&P.charge.t>=P.charge.full&&n.held<C.wary*(1+Math.min(3,n.shy||0))&&!z.crawler){n.held+=dt;n.t=Math.max(n.t,.12);if(d<78)moveCircle(z,-dx/d*52*dt,-dy/d*52*dt,true);else{const s=(z.id&1?1:-1)*26*dt;moveCircle(z,-dy/d*s,dx/d*s,true)}return true}
     if(d>reach)steer(z,P.x,P.y,z.crawler?sp:sp*1.2,dt);else if(d<38&&!z.crawler)moveCircle(z,-dx/d*40*dt,-dy/d*40*dt,true);
     if(n.t<=0&&d<=reach+4)nfTell(z);return true}
   const K=C[n.k];
@@ -6805,8 +6805,8 @@ function nfTell(z,k){const n=z.nf;k=k||(z.crawler?'low':P.tired?'grab':Math.rand
 function nfPounce(z){const n=z.nf;nfSet(z,'tell',NF_CFG.grab.pounce,'grab');n.quick=1;n.a=null;n.set=0;n.greed=0;sfx('nf_grab',2,z.x,z.y)}
 function nfLand(z,K){const n=z.nf,a=Math.atan2(P.y-z.y,P.x-z.x);NF.want=null;
   if(n.k==='grab'){nfSet(z,'held');P.stumble=0;startGrab(z);ARENA.grabs++;return}
-  HITBY='swipe';hurtPlayer(K.dmg,a,false,'normal');HITBY=null;hitStop=Math.max(hitStop,.1);shake=Math.max(shake,5);nfKick(a,15);nfThud(1,P);cancelCharge();cancelMeleeAttack();ARENA.hurt++;
-  if(!P.dead&&!ARENA.over){P.dodge={t:0,dur:.18,vx:Math.cos(a)*280,vy:Math.sin(a)*280};P.stag=now+.42}nfSet(z,'reel',.85);n.steady=1;n.greed=0}
+  HITBY='swipe';hurtPlayer(K.dmg,a,false,'normal');HITBY=null;hitStop=Math.max(hitStop,.1);shake=Math.max(shake,5);nfKick(a,15);nfThud(1,P);ARENA.hurt++;const mid=P.atk&&P.atk.chg>=NF_CFG.full&&P.atk.stage<3;if(!mid){cancelCharge();cancelMeleeAttack()}      /* already swinging: you take it, and so does it */
+  if(!P.dead&&!ARENA.over){if(!mid)P.dodge={t:0,dur:.12,vx:Math.cos(a)*190,vy:Math.sin(a)*190};P.stag=now+(mid?0:.2)}nfSet(z,'reel',.85);n.steady=1;n.greed=0}
 function nfMissed(z,K){const n=z.nf,d=Math.hypot(P.x-z.x,P.y-z.y),off=Math.abs(angDiff(Math.atan2(P.y-z.y,P.x-z.x),n.a));sfx('zstep',1,z.x,z.y);sfx('thud',n.k==='slam'||n.k==='low'?.6:.25,z.x,z.y);
   if(nfWild(z)&&!z.crawler&&n.k!=='grab'&&!n.again&&Math.random()<NF_CFG.twice){n.again=1;nfTell(z);return}n.again=0;
   if(d<104&&off>.55&&n.k!=='grab'||z.crawler&&d<110){nfSet(z,'open',K.open);return}
@@ -6820,26 +6820,28 @@ function nfShove(z,a){const n=z.nf;if(!NF.on||!n)return false;
   if(n.s==='tell'||n.s==='strike'){sfx('thud',.4,z.x,z.y);return true}   // an arm already on its way is not stopped by it
   n.px=Math.cos(a)*240;n.py=Math.sin(a)*240;if(n.s!=='reel')nfSet(z,'wait',.1+Math.random()*.3);sfx('shove',.7,z.x,z.y);return true}
 // a blow landing. true: it was dealt with here
-function nfHit(z,w,a,weak,h){if(!NF.on||!z.arena)return false;if(z.grabbing)return true;if(!z.nf)nfSet(z,'close');const n=z.nf,H=NF_CFG.hurt,full=!weak&&!h.quick&&(h.chg||0)>=.75,part=cursorPart(z)==='head'?'head':P.atk&&P.atk.parts&&P.atk.parts.get(z)||nfPart(z),was=n.s;let m,big=full,leg=false,hold=false;
-  if(was==='open'&&full){if(z.crawler||part==='head'&&nfHeadOn(z))m=9;else if(part==='legs'){m=H.leg;leg=true}else m=part==='head'?H.head:H.body}
-  else if(was==='tell'&&full)m=z.crawler?.6:H.first;
-  else if(was==='reel'&&!n.steady){m=H.greedy;n.greed=1;big=false;hold=true}
-  else if(full){m=H.guard;big=false;hold=true}      // it was only standing there: it takes it on the arms, and now you are off balance in front of it
+function nfHit(z,w,a,weak,h){if(!NF.on||!z.arena)return false;if(z.grabbing)return true;if(!z.nf)nfSet(z,'close');const n=z.nf,H=NF_CFG.hurt,full=!weak&&!h.quick&&(h.chg||0)>=NF_CFG.full,down=z.downT>0,part=cursorPart(z)==='head'?'head':P.atk&&P.atk.parts&&P.atk.parts.get(z)||nfPart(z),was=n.s;let m,big=full,leg=false,hold=false,floor=false,soft=false;const cheap=full&&!down&&(was==='close'||was==='wait'||was==='reel'&&!!n.steady);if(down&&n.s!=='reel')nfSet(z,'reel',.3);
+  if(was==='open'&&full&&!down){if(z.crawler||part==='head'&&nfHeadOn(z))m=9;else if(part==='legs'){m=H.leg;leg=true}else m=part==='head'?H.head:H.body}
+  else if(down&&full){m=H.down;leg=part==='legs'}
+  else if(full&&was==='reel'&&!n.steady){m=z.crawler?.6:H.again;floor=!z.crawler}      // rocked already: this one puts it on its back
+  else if(full)m=z.crawler?.6:was==='tell'||was==='strike'?H.first:H.walk;      // a full swing that lands ALWAYS rocks it, whatever it was doing. What limits you is your wind
+  else if(weak&&!h.quick&&(h.chg||0)>=NF_CFG.full&&!(was==='tell'&&n.k==='grab')){m=.03;big=true;soft=true}      // spent: it still rocks, only not for long
   else{m=(was==='open'?.09:H.jab)*(weak?.5:1);hold=true;big=false}
   const dmg=m*z.maxHp,kill=dmg>=z.hp,keep={...n};
   if(big){sfx('hit',.8,z.x,z.y);nfThud(kill?1.25:1,z);if(leg||part==='head')sfx('crunch',1,z.x,z.y);z.flashT=now+.05;hitStop=Math.max(hitStop,kill?.15:.11);shake=Math.max(shake,kill?5:3.5);nfKick(a,kill?17:12);
     for(let i=0;i<7;i++){const q=a+(Math.random()-.5)*1.2,v=R(40,130);parts.push({x:z.x+R(-5,5),y:z.y-R(4,30),vx:Math.cos(q)*v,vy:Math.sin(q)*v-15,l:R(.2,.4),c:'#8a8070'})}}
   else{sfx('thunk',.6,z.x,z.y);z.flashT=now+.04;hitStop=Math.max(hitStop,.03);shake=Math.max(shake,1.2)}
+  if(big&&!soft&&P.atk){P.atk.durs[4]*=NF_CFG.heavy.landed}const dt0=z.downT;
   hitZ(z,dmg,a,0);if(!Z.includes(z))return true;z.stun=0;z.kx=z.ky=0;z.snapT=0;z.nf=keep;
-  if(big){if(leg){z.crawler=true;z.v++}nfThrow(z,a,z.crawler?260:470,NF_CFG.reel+(leg?.35:0))}
-  else if(hold){z.nf.px=(z.nf.px||0)+Math.cos(a)*(full?110:45);z.nf.py=(z.nf.py||0)+Math.sin(a)*(full?110:45);if(full&&was!=='reel'&&was!=='strike'&&was!=='open')nfPounce(z);else nfJab(z)}
+  if(big){if(leg){z.crawler=true;z.v++;z.downT=0}if(down&&!leg){z.stun=z.downT=dt0;z.lieA=z.lieA||Math.PI/2}else{nfThrow(z,a,z.crawler?260:soft?330:540,soft?.8:cheap?NF_CFG.reelWalk:NF_CFG.reel);if(soft||cheap)z.nf.steady=2;if(cheap){z.nf.rush=1;z.nf.shy=(keep.shy||0)+1}else z.nf.shy=0;if(floor){moveCircle(z,Math.cos(a)*26,Math.sin(a)*26,true);nfSet(z,'reel',.45);z.nf.steady=1;knockDown(z,NF_CFG.floor);z.lieA=Math.cos(a)>=0?Math.PI/2:-Math.PI/2;nfThud(1.1,z);shake=Math.max(shake,5);hitStop=Math.max(hitStop,.14)}}}
+  else if(hold){z.nf.px=(z.nf.px||0)+Math.cos(a)*(full?110:45);z.nf.py=(z.nf.py||0)+Math.sin(a)*(full?110:45);nfJab(z)}
   return true}
 // a tap of the shovel, landed or not, in its face: it goes for you now. With the whole of its warning, as always
 function nfJab(z){const n=z.nf;if(n&&n.s==='wait'&&Math.hypot(P.x-z.x,P.y-z.y)<NF_CFG.reach+24)n.t=Math.min(n.t,.04)}
 // a big swing that met nothing. You go after it, and so does the shovel
 function nfWhiff(atk){if(!NF.on)return;const big=atk.chg>=.4&&!atk.quick;for(const z of Z){if(!z.nf)continue;const d=Math.hypot(z.x-P.x,z.y-P.y);if(!big){nfJab(z);continue}
-    if(d<130&&z.nf.s!=='open'&&z.nf.s!=='tell'&&z.nf.s!=='strike'){if(z.nf.s==='reel'){if(!z.nf.steady||z.nf.t<.5)z.nf.greed=1}else nfPounce(z)}}
-  if(!big)return;P.stumble=now+.85;atk.durs[4]=Math.max(atk.durs[4],.85);NF.lurch={t:0,a:atk.aim};nfRec('drag',{at:.4,len:.8,v:.6,rate:1.25},P);sfx('scrape_nf',1.9,P.x,P.y);shake=Math.max(shake,2.5);nfKick(atk.aim,7)}
+    if(d<130&&z.nf.s!=='open'&&z.nf.s!=='tell'&&z.nf.s!=='strike'){if(z.downT>0)continue;if(z.nf.s==='reel'){if(z.nf.steady)z.nf.greed=1}else nfPounce(z)}}
+  if(!big)return;P.stumble=now+.5;atk.durs[4]=.5;NF.lurch={t:0,a:atk.aim};nfRec('drag',{at:.4,len:.8,v:.6,rate:1.25},P);sfx('scrape_nf',1.9,P.x,P.y);shake=Math.max(shake,2.5);nfKick(atk.aim,7)}
 // ---- your side of it. A key pressed a little early is kept and done as soon as it can be
 function nfDodge(){if(P.dead||P.grabs.length||ARENA.over)return;const mx=(K.KeyD?1:0)-(K.KeyA?1:0),my=(K.KeyS?1:0)-(K.KeyW?1:0),a=mx||my?Math.atan2(my,mx):P.aim+Math.PI;
   if(P.tired||P.st<=0){sfx('cloth',.5);return}
@@ -6850,7 +6852,7 @@ function nfRoll(a){const S=NF_CFG.dodge;NF.want=null;if(P.atk)cancelMeleeAttack(
   P.dodge={t:0,dur:S.dur,vx:Math.cos(a)*S.speed,vy:Math.sin(a)*S.speed};P.iframe=0;P.dodgeCd=now+S.dur+S.cd;NF.settle=now+S.dur+S.settle;sfx('whoosh');sfx(surfOf(P.x,P.y),.8);sfx('cloth',.6);
   for(let i=0;i<8;i++)parts.push({x:P.x+R(-6,6),y:P.y,vx:-Math.cos(a)*R(20,70)+R(-20,20),vy:-Math.sin(a)*R(20,70)+R(-20,20),l:.3,c:'#6a5e4c'});refreshCombatState()}
 function nfMine(dt){if(!NF.on)return;const w=NF.want;if(w){if(w.by<now)NF.want=null;else if(!(P.dodge||P.shoveT>0||P.stumble>now||P.stag>now||(P.dodgeCd||0)>now||P.atk&&P.atk.stage>0||P.tired||P.grabs.length)){const mx=(K.KeyD?1:0)-(K.KeyA?1:0),my=(K.KeyS?1:0)-(K.KeyW?1:0);nfRoll(mx||my?Math.atan2(my,mx):w.a)}}
-  if(NF.lurch){const l=NF.lurch;l.t+=dt;if(l.t>.85||!(P.stumble>now))NF.lurch=null;else{const v=150*Math.max(0,1-l.t/.45);if(v)moveCircle(P,Math.cos(l.a)*v*dt,Math.sin(l.a)*v*dt,false);if(Math.random()<dt*26)parts.push({x:P.x+Math.cos(l.a)*26+R(-4,4),y:P.y+Math.sin(l.a)*20+R(-2,2),vx:R(-20,20),vy:R(-22,-4),l:R(.2,.4),c:'#6a5e4c'})}}
+  if(NF.lurch){const l=NF.lurch;l.t+=dt;if(l.t>.5||!(P.stumble>now))NF.lurch=null;else{const v=150*Math.max(0,1-l.t/.3);if(v)moveCircle(P,Math.cos(l.a)*v*dt,Math.sin(l.a)*v*dt,false);if(Math.random()<dt*26)parts.push({x:P.x+Math.cos(l.a)*26+R(-4,4),y:P.y+Math.sin(l.a)*20+R(-2,2),vx:R(-20,20),vy:R(-22,-4),l:R(.2,.4),c:'#6a5e4c'})}}
   // it is solid. You go round it, not through
   for(const z of Z){if(!z.nf||z.grabbing||z.downT>0)continue;const dx=P.x-z.x,dy=P.y-z.y,d=Math.hypot(dx,dy),m=z.r+P.r-1;if(d<m){const q=d||1;moveCircle(P,(d?dx/q:1)*(m-d),(dy/q)*(m-d),false)}}}
 // ---- weight
@@ -6859,14 +6861,14 @@ function nfFeet(mx,my,sprint){if(!NF.on)return 1;const F=NF_CFG.feet;if(P.atk)re
 const nfKick=(a,k)=>{NF.kx+=Math.cos(a)*k;NF.ky+=Math.sin(a)*k*.7};
 function nfCam(){const x=NF.kx,y=NF.ky,t=performance.now(),k=Math.pow(.8,Math.min(6,(t-(NF.ct||t))/16.7));NF.ct=t;NF.kx*=k;NF.ky*=k;if(Math.abs(NF.kx)+Math.abs(NF.ky)<.2)NF.kx=NF.ky=0;return[x,y]}
 // how you stand after a miss: bent forward over the end of it, shovel on the ground
-function nfHeroOff(){const l=NF.lurch;if(!NF.on||!l)return[0,0];const k=Math.sin(Math.min(1,l.t/.85)*Math.PI);return[Math.round(Math.cos(l.a)*9*k+Math.sin(l.t*24)*1.5),Math.round(4*k)]}
+function nfHeroOff(){const l=NF.lurch;if(!NF.on||!l)return[0,0];const k=Math.sin(Math.min(1,l.t/.5)*Math.PI);return[Math.round(Math.cos(l.a)*9*k+Math.sin(l.t*24)*1.5),Math.round(4*k)]}
 // how it stands
 function nfPose(z){const n=z.nf;if(!NF.on||!n||z.grabbing||z.downT>0||z.hp<=0)return null;const e=n.d-n.t,cr=z.crawler?{crawl:1}:{},walk=z.moving?1+Math.floor(z.walk/ZED_CFG.run)%8:0;
   if(z.crawler){if(n.s==='tell')return n.k==='grab'?{id:'fists',up:'pj',o:{crawl:1,shout:1}}:{id:'hoe',up:'ah',o:{crawl:1,shout:1}};if(n.s==='strike')return{id:'fists',up:'pj',o:{crawl:1,shout:1}};return{id:'hoe',up:'af',o:{crawl:1,hy:z.moving?Math.floor(z.walk/7)%2:n.s==='open'?1:0}}}
   if(n.s==='tell')return n.k==='slam'?{id:'hoe',up:'ah',o:{shout:1,ang:-6}}:n.k==='sweep'?{id:'hammer',up:'hh',o:{shout:1,sink:2}}:{id:'fists',up:'pj',o:{shout:1,sink:3,ang:6}};
   if(n.s==='strike')return n.k==='slam'?{id:'hoe',up:'as',leg:4,o:{shout:1,ang:8,sink:3}}:n.k==='sweep'?{id:'hammer',up:'hs',leg:4,o:{shout:1}}:{id:'fists',up:'pj',leg:4,o:{shout:1,ang:8}};
   if(n.s==='open')return e<=NF_CFG.headAt?{id:'hoe',up:'af',o:{sink:7,stoop:1,ang:14}}:n.k==='sweep'?{id:'hammer',up:'hf',o:{sink:1,hy:e*8%2<1?1:0}}:{id:'hoe',up:'af',o:{sink:1,hy:e*8%2<1?1:0}};
-  if(n.s==='reel')return n.steady?{id:'fists',up:null,o:{stoop:1}}:{id:'fists',up:'pg',o:{sink:2,hy:1}};
+  if(n.s==='reel')return n.steady===1?{id:'fists',up:null,o:{stoop:1}}:{id:'fists',up:'pg',o:{sink:2,hy:1}};
   return{id:'fists',up:null,leg:walk,o:{hy:1,stoop:1}}}
 // where its head is from where it stands: bent over, it hangs low and out in front. Aiming goes by this, so what you see is what you hit
 function nfHead(z){if(NF.on&&nfOpen(z)&&!z.crawler){const c=Math.cos(z.dir),s=Math.sin(z.dir);return nfHeadOn(z)?[c*25,-37+s*10,14]:[c*15,-49+s*6,12]}return[0,-57,NF.on?11:9]}
@@ -6877,7 +6879,7 @@ function nfLean(z){const n=z.nf;if(!NF.on||!n||z.grabbing)return null;const e=n.
   if(n.s==='tell'){const b=n.k==='grab'?5*u:-(n.k==='low'?5:8)*Math.sin(Math.min(1,u*1.9)*Math.PI/2),j=u>.62?Math.round(Math.sin(now*60)):0;
     if(n.k==='sweep')return[c*b*.5-s*n.side*6*Math.min(1,u*2)+j,s*b*.3+c*n.side*3*Math.min(1,u*2)];return[c*b+j,s*b*.5+(n.k==='slam'?-3*u:0)]}
   if(n.s==='strike')return[c*8,s*4];if(n.s==='open')return e<=NF_CFG.headAt?[c*9,s*5+3]:[c*4+Math.sin(now*9)*2,s*2];
-  if(n.s==='reel'&&!n.steady&&n.ha!=null&&!z.crawler){const o=e<.12?e/.12:Math.max(0,1-(e-.12)/(n.d*.62));return[Math.cos(n.ha)*7*o,Math.sin(n.ha)*4*o-3*o,.42*o,Math.cos(n.ha)>=0?1:-1]}return null}
+  if(n.s==='reel'&&n.steady!==1&&n.ha!=null&&!z.crawler){const o=e<.12?e/.12:Math.max(0,1-(e-.12)/(n.d*.62));return[Math.cos(n.ha)*7*o,Math.sin(n.ha)*4*o-3*o,.6*o,Math.cos(n.ha)>=0?1:-1]}return null}
 // ---- sound. Recordings already in the game, cut and slowed, and made ones for its voice: each attack has its own
 function nfRec(k,o,at){const b=sndBuf(k);if(!b||!AC||MUTED)return;const t=AC.currentTime,s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter(),p=AC.createStereoPanner(),len=Math.min(o.len,b.duration-o.at)/(o.rate||1);s.buffer=b;s.playbackRate.value=o.rate||1;f.type='lowpass';f.frequency.value=o.lp||9000;p.pan.value=clamp((at.x-P.x)/420,-1,1)*.7;
   g.gain.setValueAtTime(o.v,t);g.gain.setValueAtTime(o.v,t+len*.6);g.gain.linearRampToValueAtTime(0,t+len);s.connect(f);f.connect(g);g.connect(p);p.connect(MASTER);s.start(t,o.at);s.stop(t+len+.02)}

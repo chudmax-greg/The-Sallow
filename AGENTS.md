@@ -175,7 +175,9 @@
 - When it winds up there are three answers: back off (safe, wins nothing), dodge past it (costs stamina, direction matters), or land a full swing before it does. Each must stay worth using. An opening then gives a choice: head (first `headAt` seconds, kills), leg (cripples), shove (room to run).
 - `NF_CFG.warn` is the length of every warning and is never shortened. Vary the gaps between attacks instead.
 - No roll makes you untouchable. The zombie is solid and its line is fixed before it strikes, so a well-timed dodge the right way must ALWAYS clear it. A sweep covers the side the raised arm is drawn on (`nfDir8`): change the picture and the safe side changes with it.
-- Grabs are never random: a big swing that meets nothing, swinging again while it reels, a full swing at one that is only standing there, or running out of stamina.
+- A full swing that lands ALWAYS rocks it, whatever it was doing (his words: landing a heavy melee should feel rewarding). A second while it reels from a hit in its attack or an opening puts it on its back. Never make it shrug off a full swing; stamina is what limits you.
+- He staggers less than it does. A hit costs him .2 s, a miss .5 s.
+- Grabs are never random: a big swing that meets nothing, or running out of stamina.
 - No icons, floating text or on-screen instructions: `floatAt` and `msg` are silent while it is on.
 - Aim goes by where the head is drawn (`nfHead`), which is low and forward when it is bent over.
 - Test at human reactions (.45 to .75 s), never faster. Mashing, standing and circling lose; only backing up stalls; dodge-only and swing-first-only do clearly worse than mixing.
