@@ -289,6 +289,16 @@ function crawl(o,d,wy){const up=fresh(),lg=fresh(),sk=M();for(let i=0;i<N;i++)sk
 const TONE=[1,.8,.66,.55],DARK=TONE.map(k=>{const m=new Map();if(k<1)for(const c of [...SAL,0x3a2820])m.set(c,mix2(c,0x3a2a20,.12,k));return m});
 let EYES=[];
 // how the head sits: hung forward off the shoulders, never quite straight
+// down on one knee: everything above the belt drops by the length of a shin, and new legs go under it in the colours he already has on.
+// d: 0 toward you, 1 half left, 2 left, 3 half away, 4 away (the others are mirrored). Front leg first: hip, knee, foot; then the one on the ground: hip, knee, toe
+const KNEEL=[[[62,91],[59,90],[59,99],[72,91],[74,100],[74,98]],[[64,91],[54,91],[53,99],[71,92],[73,100],[80,97]],[[65,91],[53,91],[52,99],[69,92],[71,100],[83,100]],[[64,91],[57,89],[56,95],[70,92],[72,99],[79,101]],[[62,91],[60,90],[60,95],[72,91],[74,97],[74,101]]];
+function kneel(o,d,wy){const cut=Math.round(wy)+3,drop=13,r=fresh(),pick=(y0,y1)=>{const c=[];for(let y=y0;y<y1;y++)for(let x=50;x<86;x++){const v=o[px(x,y)];if(v>=0&&v!==K)c.push(v)}c.sort((a,b)=>lum(a)-lum(b));const at=k=>c.length?c[Math.min(c.length-1,Math.floor(c.length*k))]:0x3a3028;return[at(.15),at(.5),at(.85)]},T=pick(84,94),B=pick(98,103);
+  const limb=(a,b,r0,r1,C)=>{const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1]))*2+1;for(let k=0;k<=n;k++){const u=k/n,X=a[0]+(b[0]-a[0])*u,Y=a[1]+(b[1]-a[1])*u,R=r0+(r1-r0)*u;for(let y=Math.ceil(Y-R);y<=Y+R;y++)for(let x=Math.ceil(X-R);x<=X+R;x++){if(y>103||y<0)continue;const e=((x-X)**2+(y-Y)**2)/(R*R);if(e<=1){const s=(x-X)*.6+(y-Y);r[px(x,y)]=s>R*.45?C[0]:s<-R*.4?C[2]:C[1]}}}};
+  const [h1,k1,f1,h2,k2,f2]=KNEEL[d],toe=[-1,-5,-7,-4,0][d],back=[0,3,4,2,0][d];
+  if(d<3){limb(h2,k2,4,3.6,T);limb(k2,[f2[0]-back,f2[1]],3.2,2.8,T);limb([f2[0]-back,f2[1]],f2,3,2.6,B)}
+  limb(h1,k1,4,4,T);limb(k1,f1,3.8,3,T);limb([f1[0],f1[1]+1],[f1[0]+toe,f1[1]+2],3,2.4,B);
+  if(d>2){limb(h2,k2,4,3.8,T);limb(k2,f2,3.4,3,T);limb(f2,[f2[0]+back,f2[1]],3.2,3,B)}
+  for(let y=0;y<cut;y++)for(let x=0;x<W;x++){const v=o[px(x,y)];if(v>=0&&y+drop<H)r[px(x,y+drop)]=v}ring(r);return r}
 function zedCell(q,S){if(q.d>4&&!q.armed&&!q.arm1){const r=mirror(zedCell({...q,d:8-q.d},S));EYES=EYES.map(([x,y])=>[W-1-x,y]);return r}   // their hands are empty, so right is simply left turned round
   const flip=q.d>4,d=flip?8-q.d:q.d,A=S.get(q.id),lg=S.get('legs'),bob=q.leg?BOB[q.leg-1]:0,f=flip!==!!q.f.flip?{...q.f,flip}:q.f,z=f.zed;let a=fresh(),dx=0,dy=0,m;
   const L=fresh();blit(L,lg,lg.m[q.d+''+q.leg],0,0);if(q.up){a=L.slice();dx=q.dx||0;dy=(q.dy||0)+bob;m=A.m[q.d+q.up]}else m=A.m[q.d+(q.leg?'w'+(q.leg-1):'i'+(q.fr||0))];
@@ -309,7 +319,7 @@ function zedCell(q,S){if(q.d>4&&!q.armed&&!q.arm1){const r=mirror(zedCell({...q,
   for(let y=0;y<H;y++){const Y=y+hy;if(Y<0||Y>=H||d===4&&st&&y>=52)continue;for(let x=0;x<W;x++){const X=x+hx_;if(X<0||X>=W)continue;const c=hd[px(x,y)];if(c>=0)o[px(X,Y)]=c}}
   if(ov&&!q.nohead)front(o,ov,f,R4(f.top),SKIN[9]);ring(o);
   for(const c of comps((()=>{const m=M();for(let i=0;i<N;i++)m[i]=o[i]>=0?1:0;return m})(),1))if(c.length<22)for(const i of c)o[i]=-1;
-  if(q.crawl)o=crawl(o,d,wy0);const tn=DARK[z.tone||0];if(tn.size)for(let i=0;i<N;i++){const c=tn.get(o[i]);if(c!==undefined)o[i]=c}
+  if(q.crawl)o=crawl(o,d,wy0);else if(q.kneel){o=kneel(o,d,wy0);EYES=EYES.map(([x,y])=>[x,y+13])}const tn=DARK[z.tone||0];if(tn.size)for(let i=0;i<N;i++){const c=tn.get(o[i]);if(c!==undefined)o[i]=c}
   if(flip){o=mirror(o);EYES=EYES.map(([x,y])=>[W-1-x,y])}EYES=EYES.map(([x,y])=>[x,y+(q.sink||0)]);for(let k=0;k<(q.sink||0);k++){const y=SINK[k%SINK.length];o.copyWithin(W,0,y*W);o.fill(-1,0,W)}return o}
 // ---- one finished frame, from the survivor's own sheets. S: his sheets by id {m,o,w,d}. q: {fid,f,id,d (0-7),up,leg,fr,dx,dy,sink,dead}
 const BOB=[1,1,0,0,1,1,0,0],SINK=[86,92,83,95,80,89,78,98,74,71,68];

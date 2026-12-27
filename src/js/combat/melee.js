@@ -49,19 +49,19 @@ function attackStageAngle(atk){
 }
 function startMeleeAttack(w,chg){
   if(meleeBroken(w))return null;chg=chg||{quick:false,frac:0};
-  const d=meleeDef(w),worn=wornMelee(w),cost=Math.round(d.stamina*(worn?1.5:1)*(chg.quick?.75:1+.7*chg.frac)),weak=P.tired||P.st<(NF.on?cost*.5:cost),mul=weak?STAM_CFG.exhaustStageMul:1;
+  const d=meleeDef(w),worn=wornMelee(w),C=NF.on?classOf(w.id):null,cost=C?Math.round(100/C.swings*(chg.quick?.35:.35+.65*chg.frac)):Math.round(d.stamina*(worn?1.5:1)*(chg.quick?.75:1+.7*chg.frac)),weak=P.tired||P.st<(NF.on?cost*.5:cost),mul=weak?STAM_CFG.exhaustStageMul:1;
   P.st=Math.max(0,P.st-cost);P.stDelay=STAM_CFG.regenDelay;fatigue(cost*.15);
   if(worn&&!DUR_FLAGS.worn.has(w)){DUR_FLAGS.worn.add(w);msg(`Your ${w.name.toLowerCase()} is worn. It hits softer and tires you faster. Use a repair kit.`)}
   if(weak&&now-(P.weakMsgT||-9)>4){P.weakMsgT=now;floatAt(P.x,P.y-84,'WINDED','#a89a80')}
   const startAngle=playerWeaponAngle(w),from=P.aim-d.arc/2,to=P.aim+d.arc/2;
   P.blocking=false;P.cd=Math.max(P.cd||0,d.cycle*mul);P.swing=0;
-  P.atk={id:++atkSeq,weaponId:w.id,weapon:w,dmg:d.dmg,weight:d.weight,reach:d.reach,arc:d.arc,stamina:cost,stagger:d.stagger,knockback:d.knockback,handling:d.handling,aim:P.aim,startAngle,from,to,angle:startAngle,stage:0,stageName:ATTACK_STAGES[0],t:0,chg:chg.frac,quick:chg.quick,heavyW:d.weight>=4,durs:[d.windup*mul*(chg.quick?.7:.35),d.accel*mul,d.contact*mul,d.followThrough*mul,d.recovery*mul],cycle:d.cycle*mul,weak,hitZ:new Set(),hitOutlaws:new Set(),resolved:false};
-  if(NF.on){P.atk.parts=new Map(Z.filter(z=>z.nf).map(z=>[z,nfPart(z)]));const q=chg.quick||chg.frac<.4;P.atk.durs[3]*=q?NF_CFG.heavy.quick:NF_CFG.heavy.follow;P.atk.durs[4]*=q?NF_CFG.heavy.quick:NF_CFG.heavy.recover}
-  sfx((SWING_COST[w.id]||0)>=18||w.cd>.75||chg.frac>.6?'swingH':'swing',weak?.6:1);makeNoise(P.x,P.y,(w.id==='fists'?50:90)*(P.crouch?.5:1),false);refreshCombatState();return P.atk;
+  P.atk={id:++atkSeq,weaponId:w.id,weapon:w,dmg:d.dmg,weight:d.weight,reach:d.reach,arc:C?C.arc:d.arc,cls:C,stamina:cost,stagger:d.stagger,knockback:d.knockback,handling:d.handling,aim:P.aim,startAngle,from,to,angle:startAngle,stage:0,stageName:ATTACK_STAGES[0],t:0,chg:chg.frac,quick:chg.quick,heavyW:d.weight>=4,durs:[d.windup*mul*(chg.quick?.7:.35),d.accel*mul,d.contact*mul,d.followThrough*mul,d.recovery*mul],cycle:d.cycle*mul,weak,hitZ:new Set(),hitOutlaws:new Set(),resolved:false};
+  if(NF.on){P.atk.parts=new Map(Z.filter(z=>z.nf).map(z=>[z,nfPart(z)]));const q=chg.quick||chg.frac<.4;P.atk.durs=C.durs.map((t,i)=>t*mul*(q&&i>2?.6:1));P.atk.from=P.aim-C.arc/2;P.atk.to=P.aim+C.arc/2}
+  if(C)sfx(C===WCLASS.stab?'wc_swing_stab':C===WCLASS.blade?'wc_swing_blade':'wc_swing_club',(chg.quick?.7:1)*(weak?.6:1)*1.4);else sfx((SWING_COST[w.id]||0)>=18||w.cd>.75||chg.frac>.6?'swingH':'swing',weak?.6:1);makeNoise(P.x,P.y,(w.id==='fists'?50:90)*(P.crouch?.5:1),false);refreshCombatState();return P.atk;
 }
 // hold to wind up, release to swing. A tap is a quick, weak swing. Winding up slows you, stops you blocking, and any hit knocks it out of you.
 const CHARGE_CFG={tap:.15,base:.35,perWeight:.17,moveMul:.4,overDrain:12,tapDmg:.7,tapPoise:.6,maxDmg:1,maxPoise:1.2,maxKnock:.5,step:14,whiffAt:.5,whiffTime:.6,whiffRec:.35,finishAt:.8};
-const chargeFull=w=>(NF.on?NF_CFG.chargeMul:1)*(CHARGE_CFG.base+((MELEE[w.id]||w).weight||2)*CHARGE_CFG.perWeight);
+const chargeFull=w=>NF.on?classOf(w.id).charge*(P.tired?1.8:1):(NF.on?NF_CFG.chargeMul:1)*(CHARGE_CFG.base+((MELEE[w.id]||w).weight||2)*CHARGE_CFG.perWeight);
 const playerOpen=()=>!!(P.charge||(P.atk&&P.atk.stage>=3)||(P.stumble>now));
 function canSwing(){return !(P.downT>now||P.cd>0||P.action||P.dead||P.dodge||P.atk||(P.grabs&&P.grabs.length)||(P.shoveT>0)||(P.stumble>now)||(P.stag>now)||(DICE&&DICE.phase!=='show'))}
 function beginCharge(){const w=curW();if(!w||w.type!=='melee'||P.charge||!canSwing())return;if(meleeBroken(w)){if(mouse.fresh){sfx('dry');msg(`Your ${w.name.toLowerCase()} is broken. Repair it at a workbench or with a repair kit.`)}P.cd=.4;return}
@@ -69,7 +69,7 @@ function beginCharge(){const w=curW();if(!w||w.type!=='melee'||P.charge||!canSwi
 function cancelCharge(){if(!P.charge)return;P.charge=null;refreshCombatState()}
 function tickCharge(dt){const c=P.charge;if(!c)return;if(curW()!==c.w||P.dead||P.grabs.length||P.dodge){cancelCharge();return}
   c.t+=dt;if(!c.rung&&c.t>=c.full){c.rung=true;sfx('thud',.3);sfx('swing',.25)}
-  if(c.t>c.full){P.st=Math.max(0,P.st-CHARGE_CFG.overDrain*dt);P.stDelay=Math.max(P.stDelay||0,.3);if(P.st<=0)releaseCharge()}}
+  if(c.t>c.full){P.st=Math.max(0,P.st-(NF.on?classOf(c.w.id).drain:CHARGE_CFG.overDrain)*dt);P.stDelay=Math.max(P.stDelay||0,.3);if(P.st<=0)releaseCharge()}}
 function releaseCharge(){const c=P.charge;if(!c)return;P.charge=null;const quick=c.t<CHARGE_CFG.tap,frac=quick?0:clamp((c.t-CHARGE_CFG.tap)/Math.max(.05,c.full-CHARGE_CFG.tap),0,1);startMeleeAttack(c.w,{quick,frac})}
 // fight fatigue: every swing, block, shove and dodge wears down how much wind you have; it only comes back once you are clear of the fight
 function fatigue(n){P.stMax=Math.max(50,(P.stMax||100)-n);if(P.st>P.stMax)P.st=P.stMax;P.fightT=now}
@@ -95,12 +95,13 @@ function applyEnvImpact(w,atk,env){
 function resolveMeleeContact(atk){
   if(!atk)return;atk.resolved=true;atk.live=true;const w=atk.weapon;if(!w||meleeBroken(w))return;
   const x=P.x,y=P.y,wear=meleeWear(w);let hit=false;
-  for(const z of [...Z]){if(!Z.includes(z)||atk.hitZ.has(z))continue;if(!swingTouches(z,x,y,atk))continue;if(!los(x,y,z.x,z.y))continue;atk.hitZ.add(z);meleeHit(z,w,Math.atan2(z.y-y,z.x-x),atk.weak,{px:x,py:y,aim:atk.aim,chg:atk.chg,quick:atk.quick});hit=true}
+  if(NF.on&&!atk.met&&!atk.envHit&&!atk.quick&&atk.chg>=.4){const env=swingCaught(atk,atk.cls);if(env){atk.envHit=env;atk.caught=1;applyEnvImpact(w,atk,env)}}if(atk.caught)return;
+  for(const z of atk.cls&&atk.cls.one?[...Z].sort((a,b)=>dist(P,a)-dist(P,b)):[...Z]){if(atk.cls&&atk.cls.one&&atk.met||hit&&atk.cls&&atk.cls.one)break;if(!Z.includes(z)||atk.hitZ.has(z))continue;if(!swingTouches(z,x,y,atk))continue;if(!los(x,y,z.x,z.y))continue;atk.hitZ.add(z);meleeHit(z,w,Math.atan2(z.y-y,z.x-x),atk.weak,{px:x,py:y,aim:atk.aim,chg:atk.chg,quick:atk.quick});hit=true}
   for(const o of [...OUTLAWS]){if(o.dead||atk.hitOutlaws.has(o))continue;const oy=o.y-24;if(!meleeContact(x,y,atk.aim,atk.reach,atk.arc,o.x,oy,13))continue;if(!los(x,y,o.x,oy))continue;atk.hitOutlaws.add(o);hitOutlaw(o,w.dmg*wear.dmg*(atk.weak?.5:1),Math.atan2(oy-y,o.x-x));hit=true}
   if(hit&&!atk.met){atk.met=true;applyWeaponWear(w,'infected');if(atk.chg>.5&&Math.random()<.5&&!meleeBroken(w))applyWeaponWear(w,'infected')}
   if(!atk.met&&!atk.envHit){const env=meleeEnvContact(x,y,atk.aim,atk.reach,atk.arc);if(env){atk.envHit=env;applyEnvImpact(w,atk,env)}}
 }
-function meleeOver(atk){if(!atk.live)return;atk.live=false;if(!atk.met&&!atk.envHit){
+function meleeOver(atk){if(!atk.live)return;atk.live=false;if(!atk.met&&(!atk.envHit||atk.caught)){
     if(NF.on)nfWhiff(atk);
     else if(atk.chg>=CHARGE_CFG.whiffAt||(atk.heavyW&&!atk.quick)){P.stumble=now+CHARGE_CFG.whiffTime;atk.durs[4]+=CHARGE_CFG.whiffRec;sfx(surfOf(P.x,P.y),.9);sfx('zstep',.5);shake=Math.max(shake,2)}}
 }
@@ -115,7 +116,7 @@ function updateMeleeAttack(dt){
     if(atk.stage===3)meleeOver(atk);
     if(atk.stage>=4){P.atk=null;P.cd=0;P.swing=0;refreshCombatState();break}
     atk.stage++;atk.stageName=ATTACK_STAGES[atk.stage];atk.t=0;
-    if(atk.stage===1&&atk.chg>.5){const q=(NF.on&&atk.weight>=2?NF_CFG.heavy.lunge:CHARGE_CFG.step)*atk.chg;moveCircle(P,Math.cos(atk.aim)*q,Math.sin(atk.aim)*q,false)};
+    if(atk.stage===1&&atk.chg>.5){const q=(atk.cls?atk.cls.lunge:CHARGE_CFG.step)*atk.chg;moveCircle(P,Math.cos(atk.aim)*q,Math.sin(atk.aim)*q,false)};
     if(atk.stage===2)resolveMeleeContact(atk);
     atk.angle=attackStageAngle(atk);refreshCombatState();
   }

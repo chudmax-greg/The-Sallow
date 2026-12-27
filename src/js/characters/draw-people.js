@@ -27,9 +27,9 @@ function folkPump(){if(FKS.wk){while(FKS.busy<FOLK_CFG.flight*FKS.wk.n&&FKS.q0.l
 // what a person wears, worked out once for each look
 function folkFit(L,apron){let F=FOLK_OF.get(L);if(!F||F.apron!==!!apron){F={fid:++FKS.ids,apron:!!apron,f:FOLK.fitOf(L,apron),last:null,x:null,y:0,dist:0,mvT:-9,back:0};FOLK_OF.set(L,F)}return F}
 // ask for a frame. Now (it is about to be shown) goes to the front of the line, behind anyone not seen at all yet; soon goes to the back
-function folkCell(F,id,d,up,leg,fr,o,soon){o=o||{};const dx=o.dx||0,dy=o.dy||0,sink=o.sink||0,k=F.fid+'|'+id+d+(up||'')+'|'+leg+'|'+fr+'|'+dx+'|'+dy+'|'+sink+(o.dead?'x':'')+(o.nohead?'n':'')+(F.zed?'|'+[o.stoop,o.hy,o.ang,o.shout,o.armed,o.arm1,o.crawl]:'');
+function folkCell(F,id,d,up,leg,fr,o,soon){o=o||{};const dx=o.dx||0,dy=o.dy||0,sink=o.sink||0,k=F.fid+'|'+id+d+(up||'')+'|'+leg+'|'+fr+'|'+dx+'|'+dy+'|'+sink+(o.dead?'x':'')+(o.nohead?'n':'')+(F.zed?'|'+[o.stoop,o.hy,o.ang,o.shout,o.armed,o.arm1,o.crawl,o.kneel]:'');
   const c=FKS.cells.get(k);if(c)return c;if(c===0||!folkReady(id))return null;if(!HERO_ART[id].m[d+(up||(leg?'w'+(leg-1):'i'+fr))])return null;
-  if(!FKS.wait.has(k)){FKS.wait.set(k,{fid:F.fid,f:F.f,id,d,up,leg,fr,dx,dy,sink,dead:!!o.dead,nohead:!!o.nohead,stoop:o.stoop,hy:o.hy,ang:o.ang,shout:o.shout,armed:o.armed,arm1:o.arm1,crawl:o.crawl});!F.last&&!soon?FKS.q0.push(k):soon?FKS.q.push(k):FKS.q.unshift(k)}folkPump();return null}
+  if(!FKS.wait.has(k)){FKS.wait.set(k,{fid:F.fid,f:F.f,id,d,up,leg,fr,dx,dy,sink,dead:!!o.dead,nohead:!!o.nohead,stoop:o.stoop,hy:o.hy,ang:o.ang,shout:o.shout,armed:o.armed,arm1:o.arm1,crawl:o.crawl,kneel:o.kneel});!F.last&&!soon?FKS.q0.push(k):soon?FKS.q.push(k):FKS.q.unshift(k)}folkPump();return null}
 // the frame to show now, or the last one while it is being made. A person seen for the first time also gets the rest of the walk ordered
 function folkGet(F,id,d,up,leg,fr,o){const c=folkCell(F,id,d,up,leg,fr,o);if(c){F.last=c;F.lastD=d;if(!up&&leg&&FKS.wk)for(let i=1;i<3;i++)folkCell(F,id,d,null,(leg-1+i)%8+1,0,null,1);return c}
   if(F.lastD!==d&&!up){for(let i=1;i<9;i++){const q=FKS.cells.get(F.fid+'|'+id+d+'|'+i+'|0|0|0|0');if(q)return q}}return F.last}

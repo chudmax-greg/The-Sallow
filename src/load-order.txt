@@ -90,6 +90,7 @@ npcs/traces.js
 zombies/follower.js
 combat/new-fight.js
 combat/hit-shapes.js
+combat/weapon-classes.js
 world/drifter-marks.js
 npcs/the-fallen.js
 items/looting.js
