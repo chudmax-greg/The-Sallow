@@ -186,7 +186,7 @@
 - One knee is made from the other poses with new legs (`kneel` in `dress-people.js`).
 - Hands (`nfHands`): hold right to raise, left to swing, let go of right to lower it with nothing spent. Left alone is a jab.
 - Limbs: the first good hit to a leg or arm spoils it for good (limps; no grab, weaker blow), the next takes it, the sledge does it in one. Aim is forgiving (`ON_NEAR`): a near miss with the cursor counts.
-- Easy to survive, hard to master (his words: fun but difficult, and rewarding to learn). Never make a landed hit worth almost nothing to beat a bad habit: he landed about 30 stabs and lost once, and that was wrong. Judge it with a beginner who does not know the rules as well as a skilled player.
+- Easy to survive, hard to master (his words: fun but difficult, and rewarding to learn). Never make a landed hit worth almost nothing to beat a bad habit: he landed about 30 stabs and lost once, and that was wrong. If a habit is too strong make it slower, not useless. Judge it with a beginner who does not know the rules as well as a skilled player.
 - A roll in the last moment (`sharp`) gives the stamina back and a longer opening.
 - It shows how hurt it is: stooped and slower under 60%, worse under 30%. The number shows only with the hit shapes on.
 

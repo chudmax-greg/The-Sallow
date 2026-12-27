@@ -6168,7 +6168,7 @@ function startMeleeAttack(w,chg){
   const startAngle=playerWeaponAngle(w),from=P.aim-d.arc/2,to=P.aim+d.arc/2;
   P.blocking=false;P.cd=Math.max(P.cd||0,d.cycle*mul);P.swing=0;
   P.atk={id:++atkSeq,weaponId:w.id,weapon:w,dmg:d.dmg,weight:d.weight,reach:d.reach,arc:C?C.arc:d.arc,cls:C,stamina:cost,stagger:d.stagger,knockback:d.knockback,handling:d.handling,aim:P.aim,startAngle,from,to,angle:startAngle,stage:0,stageName:ATTACK_STAGES[0],t:0,chg:chg.frac,quick:chg.quick,heavyW:d.weight>=4,durs:[d.windup*mul*(chg.quick?.7:.35),d.accel*mul,d.contact*mul,d.followThrough*mul,d.recovery*mul],cycle:d.cycle*mul,weak,hitZ:new Set(),hitOutlaws:new Set(),resolved:false};
-  if(NF.on){P.atk.parts=new Map(Z.filter(z=>z.nf).map(z=>[z,nfPart(z)]));const q=chg.quick||chg.frac<.4;P.atk.durs=C.durs.map((t,i)=>t*mul*(q&&i>2?.6:1));P.atk.from=P.aim-C.arc/2;P.atk.to=P.aim+C.arc/2}
+  if(NF.on){P.atk.parts=new Map(Z.filter(z=>z.nf).map(z=>[z,nfPart(z)]));const q=chg.quick||chg.frac<.4;P.atk.durs=C.durs.map((t,i)=>t*mul*(chg.quick&&i===4?Math.max(1,.42/C.durs[4]):q&&i>2?.6:1));P.atk.from=P.aim-C.arc/2;P.atk.to=P.aim+C.arc/2}
   if(C)sfx(C===WCLASS.stab?'wc_swing_stab':C===WCLASS.blade?'wc_swing_blade':'wc_swing_club',(chg.quick?.7:1)*(weak?.6:1)*1.4);else sfx((SWING_COST[w.id]||0)>=18||w.cd>.75||chg.frac>.6?'swingH':'swing',weak?.6:1);makeNoise(P.x,P.y,(w.id==='fists'?50:90)*(P.crouch?.5:1),false);refreshCombatState();return P.atk;
 }
 // hold to wind up, release to swing. A tap is a quick, weak swing. Winding up slows you, stops you blocking, and any hit knocks it out of you.
@@ -6993,11 +6993,11 @@ function drawHitShapes(){if(!CHEAT.hits||P.dead)return;const g=ctx,S=KS,line=(c,
 //   dmg: shares of an ordinary one's health, for the weapon named in ref
 const WCLASS={
   stab:{ref:'knife',swings:8,miss:0,charge:.3,durs:[.04,.05,.05,.09,.15],move:[.85,.85,.8,.85,.9],hold:.85,near:1,cancel:1,arc:.4,one:1,lunge:12,drain:2,react:'flinch',free:.6,
-    dmg:{open:.26,head:.42,leg:.16,arm:.16,tell:.12,walk:.095,down:9,quick:.036},headAt:1,wary:0},
+    dmg:{open:.26,head:.42,leg:.16,arm:.16,tell:.17,walk:.15,down:9,quick:.075},headAt:1,wary:0},
   blade:{ref:'machete',swings:5,miss:3,charge:.42,durs:[.06,.06,.05,.14,.22],move:[.5,.5,.45,.5,.6],hold:.55,near:.9,cancel:0,arc:1.8,lunge:16,drain:4,react:'turned',free:.6,bleed:2,several:1.5,
-    dmg:{open:.34,head:.5,leg:.2,arm:.2,tell:.16,walk:.11,down:.5,quick:.045},headAt:.7,wary:.7},
+    dmg:{open:.34,head:.5,leg:.2,arm:.2,tell:.2,walk:.17,down:.5,quick:.075},headAt:.7,wary:.7},
   club2:{ref:'sledge',swings:3,miss:10,charge:.92,durs:[.12,.09,.05,.26,.43],move:[0,0,0,0,.15],hold:.2,near:.8,cancel:-1,arc:1.8,one:1,lunge:22,drain:7,react:'floored',walls:1,free:1,
-    dmg:{open:.5,head:.6,leg:.34,arm:.34,tell:.28,walk:.15,down:.25,quick:.055},headAt:.7,wary:.4}};
+    dmg:{open:.5,head:.6,leg:.34,arm:.34,tell:.34,walk:.25,down:.25,quick:.085},headAt:.7,wary:.4}};
 const WCLASS_OF={punch:'stab',stab:'stab',thrust:'stab'};
 function classOf(id){const f=(HERO_ART[id]||{}).f;return WCLASS[WCLASS_OF[f]||(f==='one'?(MELEE[id]&&MELEE[id].cls==='sharp'?'blade':'club2'):'club2')]}
 const myClass=()=>NF.on?classOf(curW().id):null;

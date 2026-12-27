@@ -6,11 +6,11 @@
 //   dmg: shares of an ordinary one's health, for the weapon named in ref
 const WCLASS={
   stab:{ref:'knife',swings:8,miss:0,charge:.3,durs:[.04,.05,.05,.09,.15],move:[.85,.85,.8,.85,.9],hold:.85,near:1,cancel:1,arc:.4,one:1,lunge:12,drain:2,react:'flinch',free:.6,
-    dmg:{open:.26,head:.42,leg:.16,arm:.16,tell:.12,walk:.095,down:9,quick:.036},headAt:1,wary:0},
+    dmg:{open:.26,head:.42,leg:.16,arm:.16,tell:.17,walk:.15,down:9,quick:.075},headAt:1,wary:0},
   blade:{ref:'machete',swings:5,miss:3,charge:.42,durs:[.06,.06,.05,.14,.22],move:[.5,.5,.45,.5,.6],hold:.55,near:.9,cancel:0,arc:1.8,lunge:16,drain:4,react:'turned',free:.6,bleed:2,several:1.5,
-    dmg:{open:.34,head:.5,leg:.2,arm:.2,tell:.16,walk:.11,down:.5,quick:.045},headAt:.7,wary:.7},
+    dmg:{open:.34,head:.5,leg:.2,arm:.2,tell:.2,walk:.17,down:.5,quick:.075},headAt:.7,wary:.7},
   club2:{ref:'sledge',swings:3,miss:10,charge:.92,durs:[.12,.09,.05,.26,.43],move:[0,0,0,0,.15],hold:.2,near:.8,cancel:-1,arc:1.8,one:1,lunge:22,drain:7,react:'floored',walls:1,free:1,
-    dmg:{open:.5,head:.6,leg:.34,arm:.34,tell:.28,walk:.15,down:.25,quick:.055},headAt:.7,wary:.4}};
+    dmg:{open:.5,head:.6,leg:.34,arm:.34,tell:.34,walk:.25,down:.25,quick:.085},headAt:.7,wary:.4}};
 const WCLASS_OF={punch:'stab',stab:'stab',thrust:'stab'};
 function classOf(id){const f=(HERO_ART[id]||{}).f;return WCLASS[WCLASS_OF[f]||(f==='one'?(MELEE[id]&&MELEE[id].cls==='sharp'?'blade':'club2'):'club2')]}
 const myClass=()=>NF.on?classOf(curW().id):null;
