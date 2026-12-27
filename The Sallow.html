@@ -6941,14 +6941,14 @@ function zedAtCursor(){const x=mouse.wx,y=mouse.wy;let b=null;for(const z of Z){
 function playerAim(){const w=curW();if(w&&w.type==='melee'){const z=zedAtCursor();if(z&&Math.hypot(z.x-P.x,z.y-P.y)<220){const l=zLine(z),dx=z.x+(l?(l[0]+l[2])/2:0)-P.x,dy=z.y+(l?(l[1]+l[3])/2:0)-P.y;if(Math.abs(dx)+Math.abs(dy)>2)return Math.atan2(dy,dx)}}
   return Math.atan2(mouse.wy-(P.y-22),mouse.wx-P.x)}
 // does this swing touch it? On the ground first; then by what is drawn: his weapon and arms, past his own body, over its picture
-function swingTouches(z,x,y,atk){const l=zLine(z);
-  if(l){for(let i=0;i<=4;i++){const u=i/4;if(meleeContact(x,y,atk.aim,atk.reach,atk.arc,z.x+l[0]+(l[2]-l[0])*u,z.y+l[1]+(l[3]-l[1])*u,Z_BODY))return true}}
+function swingTouches(z,x,y,atk){const l=zLine(z),pic=z._sil&&z._silAt&&now-z._sil[3]<1;let low=0;
+  if(l){for(let i=0;i<=4;i++){const u=i/4;if(meleeContact(x,y,atk.aim,atk.reach,atk.arc,z.x+l[0]+(l[2]-l[0])*u,z.y+l[1]+(l[3]-l[1])*u,Z_BODY)){if(!z.crawler||!pic||distSeg2(x,y,z.x+l[0],z.y+l[1],z.x+l[2],z.y+l[3])<30*30)return true;low=1;break}}}      // low and long, and a weapon pointing down the screen is drawn short: the picture has to get there too, give or take a hand
   else if(meleeContact(x,y,atk.aim,atk.reach,atk.arc,z.x,z.y,z.r))return true;
-  const s=z._sil,off=z._silAt;if(l&&!z.crawler||!s||!off||now-s[3]>.3||Math.hypot(z.x-x,z.y-y)>atk.reach+z.r+(l?34:12))return false;
+  const s=z._sil,off=z._silAt;if(l&&!z.crawler||!s||!off||now-s[3]>1||Math.hypot(z.x-x,z.y-y)>atk.reach+z.r+(l?34:12))return false;
   if(Math.abs(angDiff(Math.atan2(z.y-y,z.x-x),atk.aim))>atk.arc/2+.45)return false;const c=heroFrame();if(!c)return false;
   const H=picMask(c),M=picMask(s[0]),sc=s[5]/M.w,ca=Math.cos(atk.aim),sa=Math.sin(atk.aim);let n=0;
   for(let j=0;j<H.h;j++)for(let i=0;i<H.w;i++){if(!H.a[j*H.w+i])continue;const px=i-HERO_CFG.fx,py=j-HERO_CFG.fy;if(px*ca+(py+28)*sa<14||py<-36&&Math.abs(px)<14)continue;      // not his own head or hat
-    const X=Math.floor((x+px-z.x-off[0])/sc),Y=Math.floor((y+py-z.y-off[1])/sc);if(X>=0&&Y>=0&&X<M.w&&Y<M.h&&M.a[Y*M.w+X]&&++n>=5)return true}
+    const X=Math.floor((x+px-z.x-off[0])/sc),Y=Math.floor((y+py-z.y-off[1])/sc);const on=(X,Y)=>X>=0&&Y>=0&&X<M.w&&Y<M.h&&M.a[Y*M.w+X];if(on(X,Y)||low&&(on(X,Y+8)||on(X+8,Y+4)||on(X-8,Y+4)||on(X+8,Y)||on(X-8,Y)||on(X,Y-8)))if(++n>=5)return true}
   return false}
 // ---- F2, "Show hit shapes". Yours in white (red while it can hit), their bodies in green, head and leg zones in yellow, their blows in orange (red as they land)
 function drawHitShapes(){if(!CHEAT.hits||P.dead)return;const g=ctx,S=KS,line=(c,w=1.5)=>{g.strokeStyle=c;g.lineWidth=w;g.stroke()};
