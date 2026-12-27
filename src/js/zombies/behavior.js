@@ -23,7 +23,7 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
   if(z.legT&&z.legT<=now)z.legT=0;
   if(z.mark>0)z.mark-=dt;if(z.atkCd>0)z.atkCd=Math.max(0,z.atkCd-dt);if(z.recT>0)z.recT=Math.max(0,z.recT-dt);
   if(z.bleed>0){z.hp-=z.bleed*dt*.9;z.bleed=Math.max(0,z.bleed-dt*(z.bleed*.28+.3));z.bleedT=(z.bleedT||0)-dt;if(z.bleedT<=0){z.bleedT=.3;paintBlood(z.x+R(-4,4),z.y+R(-2,4),Math.min(5,1+z.bleed/5))}if(z.hp<=0){fl2(z,'BLED OUT','#d0402a');killZ(z,0);return}}
-  if(z.crawler&&Math.random()<dt*2)paintBlood(z.x,z.y+2,2);
+  if(z.crawler&&!z.nf&&Math.random()<dt*2)paintBlood(z.x,z.y+2,2);
   if(z.dormant){if(!z.pd&&!P.toldSleep&&started&&!P.crouch&&Math.hypot(P.x-z.x,P.y-z.y)<170&&los(z.x,z.y,P.x,P.y)){P.toldSleep=1;msg(`That one is lying still. Crouch (${kn('crouch')}) and give it room, and it may stay that way.`)}
     if(z.riseAt&&now>z.riseAt&&!z.riseT){z.riseAt=0;z.riseT=.7;sfx('rise',1,z.x,z.y)}if(!z.riseT&&z.wakeRoll&&!P.dead&&Math.hypot(P.x-z.x,P.y-z.y)<(P.crouch?26:75)&&los(z.x,z.y,P.x,P.y)){z.riseT=.7;sfx('rise',1,z.x,z.y)}
     if(z.riseT){z.riseT-=dt;if(z.riseT<=0){z.dormant=false;z.riseT=0;z.state='chase';z.lastSeen=now;z.lk={x:P.x,y:P.y};z.mark=1.3;z.atkCd=.2;if(z.turned&&Math.hypot(P.x-z.x,P.y-z.y)>380)z.state='wander'}}return}

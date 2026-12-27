@@ -171,10 +171,11 @@
 - One of the dead already there keeps its distance instead of attacking. Never spawn one for it, never announce or explain it. `FOL_CFG` holds how often and how close; `shadowMind` is all of its behaviour.
 
 ## The new fight, a test (`combat/new-fight.js`)
-- Off unless `NF.on`: only in the practice spot (F2, "Practice fight") or with the switch beside it. The old fight is untouched underneath, so both can be compared.
-- One attacks at a time. Both arms high = a swipe (step back). Both arms out = a grab (shove). A miss leaves it open, and only then do blows count for much. `NF_CFG` holds every number.
-- Arms stay DOWN while it walks at you. If the walk looks like an attack, nobody can read the attack.
-- Check changes with tactics, not feel alone: mashing must lose, the right answers must win, and circling or backing away must not be the best way.
-- `ARENA` puts the player's game aside and gives it back on leaving; `saveGame` refuses while it is on.
-- It has to be fair to somebody who needs half a second to see a move and answer it. A tester at 0.25 s made the first version look fine when it was not. Test at 0.45 to 0.75 s.
-- It must not turn into walking backwards while swinging. A swing plants the feet (`NF_CFG.feet`), facing one close to you can only shuffle, and the way out of a swipe is ONE step (the dodge key), not a held direction. Do not give movement back during a swing or a wind-up.
+- Only in the practice spot (F2, "Practice fight"): `NF.on`. One ordinary zombie, shovel only. The old fight is untouched underneath; O compares them, T restarts.
+- When it winds up there are three answers: back off (safe, wins nothing), dodge past it (costs stamina, direction matters), or land a full swing before it does. Each must stay worth using. An opening then gives a choice: head (first `headAt` seconds, kills), leg (cripples), shove (room to run).
+- `NF_CFG.warn` is the length of every warning and is never shortened. Vary the gaps between attacks instead.
+- No roll makes you untouchable. The zombie is solid and its line is fixed before it strikes, so a well-timed dodge the right way must ALWAYS clear it. A sweep covers the side the raised arm is drawn on (`nfDir8`): change the picture and the safe side changes with it.
+- Grabs are never random: a big swing that meets nothing, swinging again while it reels, a full swing at one that is only standing there, or running out of stamina.
+- No icons, floating text or on-screen instructions: `floatAt` and `msg` are silent while it is on.
+- Aim goes by where the head is drawn (`nfHead`), which is low and forward when it is bent over.
+- Test at human reactions (.45 to .75 s), never faster. Mashing, standing and circling lose; only backing up stalls; dodge-only and swing-first-only do clearly worse than mixing.

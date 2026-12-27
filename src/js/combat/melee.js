@@ -49,14 +49,14 @@ function attackStageAngle(atk){
 }
 function startMeleeAttack(w,chg){
   if(meleeBroken(w))return null;chg=chg||{quick:false,frac:0};
-  const d=meleeDef(w),worn=wornMelee(w),cost=Math.round(d.stamina*(worn?1.5:1)*(chg.quick?.75:1+.7*chg.frac)),weak=P.tired||P.st<cost,mul=weak?STAM_CFG.exhaustStageMul:1;
+  const d=meleeDef(w),worn=wornMelee(w),cost=Math.round(d.stamina*(worn?1.5:1)*(chg.quick?.75:1+.7*chg.frac)),weak=P.tired||P.st<(NF.on?cost*.5:cost),mul=weak?STAM_CFG.exhaustStageMul:1;
   P.st=Math.max(0,P.st-cost);P.stDelay=STAM_CFG.regenDelay;fatigue(cost*.15);
   if(worn&&!DUR_FLAGS.worn.has(w)){DUR_FLAGS.worn.add(w);msg(`Your ${w.name.toLowerCase()} is worn. It hits softer and tires you faster. Use a repair kit.`)}
   if(weak&&now-(P.weakMsgT||-9)>4){P.weakMsgT=now;floatAt(P.x,P.y-84,'WINDED','#a89a80')}
   const startAngle=playerWeaponAngle(w),from=P.aim-d.arc/2,to=P.aim+d.arc/2;
   P.blocking=false;P.cd=Math.max(P.cd||0,d.cycle*mul);P.swing=0;
   P.atk={id:++atkSeq,weaponId:w.id,weapon:w,dmg:d.dmg,weight:d.weight,reach:d.reach,arc:d.arc,stamina:cost,stagger:d.stagger,knockback:d.knockback,handling:d.handling,aim:P.aim,startAngle,from,to,angle:startAngle,stage:0,stageName:ATTACK_STAGES[0],t:0,chg:chg.frac,quick:chg.quick,heavyW:d.weight>=4,durs:[d.windup*mul*(chg.quick?.7:.35),d.accel*mul,d.contact*mul,d.followThrough*mul,d.recovery*mul],cycle:d.cycle*mul,weak,hitZ:new Set(),hitOutlaws:new Set(),resolved:false};
-  if(NF.on&&d.weight>=2){P.atk.durs[3]*=NF_CFG.heavy.follow;P.atk.durs[4]*=NF_CFG.heavy.recover}
+  if(NF.on){P.atk.parts=new Map(Z.filter(z=>z.nf).map(z=>[z,nfPart(z)]));const q=chg.quick||chg.frac<.4;P.atk.durs[3]*=q?NF_CFG.heavy.quick:NF_CFG.heavy.follow;P.atk.durs[4]*=q?NF_CFG.heavy.quick:NF_CFG.heavy.recover}
   sfx((SWING_COST[w.id]||0)>=18||w.cd>.75||chg.frac>.6?'swingH':'swing',weak?.6:1);makeNoise(P.x,P.y,(w.id==='fists'?50:90)*(P.crouch?.5:1),false);refreshCombatState();return P.atk;
 }
 // hold to wind up, release to swing. A tap is a quick, weak swing. Winding up slows you, stops you blocking, and any hit knocks it out of you.
@@ -98,6 +98,7 @@ function resolveMeleeContact(atk){
   for(const o of [...OUTLAWS]){if(o.dead||atk.hitOutlaws.has(o))continue;const oy=o.y-24;if(!meleeContact(x,y,atk.aim,atk.reach,atk.arc,o.x,oy,13))continue;if(!los(x,y,o.x,oy))continue;atk.hitOutlaws.add(o);hitOutlaw(o,w.dmg*wear.dmg*(atk.weak?.5:1),Math.atan2(oy-y,o.x-x));hit=true}
   if(hit){applyWeaponWear(w,'infected');if(atk.chg>.5&&Math.random()<.5&&!meleeBroken(w))applyWeaponWear(w,'infected')}
   else{const env=meleeEnvContact(x,y,atk.aim,atk.reach,atk.arc);if(env){atk.envHit=env;applyEnvImpact(w,atk,env)}
+    else if(NF.on)nfWhiff(atk);
     else if(atk.chg>=CHARGE_CFG.whiffAt||(atk.heavyW&&!atk.quick)){P.stumble=now+CHARGE_CFG.whiffTime;atk.durs[4]+=CHARGE_CFG.whiffRec;sfx(surfOf(P.x,P.y),.9);sfx('zstep',.5);shake=Math.max(shake,2)}}
 }
 function updateMeleeAttack(dt){

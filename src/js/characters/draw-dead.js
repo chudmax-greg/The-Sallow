@@ -12,8 +12,9 @@ function zedFitOf(z){let F=FOLK_OF.get(z.look);if(!F||!F.zed){const f=FOLK.fitOf
 const zedArmed=z=>!!(z.weapon&&HERO_ART[z.weapon]&&!z.crawler&&!z.zx.oneArm);
 // ---- which frame one of them is in, from the same state the fight itself runs on
 function zedPose(z,d){const arm1=z.zx.oneArm?1:0;
+  if(z.nf){const q=nfPose(z);if(q)return q}
   if(z.crawler)return{id:'hoe',up:'af',o:{crawl:1,hy:z.moving?Math.floor(z.walk/7)%2:0,shout:z.atk>0||z.grabbing||z.recT>0?1:0}};
-  {const q=nfPose(z);if(q)return q}const armed=zedArmed(z),bare={id:'fists',up:null},A=(up,o)=>({id:z.weapon,up,o:{armed:1,...o}}),two=armed&&HERO_ART[z.weapon].f==='two';
+  const armed=zedArmed(z),bare={id:'fists',up:null},A=(up,o)=>({id:z.weapon,up,o:{armed:1,...o}}),two=armed&&HERO_ART[z.weapon].f==='two';
   const grab=arm1?{id:'fists',up:'pj',o:{arm1,shout:1}}:{id:'hoe',up:'as',o:{shout:1}};
   if(z.grabbing||z.lunge)return armed&&!z.grabbing?A(two?'ah':'hq',{shout:1}):grab;
   if(z.atk>0&&z.atk0>0){const k=z.atkK||'swipe';if(k==='grab'||k==='lunge')return armed&&k==='lunge'?A(two?'ah':'hq',{shout:1}):grab;return armed?A(two?(k==='heavy'?'ah':'aq'):k==='heavy'?'hh':'hq',{shout:1}):{id:'hammer',up:'hq',o:{arm1,shout:1}}}
@@ -40,12 +41,13 @@ function drawZombie(z){if(z.hideUntil>now)return;if(z.pd&&z.dormant&&!z.riseT){c
     if(z.dormant){if(z.riseT)u=clamp(z.riseT/.7,0,1)}
     else{let D=ZED.down.get(z);if(!D||now-D.seen>.3)ZED.down.set(z,D={at:now,seen:now});D.seen=now;u=Math.min(clamp((now-D.at)/.3,.25,1),clamp(z.downT/C.down,0,1))}
     const p=zedFlat(z),up=z.dormant&&!z.riseT;if(!up)p.o={...p.o,dead:0};const c=zedGet(z,F,p,zedLieDir(z));if(c)zedLie(z,c,x-s*C.mid*u*sc+(z.riseT?R(-1,1):0),y+6*u,s,u);return}
-  fshadow(x,y);const d=dir8(z.dir),p=zedPose(z,d),c=zedGet(z,F,p,d);if(!c)return;let ox=0,oy=0;const nl=nfLean(z);
+  fshadow(x,y);const d=nfDir8(z,dir8(z.dir)),p=zedPose(z,d),c=zedGet(z,F,p,d);if(!c)return;let ox=0,oy=0;const nl=nfLean(z);
   if(nl)[ox,oy]=nl;else if(z.stun>0&&(z.rx==='stagger'||z.rx==='knockback')){const u=z.rxDur>0?clamp(z.stun/z.rxDur,0,1):1,a=Number.isFinite(z.flinchA)?z.flinchA:z.dir;ox=Math.cos(a)*7*u;oy=Math.sin(a)*4*u}
   else if(z.snapT>now&&Number.isFinite(z.flinchA)){const u=clamp((z.snapT-now)/.22,0,1)**2;ox=Math.cos(z.flinchA)*5*u;oy=Math.sin(z.flinchA)*3*u}
   else if(z.atk>0&&z.atk0>0){const u=clamp(1-z.atk/z.atk0,0,1),k=z.atkK==='grab'?1:-1,w=Math.sin(u*Math.PI*.5);ox=Math.cos(z.dir)*4*w*k+(u>.62&&u<.9?Math.sin(now*55+z.id):0);oy=Math.sin(z.dir)*2*w*k}
   else if(z.grabbing)ox=Math.sin(now*22+z.id)*.9;
   else if(z.recT>0){const u=z.recDur>0?clamp(z.recT/z.recDur,0,1):1;ox=Math.cos(z.dir)*5*u;oy=Math.sin(z.dir)*3*u}
+  if(nl&&nl[2]>.02){zedLie(z,c,x+ox,y+oy,nl[3],nl[2]);return}
   const S=zedPut(z,c,x+Math.round(ox),y+Math.round(oy));
   if(z.flashT>now){lc.save();lc.globalAlpha=.8;lc.drawImage(silOf(c.c,'#f4ecdc'),S[1],S[2],S[5],S[6]);lc.restore()}
   if(z.hp<z.maxHp&&!z.crawler){const q=zedFlat(z);folkCell(F,'fists',zedLieDir(z),q.up,0,0,{...q.o,nohead:0},1)}              // hurt already: have the last frame ready

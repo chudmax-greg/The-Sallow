@@ -98,7 +98,7 @@ function heroUpper(w,d){const f=HERO_ART[w.id].f,at=P.atk&&P.atk.weaponId===w.id
     if(at){const u=at.t/Math.max(.0001,at.durs[at.stage]),big=at.chg>HERO_CFG.heavyAt?1:0;if(at.stage===0)return out('aq');if(at.stage===1)return out(mid[0],v*(1+big));if(at.stage===2)return out(mid[1],v*(1+big));if(at.stage===3||u<.45)return out(end,v*big);return null}
     if(P.charge)return out('aq',P.charge.t>P.charge.full*.6?tremble:0);
     return (P.guard||0)>.4?out('aq'):null}
-  const S=HERO_POSE[f];if(!S)return null;
+  const S=HERO_POSE[f];if(!S)return null;if(NF.lurch&&NF.on)return out(S[3],v*2,2);
   if(at){const u=at.t/Math.max(.0001,at.durs[at.stage]),big=at.chg>HERO_CFG.heavyAt;if(at.stage===0)return out(big?S[1]:S[0]);if(at.stage<=2)return out(S[2],v*(big?2:1));if(at.stage===3||u<.45)return big?out(S[3],v):out(S[2]);return null}
   if(P.charge)return P.charge.t<CHARGE_CFG.tap+.04?out(S[0]):out(S[1],P.charge.t>P.charge.full*.6?tremble:0);
   return (P.guard||0)>.4?out(S[0]):null}
@@ -108,7 +108,7 @@ function heroFrame(){heroRecolor();for(const w of W)if(w.owned)heroImg(w.id);
   const d=dir8(P.aim);let leg=0;if(P.moving){const back=(P.vx||0)*Math.cos(P.aim)+(P.vy||0)*Math.sin(P.aim)<-20,k=Math.floor(P.walk/HERO_CFG.step)%8;leg=1+(back?7-k:k)}
   const u=id==='fists'&&(handsEmpty()||!held)?null:heroUpper(held,d);
   return HERO.last=u?heroCell(id,d,u.up,leg,0,u.dx,u.dy):heroCell(id,d,null,leg,Math.floor(now/.45)%4,0,0)}
-function drawHero(c,x,y){const X=x-HERO_CFG.fx,Y=y-HERO_CFG.fy,w=HERO_CFG.cw,h=HERO_CFG.ch;litDraw(c,X,Y,w,h,P.x,P.y,true);P._sil=[c,X,Y,now,P.y,w,h];
+function drawHero(c,x,y){const [nx,ny]=nfHeroOff(),X=x-HERO_CFG.fx+nx,Y=y-HERO_CFG.fy+ny,w=HERO_CFG.cw,h=HERO_CFG.ch;litDraw(c,X,Y,w,h,P.x,P.y,true);P._sil=[c,X,Y,now,P.y,w,h];
   if(P.hurt>0){lc.save();lc.globalAlpha=Math.min(.2,P.hurt);lc.drawImage(silOf(c,'#a02a1c'),X,Y,w,h);lc.restore()}}
 // the creator's little figure: him, walking on the spot with the weapon he is holding or will start with
 function heroPreview(g,x,y,d,id){heroRecolor();if(!HERO_ART[id])id='fists';if(!heroImg('heads')||!heroImg(id)||!heroImg('legs')||!heroImg('fists')||!folkReady(id))return;const c=heroCell(id,d,null,1+Math.floor(performance.now()/130)%8,0,0,0);g.drawImage(c,x-HERO_CFG.fx,y-HERO_CFG.fy)}
