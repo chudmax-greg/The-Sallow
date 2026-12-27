@@ -180,7 +180,12 @@
 
 ## Weapon classes, a test (`combat/weapon-classes.js`, practice fight only)
 - Every melee weapon belongs to one class (`classOf`: the swing it has in `HERO_ART`, plus sharp or blunt). The class sets speed, movement, rolling out, width, what a hit does, what a miss costs, sound, and one weak spot. Better weapons in a class are only better at the same thing. No class does another's job.
-- Built: stab (knife), blade (machete), club2 (sledgehammer). To come: fists, 1H clubs, 2H axes and tools, poles, sweepers. Then tuning inside each class.
+- Built: stab (knife), blade (machete), club2 (sledgehammer), marked `ready`. The other five have first-guess numbers in `WCLASS` so the whole line-up can be compared, but no feel, sound or practice yet.
+- Lock (`nfLockTick`, `WLOCK`): right held with the cursor on a limb closes the corner brackets on it, and the swing then lands there. `lock` seconds per class, a head half as long again. Moving slows it, circling all but stops it; a blow, a roll or a sprint undoes it. Without a lock a hit is a body hit.
+- The beat (`WBEAT`): a full hit in the last .4 s before its blow lands stops it and counts double, with ANY class. Limb and head effects need the beat or an opening; early they are half or nothing.
+- An early hit moves it once (`nfWise`). The next early one does not, until one is timed right. The gap after an early hit is random (`jab`), or a steady swinging rhythm finds the beat by luck.
+- Head effect per class (`head`, `WHEAD`, `nfHeadHit`): throat (stab, poles) dies in 5 s and rushes him; blind (1H blades) goes by sound, for good; daze (fists, 1H clubs) blows drift; crush (2H clubs, axes) kills on the beat or in an opening, else a daze; sweepers have none, they take legs. None of them changes the warning. A locked hit on one that is down, crawling or (head) kneeling always kills.
+- First look at the five not made: fists, hammer and pitchfork sit about right; the wood axe is too safe swung early; the scythe is poor against one, as meant, and has to earn it against several.
 - Reactions, weakest first: flinch, turned, stumble, buckle (one knee), floored (`nfReact`). Only the last three stop an attack; turned sends it wide. Only a FULL swing gets the class's reaction, a tap is a flinch. Brutes and tired swings drop one step. Head lasts longer, legs can drop it, never by chance.
 - No stunlock: each in a row is shorter and turns an attack less, and one getting up cannot be floored again for a moment.
 - One knee is made from the other poses with new legs (`kneel` in `dress-people.js`).
@@ -192,7 +197,7 @@
 
 ## The new fight, a test (`combat/new-fight.js`)
 - Only in the practice spot (F2, "Practice fight"): `NF.on`. One ordinary zombie. T restarts, O the old fight, Y weapon, U one or two, I a brute, N the tight room.
-- When it winds up there are three answers: back off (safe, wins nothing), dodge past it (costs stamina, direction matters), or land a full swing before it does. Each must stay worth using. An opening then gives a choice: head (first `headAt` seconds, kills), leg (cripples), shove (room to run).
+- When it winds up there are three answers: back off (only a sprint gets clear: its blow carries as far as a walk backwards, `follow`, `reachGo`), dodge past it (costs stamina, direction matters), or land a full swing on the beat. Each must stay worth using. An opening then gives a choice: head, leg (cripples), shove (room to run).
 - `NF_CFG.warn` is the length of every warning and is never shortened. Vary the gaps between attacks instead.
 - No roll makes you untouchable. The zombie is solid and its line is fixed before it strikes, so a well-timed dodge the right way must ALWAYS clear it. A sweep covers the side the raised arm is drawn on (`nfDir8`): change the picture and the safe side changes with it.
 - He staggers less than it does. A hit costs him .2 s, a miss .5 s.
@@ -200,4 +205,4 @@
 - What looks committed is committed: a crawling one is fixed the moment it rears up, a standing one for the last .4 s.
 - No icons, floating text or on-screen instructions: `floatAt` and `msg` are silent while it is on.
 - Aim goes by where the head is drawn (`nfHead`), which is low and forward when it is bent over.
-- Test at human reactions (.45 to .75 s), never faster. Mashing, standing and circling lose; only backing up stalls; dodge-only and swing-first-only do clearly worse than mixing.
+- Test at human reactions (.45 to .75 s), never faster. Mashing, circling and walking backwards lose. Swinging early wins but hurt. A raised weapon is never quicker on its feet than a lowered one (`nfFeet`).

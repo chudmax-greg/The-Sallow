@@ -18,7 +18,7 @@ function onZed(z,x,y){const s=z._sil,off=z._silAt;if(!(z.downT>0||z.dormant)&&s&
 // the one the cursor is on. Two of them, one in front of the other: the one in front
 function zedAtCursor(){const x=mouse.wx,y=mouse.wy;let b=null;for(const z of Z){if(z.hideUntil>now||z.hp<=0||Math.abs(z.x-x)>60||Math.abs(z.y-y)>90)continue;if(b&&z.y<=b.y)continue;if(onZed(z,x,y))b=z}return b}
 // where he aims. With something to swing in his hands, and the cursor on one of them, he swings at where it STANDS, not at the spot on the screen
-function playerAim(){const w=curW();if(w&&w.type==='melee'){const z=zedAtCursor();if(z&&Math.hypot(z.x-P.x,z.y-P.y)<220){const l=zLine(z),dx=z.x+(l?(l[0]+l[2])/2:0)-P.x,dy=z.y+(l?(l[1]+l[3])/2:0)-P.y;if(Math.abs(dx)+Math.abs(dy)>2)return Math.atan2(dy,dx)}}
+function playerAim(){const w=curW();if(w&&w.type==='melee'){const z=NF.on&&nfLocked()?nfLocked().z:zedAtCursor();if(z&&Math.hypot(z.x-P.x,z.y-P.y)<220){const l=zLine(z),dx=z.x+(l?(l[0]+l[2])/2:0)-P.x,dy=z.y+(l?(l[1]+l[3])/2:0)-P.y;if(Math.abs(dx)+Math.abs(dy)>2)return Math.atan2(dy,dx)}}
   return Math.atan2(mouse.wy-(P.y-22),mouse.wx-P.x)}
 // does this swing touch it? On the ground first; then by what is drawn: his weapon and arms, past his own body, over its picture
 function swingTouches(z,x,y,atk){const l=zLine(z),pic=z._sil&&z._silAt&&now-z._sil[3]<1;let low=0;
@@ -39,7 +39,7 @@ function drawHitShapes(){if(!CHEAT.hits||P.dead)return;const g=ctx,S=KS,line=(c,
   poly(pill(P.x,P.y,P.x+.01,P.y,P.r),'#60a8ff');
   for(const z of Z){if(Math.abs(z.x-P.x)>500||Math.abs(z.y-P.y)>320)continue;const l=zLine(z);poly(l?pill(z.x+l[0],z.y+l[1],z.x+l[2],z.y+l[3],Z_BODY):pill(z.x,z.y,z.x+.01,z.y,z.r),'#60d060');
     if(!l){const [hx,hy,hr]=nfHead(z),s=z.sc||1;poly(pill(z.x+hx*s,z.y+hy*s,z.x+hx*s+.01,z.y+hy*s,hr*s),'#f0d040');poly([[z.x-12*s,z.y-24*s],[z.x+12*s,z.y-24*s],[z.x+12*s,z.y+6],[z.x-12*s,z.y+6]],'rgba(240,208,64,.6)')}
-    if(NF.on&&z.nf){const [tx,ty]=toS(z.x,z.y-82);text(`${Math.max(0,Math.round(z.hp/z.maxHp*100))}%${z.nfLimp?'  bad leg':''}${z.zx.oneArm?'  arm off':z.nfArm>0?'  bad arm':''}`,tx,ty,'#60d060',400,13,'center')}
+    if(NF.on&&z.nf){const [tx,ty]=toS(z.x,z.y-82);text(`${Math.max(0,Math.round(z.hp/z.maxHp*100))}%${z.nfThroat>0?'  bleeding out '+z.nfThroat.toFixed(1):''}${z.nfBlind?'  blind':''}${z.nfDaze>now?'  dazed':''}${z.nfLimp?'  bad leg':''}${z.zx.oneArm?'  arm off':z.nfArm>0?'  bad arm':''}`,tx,ty,'#60d060',400,13,'center')}
     const n=z.nf;if(n&&(n.s==='tell'||n.s==='strike')){const K=NF_CFG[n.k],on=n.s==='strike',a=n.a==null?z.dir:n.a,c=Math.cos(a),s=Math.sin(a),sw=n.k==='sweep',m=sw?n.side:1,s0=sw?-K.near:-K.half,s1=sw?K.far:K.half,at=(f,q)=>[z.x+c*f-s*q*m,z.y+s*f+c*q*m];
       poly([at(-9,s0),at(K.front,s0),at(K.front,s1),at(-9,s1)],on?'#ff4030':'#f09030',on?'rgba(255,60,40,.3)':null)}
     else if(!n&&(z.atk>0||z.lunge)){const D=infAtkDef(z,z.atkK||'swipe');poly(fan(z.x,z.y,z.dir,Math.min(6.28,D.arc*2),0,z.r+D.reach),'#f09030')}}
