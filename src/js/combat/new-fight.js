@@ -12,7 +12,7 @@
 //   low = the crawling one rears up and throws itself along the ground. grab = arms straight out: only ever an answer to your mistake.
 // No roll makes you untouchable. A miss is a miss because you were not there.
 const NF={on:false,lock:null,tap:0,spent:false,want:null,wantF:0,lurch:null,kx:0,ky:0,settle:0,jab:-9};
-const NF_CFG={speed:98,run:175,rush:155,patience:3,reach:62,warn:1.15,jab:.8,follow:86,reachGo:345,lock:.4,crawlLock:.4,dodgeLock:.3,sharp:.36,gap:[.1,.65],gapWild:[.05,1.35],wild:.35,twice:0,wary:.45,
+const NF_CFG={speed:98,run:175,rush:155,patience:3,reach:62,warn:1.15,raisedWind:.5,jab:.8,follow:86,reachGo:345,lock:.4,crawlLock:.4,dodgeLock:.3,sharp:.36,gap:[.1,.65],gapWild:[.05,1.35],wild:.35,twice:0,wary:.45,
   slam:{fly:.2,go:230,front:44,half:21,open:2.1,dmg:28},
   sweep:{fly:.2,go:215,front:44,near:13,far:28,step:310,open:2.1,dmg:28},
   low:{fly:.28,go:330,front:32,half:19,open:2.1,dmg:24},
@@ -64,22 +64,36 @@ const nfWary=n=>0;
 const nfBusy=z=>Z.some(o=>o!==z&&o.nf&&(o.nf.s==='tell'||o.nf.s==='strike'));
 // where it takes you to be. A blinded one has only its ears: a step, a swing, a roll. Stand still, or creep, and it has lost you
 function nfSense(z,dt){if(!z.nfBlind)return P;const e=z.nfEar||(z.nfEar={x:P.x,y:P.y,t:now,h:z.hear});if(z.hear&&z.hear!==e.h&&z.hear.src===P){e.h=z.hear;e.x=P.x;e.y=P.y;e.t=now}if(Math.hypot(P.x-z.x,P.y-z.y)<WHEAD.feel){e.x=P.x;e.y=P.y;e.t=now}e.heard=now-e.t<WHEAD.hearing;return e}
-const nfLocked=()=>{const l=NF.lock;return l&&l.t>=l.need&&Z.includes(l.z)?l:null};
-function nfLockTick(dt){const w=curW(),l=NF.lock;if(!mouse.aim||!P.charge&&!P.atk||P.dead||P.grabs.length){NF.lock=null;return}
-  const C=classOf(w.id),z=zedAtCursor(),near=z&&Math.hypot(z.x-P.x,z.y-P.y)<170?z:null,still=l&&Math.hypot(mouse.sx-l.sx,mouse.sy-l.sy)<9;let part=near?cursorPart(near):null;if(part&&C.head===null&&part!=='torso')part='torso';
-  if(l&&(!Z.includes(l.z)||l.z.hp<=0)){NF.lock=null;return}
-  // it moved, not you: the limb you had is still the one you have
-  if(l&&still&&(near===l.z||!near))part=l.part;else if(l&&!still&&near===l.z&&part===l.part){l.sx=mouse.sx;l.sy=mouse.sy}
-  if(l&&(near===l.z||still)&&part===l.part){l.off=0}
-  else if(l&&(l.off+=dt)<WLOCK.grace&&(near!==l.z||!part)){l.t=Math.max(0,l.t-dt*.5);return}
-  else if(near&&part){if(l&&l.z===near&&l.off<.09)return;NF.lock={z:near,part,t:0,off:0,need:C.lock*(WLOCK[part]||1),sx:mouse.sx,sy:mouse.sy};return}
-  else{NF.lock=null;return}
-  if(l.t>=l.need)return;const v=Math.hypot(P.vx||0,P.vy||0),k=v<=WLOCK.still?1:Math.max(WLOCK.least,1-(v-WLOCK.still)/(WLOCK.walk-WLOCK.still));l.t+=dt*k*(P.tired?.6:1);if(l.t>=l.need)sfx('nf_lock',1)}
+const nfLow=z=>z.dormant||z.downT>0||z.crawler,nfArmsUp=z=>!!z.nf&&(z.nf.s==='tell'||z.nf.s==='strike');
+const nfLocked=()=>{const l=NF.lock;return l&&Z.includes(l.z)?l:null};
+// the limb a swing let go of now will find: the next one, if it gets there before the blow does
+const nfLockPart=C=>{const l=nfLocked();return l&&{z:l.z,part:l.t>=l.need-(C.durs[0]+C.durs[1])?l.part:l.old||l.part}};
+// where a limb is on the picture, from its feet. The brackets go there, not to the cursor
+function nfLimbAt(z,part,side){const sc=z.sc||1;if(nfLow(z))return[0,-7,30*sc,14];if(part==='head'){const [x,y]=nfHead(z);return[x*sc,y*sc,14*sc,14*sc]}if(part==='legs')return[0,-11*sc,22*sc,26*sc];if(part==='torso')return[0,-37*sc,22*sc,26*sc];
+  const f=Math.cos(z.dir)>0?1:-1;if(nfArmsUp(z)&&!z.crawler)return z.nf.k==='slam'?[0,-74*sc,20*sc,16*sc]:[f*16*sc,-46*sc,16*sc,16*sc];return[(dir8(z.dir)%4===2?(side||1)*11:f*9)*sc,-40*sc,14*sc,20*sc]}
+// the limb the cursor is pointing at, on the body or close to it. Null: too far off to say
+function nfPointed(z,cur){const sc=z.sc||1,x=(mouse.wx-z.x)/sc,y=(mouse.wy-z.y)/sc,[hx,hy,hr]=nfHead(z),up=nfArmsUp(z);if(Math.abs(x)>30||y<-86||y>16)return null;if(nfLow(z))return'torso';
+  const s=q=>cur===q?4:0;   // what you have is easier to keep than to get
+  if(Math.hypot(x-hx,y-hy)<hr+1+s('head'))return'head';if(up&&z.nf.k==='slam'&&y<-62+s('arms'))return'arms';if(y<hy&&Math.abs(x-hx)<hr+4)return'head';if(y>-27-s('legs')+s('torso')+s('arms'))return'legs';return Math.abs(x)>(up?11:8)-s('arms')+s('torso')/2?'arms':'torso'}
+function nfNear(l){const cx=mouse.wx,cy=mouse.wy,ca=Math.atan2(cy-(P.y-30),cx-P.x);let b=null,bs=1e9;for(const z of Z){if(z.hideUntil>now||z.hp<=0)continue;const mine=l&&l.z===z,d=Math.hypot(z.x-P.x,z.y-P.y);if(d>(mine?WLOCK.lose:WLOCK.keep))continue;
+  const m=nfLow(z)?8:Math.min(66,Math.max(0,z.y-cy)),c=Math.hypot(cx-z.x,cy-(z.y-m)),o=Math.abs(angDiff(Math.atan2(z.y-P.y,z.x-P.x),ca));if(!mine&&c>WLOCK.grab&&o>WLOCK.cone)continue;
+  const s=Math.min(c,WLOCK.grab+o*60+d*.1)-(mine?WLOCK.stay:0);if(s<bs){bs=s;b=z}}return b}
+function nfLockTick(dt){const w=curW(),l=NF.lock;if(!mouse.aim||!w||w.type!=='melee'||P.dead||P.grabs.length){NF.lock=null;return}
+  const C=classOf(w.id),at=()=>({sx:mouse.sx,sy:mouse.sy}),fix=p=>C.head===null&&p==='head'?'torso':p,moved=l?Math.hypot(mouse.sx-l.sx,mouse.sy-l.sy)/KS:9,z=l&&moved<WLOCK.still&&Z.includes(l.z)&&Math.hypot(l.z.x-P.x,l.z.y-P.y)<WLOCK.lose?l.z:nfNear(l);
+  if(!z){NF.lock=null;return}
+  if(!l||l.z!==z){NF.lock={z,part:fix(nfPointed(z)||'torso'),old:null,side:mouse.wx<z.x?-1:1,t:1,need:0,...at()};return}
+  l.t+=dt;if(nfLow(z)){l.part='torso';l.old=null;Object.assign(l,at());return}if(moved<WLOCK.still)return;   // it moved, not you: the limb you had is still the one you have
+  let part=fix(nfPointed(z,l.part)),side=mouse.wx<z.x?-1:1;
+  if(!part){const dx=(mouse.sx-l.sx)/KS,dy=(mouse.sy-l.sy)/KS,n=WLOCK.nudge;part=l.part;side=l.side;   // off the body: a nudge up, down or across goes to the next one
+    if(Math.max(Math.abs(dx),Math.abs(dy))<n)return;if(Math.abs(dy)>=Math.abs(dx)){const row=['head','torso','legs'],i=part==='arms'?1:row.indexOf(part);part=fix(row[clamp(i+Math.sign(dy),0,2)])}else{if(part==='arms'&&Math.sign(dx)!==l.side)part='torso';else{part='arms';side=Math.sign(dx)}}}
+  Object.assign(l,at());if(part===l.part){l.side=side;return}
+  if(part===l.old&&l.t<l.need){l.old=l.part;l.oldSide=l.side;l.part=part;l.side=side;l.t=Math.max(0,l.need-l.t);return}   // changed your mind: back the way it came
+  l.old=l.t>=l.need?l.part:l.old;l.oldSide=l.side;l.part=part;l.side=side;l.t=0;l.need=C.lock*(part==='head'?WLOCK.head:1);sfx('nf_lock',.6)}
 function nfTell(z,k){const n=z.nf;n.held=0;const arm=z.nfArm>0||z.zx.oneArm;k=k||(z.crawler?'low':arm?'sweep':P.tired?'grab':Math.random()<.5?'slam':'sweep');if(!z.crawler&&!arm&&k!=='grab'){if(n.lk===k&&n.same>=1)k=k==='slam'?'sweep':'slam';n.same=n.lk===k?(n.same||0)+1:0;n.lk=k}
   nfSet(z,'tell',NF_CFG.warn,k);n.a=null;n.far=0;n.set=0;n.quick=0;n.wide=0;n.rk='';n.sharp=0;n.go=0;n.dr=Math.random()<.5?1:-1;
   if(k==='sweep'&&z.zx.oneArm)n.side=1;else if(k==='sweep'){const d=dir8(z.dir);n.side=d===0||d===4?(Math.random()<.5?1:-1):d<4?1:-1}
   sfx('nf_'+k,1.9,z.x,z.y);if(k==='low')nfRec('drag',{at:1,len:.7,v:.45,rate:.8},z)}
-function nfLand(z,K){NF.lock=null;const n=z.nf,a=Math.atan2(P.y-z.y,P.x-z.x);NF.want=null;
+function nfLand(z,K){const n=z.nf,a=Math.atan2(P.y-z.y,P.x-z.x);NF.want=null;
   if(n.k==='grab'){nfSet(z,'held');P.stumble=0;startGrab(z);ARENA.grabs++;return}
   HITBY='swipe';hurtPlayer(K.dmg*(z.nfArm>0||z.zx.oneArm?.65:1)*(z.kind==='brute'?1.4:1),a,false,'normal');HITBY=null;hitStop=Math.max(hitStop,.1);shake=Math.max(shake,5);nfKick(a,15);nfThud(1,P);ARENA.hurt++;const mid=P.atk&&P.atk.chg>=NF_CFG.full&&P.atk.stage<3;if(!mid){cancelCharge();cancelMeleeAttack()}      /* already swinging: you take it, and so does it */
   if(!P.dead&&!ARENA.over){if(!mid)P.dodge={t:0,dur:.12,vx:Math.cos(a)*190,vy:Math.sin(a)*190};P.stag=now+(mid?0:.2)}nfSet(z,'reel',.65);n.steady=1}
@@ -102,7 +116,7 @@ function nfHit(z,w,a,weak,h){if(!NF.on||!z.arena)return false;if(z.grabbing)retu
   const beat=full&&!down&&(was==='tell'&&n.t<=WBEAT.t||was==='strike'&&!n.hit),kneel=n.rk==='buckle'&&was==='reel',open=was==='open'||kneel,win=beat||open;
   const some=clamp((h.chg||0)/NF_CFG.full,0,1);if(!full)m=h.quick?D.quick:D.quick+(D.walk-D.quick)*some;
   else if(down||z.crawler)m=L?brute?.6:9:down?D.down:open?.75:.5;                // on the ground, and you took your time over it: that is the end of it
-  else if(part==='head'&&C.head){head=C.head;m=kneel||head==='crush'&&win?brute?.6:9:D.head;if(!win)head=head==='crush'?'daze':null}
+  else if(part==='head'&&C.head){head=C.head;m=kneel||head==='crush'&&win?brute?.6:9:D.head;if(!win)head=head==='crush'&&!z.nfWise?'daze':null}
   else if(part==='legs'){m=D.leg;leg=true}else if(part==='arms')m=D.arm;else m=open||was==='reel'&&n.steady!==1?D.open:was==='tell'||was==='strike'?D.tell:D.walk;
   if(beat&&m<9)m*=WBEAT.mul;
   const share=z.kind==='brute'?95:z.maxHp,dmg=m>=9?z.hp+1:m*good*share*(C.several&&P.atk&&P.atk.hitZ.size>1?C.several:1)*(weak?.5:1)*(z.kind==='brute'&&C.react==='floored'?1.5:1),kill=dmg>=z.hp,heavy=C.react!=='flinch'&&C.react!=='turned',dir=nfSend(C,h.aim==null?a:h.aim);
@@ -116,7 +130,7 @@ function nfHit(z,w,a,weak,h){if(!NF.on||!z.arena)return false;if(z.grabbing)retu
   if(!full){nfReact(z,'flinch',dir,part,weak);nfJab(z);return true}
   if(C.bleed)z.bleed=Math.min(14,(z.bleed||0)+C.bleed*(weak?.5:1));
   let kind=C.react;// out of time it only knocks it back a step, and it falls for that once. Time one and it can be caught cold again
-  if(win)z.nfWise=0;else if(!down){z.nfWise=(z.nfWise||0)+1;if(kind==='floored'||kind==='buckle')kind='stumble';if(z.nfWise>1)kind=kind==='stumble'?'turned':'flinch'}
+  if(win)z.nfWise=0;else if(!down){z.nfWise=(z.nfWise||0)+1;if(kind==='floored'||kind==='buckle')kind='stumble';if(z.nfWise>1)kind=kind==='stumble'&&was!=='tell'&&was!=='strike'?'turned':'flinch'}
   // a limb: the first good one spoils it for the rest of the fight, the next takes it. Something heavy does it in one
   if(leg&&!down){z.nfLeg=(z.nfLeg||0)+(beat?2:(weak?.5:heavy?2:1)*(win?1:.5));if(z.nfLeg>=1&&!z.nfLimp){z.nfLimp=1;sfx('crunch',.6,z.x,z.y)}if(z.nfLeg>=2&&!z.crawler&&z.kind!=='brute'){z.crawler=true;z.v++;kind=heavy?kind:'stumble';sfx('crunch',1,z.x,z.y)}}
   if(part==='arms'&&!down&&!z.crawler){z.nfArm=(z.nfArm||0)+(beat?2:(weak?.5:heavy?2:1)*(win?1:.5));sfx('crunch',.7,z.x,z.y);if(z.nfArm>=2&&C.react==='turned'&&!z.zx.oneArm){z.zx.oneArm=true;z.v++}}
@@ -126,7 +140,7 @@ function nfHit(z,w,a,weak,h){if(!NF.on||!z.arena)return false;if(z.grabbing)retu
 // what is left of it after a blow to the head
 function nfHeadHit(z,kind,C,weak){if(kind==='throat'){if(z.nfThroat>0)z.nfThroat=Math.max(.3,z.nfThroat-2);else z.nfThroat=WHEAD.throat*(z.kind==='brute'?1.6:1);sfx('nf_throat',1,z.x,z.y)}
   else if(kind==='blind'){z.nfBlind=1;z.nfEar=null;nfSense(z,0);sfx('nf_grab',1.2,z.x,z.y)}
-  else if(kind==='daze')z.nfDaze=now+C.dazeT*(weak?.5:1)*(z.kind==='brute'?.6:1)}
+  else if(kind==='daze')z.nfDaze=now+C.dazeT*(weak?.5:1)*(z.nfWise?.5:1)*(z.kind==='brute'?.6:1)}
 // a tap of the shovel, landed or not, in its face: it goes for you now. With the whole of its warning, as always
 function nfJab(z,big){const n=z.nf;if(z.nfBlind)return;if(n&&n.s==='wait'&&Math.hypot(P.x-z.x,P.y-z.y)<NF_CFG.reach+24)n.t=big?Math.random()*NF_CFG.jab:Math.min(n.t,.04)}   // after a real swing you cannot count it off
 // a big swing that met nothing. You go after it, and so does the shovel
@@ -136,15 +150,15 @@ function nfWhiff(atk){if(!NF.on)return;const C=atk.cls||classOf(atk.weaponId),bi
   P.stumble=now+.62;atk.durs[4]=Math.max(atk.durs[4],.62);NF.lurch={t:0,a:atk.aim};nfRec('drag',{at:.4,len:.8,v:.6,rate:1.25},P);sfx('scrape_nf',1.9,P.x,P.y);shake=Math.max(shake,2.5);nfKick(atk.aim,7)}
 // ---- your side of it. A key pressed a little early is kept and done as soon as it can be
 // right button raises it and holds it there; left swings. Let go of the right and it comes down again, nothing spent. Left alone is a jab
-function nfHands(dt){nfLockTick(dt);const w=curW(),run=(K.ShiftLeft||K.ShiftRight)&&(K.KeyW||K.KeyA||K.KeyS||K.KeyD)&&!P.tired;if(!mouse.aim||P.st>35)NF.spent=false;if(mouse.fresh)NF.tap=now+.22;
+function nfHands(dt){nfLockTick(dt);const w=curW(),run=(K.ShiftLeft||K.ShiftRight)&&(K.KeyW||K.KeyA||K.KeyS||K.KeyD)&&!P.tired;if(run)NF.lock=null;if(mouse.fresh)NF.tap=now+.22;
   if(P.charge){if(mouse.fresh){NF.tap=0;releaseCharge()}else if(mouse.aim&&!run)tickCharge(dt);else cancelCharge();return}
   if(NF.tap>now&&canSwing()&&!meleeBroken(w)){NF.tap=0;startMeleeAttack(w,{quick:true,frac:0});return}
-  if(mouse.aim&&!run&&!NF.spent)beginCharge()}
+  if(mouse.aim&&!run)beginCharge()}
 function nfDodge(){if(P.dead||P.grabs.length||ARENA.over)return;const mx=(K.KeyD?1:0)-(K.KeyA?1:0),my=(K.KeyS?1:0)-(K.KeyW?1:0),a=mx||my?Math.atan2(my,mx):P.aim+Math.PI;
   if(P.tired||P.st<=0){sfx('cloth',.5);return}
   if(P.dodge||P.shoveT>0||P.stumble>now||P.stag>now||(P.dodgeCd||0)>now||P.atk&&P.atk.stage>P.atk.cls.cancel){NF.want={a,by:now+NF_CFG.dodge.keep};return}
   nfRoll(a)}
-function nfRoll(a){const S=NF_CFG.dodge;NF.want=null;NF.lock=null;makeNoise(P.x,P.y,90,false);if(P.atk)cancelMeleeAttack();cancelCharge();P.blocking=false;P.crouch=false;P.st=Math.max(0,P.st-S.cost);P.stDelay=STAM_CFG.dodgeRecoverDelay;fatigue(1.5);
+function nfRoll(a){const S=NF_CFG.dodge;NF.want=null;makeNoise(P.x,P.y,90,false);if(P.atk)cancelMeleeAttack();cancelCharge();P.blocking=false;P.crouch=false;P.st=Math.max(0,P.st-S.cost);P.stDelay=STAM_CFG.dodgeRecoverDelay;fatigue(1.5);
   for(const z of Z){const n=z.nf;if(n&&n.s==='tell'&&n.a==null&&n.d-n.t>=NF_CFG.dodgeLock)n.a=Math.atan2(P.y-z.y,P.x-z.x);if(n&&(n.s==='tell'&&n.t<=NF_CFG.sharp||n.s==='strike'))n.sharp=1}
   P.dodge={t:0,dur:S.dur,vx:Math.cos(a)*S.speed,vy:Math.sin(a)*S.speed};P.iframe=0;P.dodgeCd=now+S.dur+S.cd;NF.settle=now+S.dur+S.settle;sfx('whoosh');sfx(surfOf(P.x,P.y),.8);sfx('cloth',.6);
   for(let i=0;i<8;i++)parts.push({x:P.x+R(-6,6),y:P.y,vx:-Math.cos(a)*R(20,70)+R(-20,20),vy:-Math.sin(a)*R(20,70)+R(-20,20),l:.3,c:'#6a5e4c'});refreshCombatState()}
