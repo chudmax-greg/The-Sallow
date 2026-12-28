@@ -45,7 +45,7 @@ function meleeImpactFeedback(w,z,hp0,dmg,crit,chg){chg=chg||0;
   z.flashT=now+.08;hitStop=Math.max(hitStop,Math.min(.15,stop));shake=Math.max(shake,kill?Math.max(sh,4.5):sh);
   const pc=heavy?6:crit||kill?4:2;for(let i=0;i<pc;i++){const a=Math.atan2(z.y-P.y,z.x-P.x)+(Math.random()-.5)*1.3,sp=R(25,90);parts.push({x:z.x+R(-4,4),y:z.y-R(10,28),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-20,l:R(.18,.35),c:metal&&Math.random()<.5?'#f0c27a':wood?'#b09060':'#8a8578',glow:metal&&Math.random()<.35?1:0})}
 }
-function meleeHit(z,w,a,weak){const unaware=z.dormant||(z.state!=='chase'&&z.state!=='flee'),behind=Math.abs(angDiff(Math.atan2(P.y-z.y,P.x-z.x),z.dir))>1.45,sneak=z.dormant||(unaware&&behind&&!weak);const wear=meleeWear(w);if(wear.broken)return;if(nfHit(z,w,a,weak,arguments[4]||{}))return;
+function meleeHit(z,w,a,weak){const unaware=z.dormant||(z.state!=='chase'&&z.state!=='flee'),behind=Math.abs(angDiff(Math.atan2(P.y-z.y,P.x-z.x),z.dir))>1.45,sneak=z.dormant||(unaware&&behind&&!weak);const wear=meleeWear(w);if(wear.broken)return;if(HF.on&&hfHit(z))return;if(nfHit(z,w,a,weak,arguments[4]||{}))return;
   let crit=!weak&&Math.random()<.12,dmg=w.dmg*(crit?1.5:1)*(weak?.5:1)*(sneak?(z.dormant?2:2.5):1)*wear.dmg;if(sneak)fl2(z,'SNEAK ATTACK','#e6c870');
   if(!weak&&w.low&&(z.crawler||isDown(z)))dmg*=w.low;
   if(!weak&&w.pierce&&z.kind==='brute')dmg*=1.6;
@@ -105,7 +105,7 @@ function updProjectiles(dt){updFlares(dt);for(let i=projectiles.length-1;i>=0;i-
     if(!p.hit)for(const z of Z)if(Math.hypot(z.x-p.x,z.y-p.y)<z.r+6&&p.h<44){p.hit=true;hitZ(z,15,Math.atan2(z.y-p.sy,z.x-p.sx),60);if(Z.includes(z)){z.bleed=Math.min(30,(z.bleed||0)+12);fl2(z,'BURNING','#f08a3a')}break}
     if(u>=1||solidPt(p.x,p.y)){FLARES.push({x:p.x,y:p.y,t:14,pull:0});makeNoise(p.x,p.y,260,true);projectiles.splice(i,1)}}
   else if(p.k==='brick'){p.t+=dt;const u=Math.min(1,p.t/p.T);p.x=p.sx+(p.tx-p.sx)*u;p.y=p.sy+(p.ty-p.sy)*u;p.h=Math.sin(Math.PI*u)*Math.min(70,p.T*120);
-    if(!p.hit)for(const z of Z)if(Math.hypot(z.x-p.x,z.y-p.y)<z.r+6&&p.h<44){p.hit=true;hitZ(z,14,Math.atan2(z.y-p.sy,z.x-p.sx),80);if(Z.includes(z)){z.stun=Math.max(z.stun,.6);fl2(z,'STAGGERED','#d8cfbd')}break}
-    if(u>=1){makeNoise(p.x,p.y,340,true);floatAt(p.x,p.y-20,'thunk','#cfc6b4');sfx('thunk',1.3,p.x,p.y);if(Math.random()<.5)items.push({x:p.x,y:p.y,kind:'brick'});projectiles.splice(i,1)}}}}
+    if(!p.hit)for(const z of Z)if(Math.hypot(z.x-p.x,z.y-p.y)<z.r+6&&p.h<44){p.hit=true;if(hfBrick(z,Math.atan2(z.y-p.sy,z.x-p.sx)))break;hitZ(z,14,Math.atan2(z.y-p.sy,z.x-p.sx),80);if(Z.includes(z)){z.stun=Math.max(z.stun,.6);fl2(z,'STAGGERED','#d8cfbd')}break}
+    if(u>=1){makeNoise(p.x,p.y,340,true);floatAt(p.x,p.y-20,'thunk','#cfc6b4');sfx('thunk',1.3,p.x,p.y);if(HF.on||Math.random()<.5)items.push({x:p.x,y:p.y,kind:'brick'});projectiles.splice(i,1)}}}}
 
 let invDirty=1,invSel=null,invOpen=false;

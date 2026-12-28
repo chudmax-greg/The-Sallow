@@ -211,3 +211,12 @@
 - No icons, floating text or on-screen instructions: `floatAt` and `msg` are silent while it is on.
 - Aim goes by where the head is drawn (`nfHead`), which is low and forward when it is bent over.
 - Test at human reactions (.45 to .75 s), never faster. Mashing, circling and walking backwards lose. Swinging early wins but hurt. A raised weapon is never quicker on its feet than a lowered one (`nfFeet`).
+
+## The house fight, a second test (`combat/house-fight.js`)
+- F2, "House fight". `HF.on`, with `ARENA.house` for the restart and leave code it shares with the practice fight. Built after the duel (`new-fight.js`) stayed dull through every tuning: he said the fights in The Last of Us are the most fun he has had. Those are a place, several of them, a way in and out, and a few brutal seconds at a time. A duel in an empty field was the wrong thing to tune.
+- He rejected throwing the dead about ("not some sort of god complex simulator"), and also a version where fighting is only a mistake: fighting is a real choice, with risk, and skill in it.
+- One button. No winding up, no lock, no perfect moment. Light weapons stop one only once and never an arm already raised; heavy ones keep it back but break. One comes at a time (`HF.who`), the rest work round behind him.
+- Dazed (a brick, or shoved into a wall) or unseen from behind: one blow. Any bullet kills and everyone hears it.
+- A roll or a sprint gets clear of every attack; walking backwards from a swipe does not. Keep it so.
+- Hearing, sight, searching and doors are the game's own. This file only takes over within `near`, in plain sight.
+- `z.hf` is its state, `hfLook` turns it into the poses `new-fight.js` already has. Test throws with a real mouse aimed at the chest, not the feet.

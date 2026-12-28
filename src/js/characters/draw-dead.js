@@ -12,7 +12,7 @@ function zedFitOf(z){let F=FOLK_OF.get(z.look);if(!F||!F.zed){const f=FOLK.fitOf
 const zedArmed=z=>!!(z.weapon&&HERO_ART[z.weapon]&&!z.crawler&&!z.zx.oneArm);
 // ---- which frame one of them is in, from the same state the fight itself runs on
 function zedPose(z,d){const arm1=z.zx.oneArm?1:0;
-  if(z.nf){const q=nfPose(z);if(q)return q}
+  if(z.nf||HF.on&&z.hf){const q=nfPose(z);if(q)return q}
   if(z.crawler)return{id:'hoe',up:'af',o:{crawl:1,hy:z.moving?Math.floor(z.walk/7)%2:0,shout:z.atk>0||z.grabbing||z.recT>0?1:0}};
   const armed=zedArmed(z),bare={id:'fists',up:null},A=(up,o)=>({id:z.weapon,up,o:{armed:1,...o}}),two=armed&&HERO_ART[z.weapon].f==='two';
   const grab=arm1?{id:'fists',up:'pj',o:{arm1,shout:1}}:{id:'hoe',up:'as',o:{shout:1}};

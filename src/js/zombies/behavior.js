@@ -44,6 +44,7 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
   if(z.stun>0){z.stun=Math.max(0,z.stun-dt);moveCircle(z,z.kx*dt,z.ky*dt,true);{const k=Math.pow(.85,dt*60);z.kx*=k;z.ky*=k}return}
   if(z.daze>0){z.daze=Math.max(0,z.daze-dt);z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.recT=0;z.lunge=null;z.dir+=Math.sin(now*3+z.id)*dt*3;moveCircle(z,Math.cos(z.dir)*14*dt,Math.sin(z.dir)*14*dt,true);return}
   if(FOL.z===z&&shadowMind(z,dt))return;
+  if(HF.on&&z.arena&&hfMind(z,dt))return;
   if((NF.on||z.nf)&&nfMind(z,dt))return;
   // pick whatever this zombie can see or hear: the player, any NPC, or a bandit, all by the same rules
   z.tscan=(z.tscan||0)-dt;
@@ -115,7 +116,7 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
   z.stuckT+=dt;if(z.stuckT>1){if(Math.hypot(z.x-z.sx,z.y-z.sy)<4&&z.path.length&&z.open<=0){z.path=[];z.repath=0;moveCircle(z,R(-8,8),R(-8,8),true)}z.sx=z.x;z.sy=z.y;z.stuckT=0}
 }
 let NPC_SHOT=null;
-function hitZ(z,dmg,a,kb,src){if(Math.random()<.6)sfx('zhurt',.9,z.x,z.y);if(z.dormant){z.dormant=false;z.riseT=0;z.riseAt=0}
+function hitZ(z,dmg,a,kb,src){if(HF.on&&z.arena)dmg=z.hp+1;if(Math.random()<.6)sfx('zhurt',.9,z.x,z.y);if(z.dormant){z.dormant=false;z.riseT=0;z.riseAt=0}
   const att=src||NPC_SHOT||null;kb*=z.heavyRes||1;z.hp-=dmg;z.kx=Math.cos(a)*kb*6;z.ky=Math.sin(a)*kb*6;const through=(z.atk>0||z.grabbing)&&kb<30;z.snapT=now+.22;z.flinchA=a;if(!z.grabbing&&!(z.pushAt>now-.06)){z.pushAt=now;const push=clamp(3+kb*.09,3,16);moveCircle(z,Math.cos(a)*push,Math.sin(a)*push,true)}if(!through){z.stun=.12;z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.lunge=null;z.recT=0}z.hesT=0;z.open=0;blood(z.x,z.y,6,a);
   if(z.hp<=0){killZ(z,a);return}
   if(att){if(z.state!=='flee'){if(z.tgt!==att){z.tgt=att;z.prey=att===P?null:att;z.path=[];z.repath=0;z.mark=1.3}if(att!==P){z.state='chase';z.lastSeen=now;z.lk={x:att.x,y:att.y}}else{z.state='chase';z.lastSeen=now;z.lk={x:P.x,y:P.y}}}}
