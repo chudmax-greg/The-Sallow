@@ -81,6 +81,7 @@ Written 19 December 2026, at the end of a long Claude working session. This docu
 - **An event runs on a clock** whether or not anybody sees it: `house` (he is in there), `road` (just gone, out on the highway), `gone` (morning, and a notice goes up), or `dead`. Times and money are in `NIGHT_CFG`.
 - **The design filter:** a scene only goes in if the player has to decide something and something is different afterward.
 - **Money:** board jobs pay 40% of what they did (`JOB_SCALE`), rent is $30 a week here, $5 more if late.
+- **Going down (`player/waking-up.js`):** costs the rest of the night (or the rest of the day, if it was before 2pm), never two days. `cameRound()` picks where you wake from where you fell and who did it: doctor, a stop, a scavenger's camp (you owe him), an empty barn, the ditch (the man in the house), shot clear (the dead on the road, on the night he walks it), or where you fell. You always carry an injury out of it. `robbed()` takes what that sort of person wants; `WOKE.stolen` turns up on him if you kill him, else on the trader's shelf, and the trader says who sold it. `nightPass()` runs the one-night event through the hours you missed.
 - Testing only: random trails are off for the first two days, and nothing else goes up on the board that first night.
 
 ---

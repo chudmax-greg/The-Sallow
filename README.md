@@ -59,7 +59,8 @@ If an edit has a typing mistake in the code, the build stops, names the file and
 | File | What's in it | Size |
 | --- | --- | --- |
 | `wounds.js` | Cuts, bites and cracked ribs: bleeding, dressing, healing, the doctor | 6 KB |
-| `going-down.js` | Waking up after you go down, debts, worn gear, bites at the gate | 5 KB |
+| `going-down.js` | Debts, worn gear, bites at the gate | 4 KB |
+| `waking-up.js` | Where you come round, who robbed you, and where your things turn up | 16 KB |
 | `fever.js` | The fever a bite brings on, and fever powder | 4 KB |
 | `damage-and-death.js` | Player damage, death and waking up again | 3 KB |
 | `survival.js` | Hunger, thirst, cold, sickness, sleeping | 4 KB |

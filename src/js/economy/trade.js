@@ -64,7 +64,7 @@ function shopPrice(n,k,dur){const sh=SHOPS[n.role];if(SUP.on&&SUP_KEYS.has(k))re
   const f=clamp(1+.08*sold-.04*have,1,2.8)*greed;return Math.max(1,Math.round(valueOf(k,dur)*sh.mark*f))}
 function buyRows(n){const list=[...((shopOpen(n)?n.stock:n.wares)||[]),...(n.found||[]),...(n.spare||[])];return list.filter(s=>s.n>0).map(s=>({src:s,k:s.k,dur:s.dur,have:s.n,price:Math.max(1,Math.round(shopOpen(n)&&!(n.found||[]).includes(s)&&!(n.spare||[]).includes(s)?shopPrice(n,s.k,s.dur)*(n.late&&ITEMS[s.k]?1.3:1):valueOf(s.k,s.dur)*1.25))}))}
 function openTrade(n){if(!n.settlement&&n.role!=='doctor'&&inOutpost(n)&&openBite()){popup(n.name,`"${pick(['Don\'t come any closer. Not with that.','Get that seen to. I\'m not dealing with you like that.','Is that a bite? Stay on that side of the room.'])}"`);return}{const l=lostById(n.lostId);if(l){meetLost(n,l);return}}refreshTrade(n);const work=n.act==='work'||n.act==='stall';
-  const bank=n.role==='banker'&&work;TRADE={n,bank,line:talkLine(n),note:''};n.talkT=1e9;n.path.length&&(n.needPath=true);trEl.hidden=false;renderTrade();tableTick()}
+  const bank=n.role==='banker'&&work;TRADE={n,bank,line:stolenLine(n)||talkLine(n),note:''};n.talkT=1e9;n.path.length&&(n.needPath=true);trEl.hidden=false;renderTrade();tableTick()}
 function closeTrade(){if(!TRADE)return;TRADE.n.talkT=1.5;TRADE=null;trEl.hidden=true}
 function renderTrade(){const T0=TRADE,n=T0.n,open=shopOpen(n),$=id=>document.getElementById(id);
   $('tN').textContent=n.name;$('tT').textContent=n.title.replace(/ · /g,', ')+(SHOPS[n.role]&&!open?', closed':'')+(ailText(n)?`, ${ailText(n)}`:'');$('tLine').textContent=`“${T0.line}”`;

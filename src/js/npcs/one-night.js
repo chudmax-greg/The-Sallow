@@ -82,6 +82,10 @@ function nightTick(dt){if(!NIGHT||!started)return;const h=nHr(),S=NIGHT;
   if(S.who&&!S.notice&&h>=30){S.notice=1;const w=S.who,kin=G.find(n=>n.name===w.kin&&!n.dead);if(kin)kin.rentArrears=(kin.rentArrears||0)+(propById('finch_house')?.npcRent||8);
     if(!S.handed)JOBS.push({id:jobSeq++,kind:'missing',night:2,t:9000,title:`Find ${w.name}`,who:w.name,first:w.first,sex:w.sex,kin:w.kin,pay:NIGHT_CFG.word,risk:1,lid:w.lid,desc:`Went out last evening to settle a debt and did not come home. ${w.kin||'Somebody'} put up the notice, and what money there is.`});if(BOUNTY.open)renderBounty()}
   if(S.notice&&!S.handed&&S.who.kin&&!(S.askT>now)){const k=G.find(n=>n.name===S.who.kin&&!n.dead);if(k&&dist(P,k)<170&&!(k.talkT>0)){S.askT=now+45;bubble(k,pick([`Have you seen ${S.who.first}?`,`${S.who.first} had the rent on ${S.who.sex==='f'?'her':'him'}.`,`${S.who.first} said an hour. An hour.`]))}}}
+// the hours you were not there for. He finishes, walks down to the road, shoots whatever is standing on it, and is gone before it is light
+function nightPass(){const S=NIGHT,h=nHr();const o=nMan();if(S.stage==='house'&&h>=NIGHT_CFG.leave||S.stage==='road'){S.out=1;if(o)OUTLAWS.splice(OUTLAWS.indexOf(o),1);
+    if(!S.swept){S.swept=1;for(const z of Z.filter(z=>z.nightP))Z.splice(Z.indexOf(z),1);const p=roadPt(NIGHT_X.pack);for(let i=0;i<S.pack;i++){const q={x:p.x+R(-150,150),y:p.y+R(-34,40),s:Math.random()<.5?1:-1};S.dead.push(q);nightCorpse(q)}S.pack=0;S.shots=0}
+    S.stage='gone';S.angry=0;nightLook()}}
 function nightCorpse(q){const n0=Z.length,z=newZombie(q.x,q.y);if(Z.length>n0)Z.splice(Z.indexOf(z),1);z.x=q.x;z.y=q.y;ZFALL.push({z,s:q.s,t0:now-99,d:dir4(z.dir),done:true})}
 // ---- the safe, and him if he is lying there
 function nightThings(consider){if(!NIGHT||P.lvl)return;const S=NIGHT;

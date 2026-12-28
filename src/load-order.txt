@@ -48,6 +48,7 @@ player/damage-and-death.js
 player/wounds.js
 player/fever.js
 player/going-down.js
+player/waking-up.js
 combat/weapons.js
 combat/hit-reactions.js
 combat/durability.js

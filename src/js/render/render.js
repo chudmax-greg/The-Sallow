@@ -28,6 +28,7 @@ function render(){zoomTick();sprBudget=performance.now()+4;buildLights();
   for(const h of HAP)if(Math.abs(h.x-cx-vw/2)<vw/2+240&&Math.abs(h.y-cy-vh/2)<vh/2+240){addE(h.y/TS|0,()=>drawHap(h),h.y);if(h.kind!=='person')drawScene(h,addE)}
   for(const b of CORPSES)if(Math.abs(b.x-cx-vw/2)<vw/2+80&&Math.abs(b.y-cy-vh/2)<vh/2+80)addE(b.y/TS|0,()=>{drawBody(b);if(!P.notes.includes(b.n)){const [nx,ny]=scr(b.x,b.y);rect(nx-4,ny-16,9,7,'#0e0b09');rect(nx-3,ny-15,7,5,'#d8ccb0');rect(nx-2,ny-13,5,1,'#8a7a5c')}},b.y);
   drawFallenAll(cx,cy,vw,vh,addE);
+  drawWokeCamp(addE);
   if(NIGHT){if(Math.abs(NIGHT_SAFE.x-P.x)<900&&nIn(P))addE(NIGHT_SAFE.ty,drawNightSafe,NIGHT_SAFE.y);if(NIGHT.body)addE(NIGHT.body.y/TS|0,()=>drawBody({...NIGHT.body,id:8899,kind:'ground',meth:'shot'}),NIGHT.body.y)}
   for(const b of BODIES)addE(b.y/TS|0,()=>drawBody(b),b.y);
   if(BLEED)addE(BLEED.y/TS|0,drawBleed,BLEED.y);

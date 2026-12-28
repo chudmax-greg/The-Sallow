@@ -166,7 +166,7 @@ function outlawShoot(o,t){
   makeNoise(o.x,o.y,(GUNS[o.gun]&&GUNS[o.gun].noise)||520,true,o);
   const tol=Math.max(.016,d/10500)+(Z.includes(t)?(t.r||12)*.25/d:0); // a shambling body is easier to hit than a person
   if(Math.abs(angDiff(acc,a))<tol){
-    if(t===P){const dmg=o.mind?R(...NIGHT_CFG.hit):Math.min(OUTLAW_HIT_CAP,R(6,10));hurtPlayer(dmg,acc)}
+    if(t===P){const dmg=o.mind?R(...NIGHT_CFG.hit):Math.min(OUTLAW_HIT_CAP,R(6,10));HURTER=o;try{hurtPlayer(dmg,acc)}finally{HURTER=null}}
     else if(Z.includes(t))hitZ(t,R(16,24),acc,40,o);
     else if(HUNTERS.includes(t)){const dmg=Math.min(OUTLAW_HIT_CAP,R(6,10));hurtHunter(t,dmg,acc)}
     else if(G.includes(t)){const dmg=Math.min(OUTLAW_HIT_CAP,R(6,10));hurtNPC(t,dmg,acc)}}}
@@ -212,7 +212,7 @@ function updOutlaws(dt){for(const o of OUTLAWS){if(o.dead)continue;if(o.mind&&ma
     o.moving=Math.hypot(o.x-o.lx,o.y-o.ly)>.25;o.lx=o.x;o.ly=o.y}}
 function hitOutlaw(o,dmg,a,src){if(o.dead)return;o.hp-=dmg;o.hurtT=now;blood(o.x,o.y,4,a);if(o.mind&&(!src||src===P))nightAnger(o);
   const att=src||P;if(outlawAlive(att)&&(!o.threat||!outlawAlive(o.threat))){o.threat=att;o.lastSeen=now;o.lk={x:att.x,y:att.y};o.alertT=now+6}
-  if(o.hp<=0){o.dead=true;if(o.mind)nightManDead(o);onOutlawKilled(o)}}
+  if(o.hp<=0){o.dead=true;if(o.mind)nightManDead(o);stolenOn(o);onOutlawKilled(o)}}
 function riskDots(r){return "\u25cf".repeat(r)+"\u25cb".repeat(5-r)}
 const riskPips=r=>[1,2,3,4,5].map(k=>`<i class="pip${k<=r?' f1':''}"></i>`).join('');
 // one notice pinned to the board. The whole of a long one is on its card
