@@ -164,7 +164,7 @@ function outlawShoot(o,t){
   o.shotT=now;{const m=folkMuzzle(o,a);flashes.push({x:m[0],y:m[1],l:.07})}sfx('rifle',.65,o.x,o.y);
   o.clip--;if(o.clip<=0&&o.ammo>0)o.reloadT=RF(2.2,3.4);
   makeNoise(o.x,o.y,(GUNS[o.gun]&&GUNS[o.gun].noise)||520,true,o);
-  const tol=Math.max(.016,d/10500)+(Z.includes(t)?(t.r||12)*.25/d:0); // a shambling body is easier to hit than a person
+  const tol=Math.max(.016,d/10500,o.mind?4/Math.max(20,d):0)+(Z.includes(t)?(t.r||12)*.25/d:0); // a shambling body is easier to hit than a person
   if(Math.abs(angDiff(acc,a))<tol){
     if(t===P){const dmg=o.mind?R(...NIGHT_CFG.hit):Math.min(OUTLAW_HIT_CAP,R(6,10));HURTER=o;try{hurtPlayer(dmg,acc)}finally{HURTER=null}}
     else if(Z.includes(t))hitZ(t,R(16,24),acc,40,o);

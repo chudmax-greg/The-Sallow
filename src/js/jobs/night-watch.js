@@ -9,7 +9,7 @@ const WATCH_EVENTS=[
   {t:'A stranger at the gate',x:'A traveller with a pack stands at the north gate and asks to come in. He has papers.',o:[
     {l:'Wave him through',f:()=>{const [first,last]=freshName(),sex=Math.random()<.5?'f':'m';joinTown({first,last,sex,look:npcLook(sex,{pack:1}),x:P.x+40,y:P.y+40},'resident','Labourer');return `You wave the traveller through. ${first} ${last} signs on as a labourer.`}},
     {l:'Turn him away',f:()=>'You send the traveller back into the dark. He does not argue.'}]},
-  {t:'A hand on the stall',x:'Someone is bent over the market stall in the dark, prying at the till.',o:[
+  {t:'A hand on the stall',x:'Someone is bent over the produce stall in the dark, prying at the till.',o:[
     {l:'Grab him',f:()=>{P.cash+=12;return 'You catch his wrist. He drops $12 in coin and is gone into the dark.'}},
     {l:'Shout at him',f:()=>'You shout. He is gone before you reach the stall. Nothing is missing.'},
     {l:'Let him be',f:()=>{const lost=Math.min(P.cash,10);P.cash-=lost;return `You say nothing. In the morning the stall is short $${lost}.`}}]},

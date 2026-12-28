@@ -82,6 +82,10 @@ Written 19 December 2026, at the end of a long Claude working session. This docu
 - **The design filter:** a scene only goes in if the player has to decide something and something is different afterward.
 - **Money:** board jobs pay 40% of what they did (`JOB_SCALE`), rent is $30 a week here, $5 more if late.
 - **Going down (`player/waking-up.js`):** costs the rest of the night (or the rest of the day, if it was before 2pm), never two days. `cameRound()` picks where you wake from where you fell and who did it: doctor, a stop, a scavenger's camp (you owe him), an empty barn, the ditch (the man in the house), shot clear (the dead on the road, on the night he walks it), or where you fell. You always carry an injury out of it. `robbed()` takes what that sort of person wants; `WOKE.stolen` turns up on him if you kill him, else on the trader's shelf, and the trader says who sold it. `nightPass()` runs the one-night event through the hours you missed.
+- **No market.** The player's market is gone for good; Noah decided that a while ago, so do not bring it back. `economy/market.js` still lets townsfolk sell to each other out of sight, because more of them go hungry without it. It goes when they trade with the shops and each other directly. `GUN_TILL` gives the gun dealers and the doctor enough cash each morning to buy.
+- **Who buys what, and which house is which (`ui/who-and-where.js`):** `KNOW` holds only what the player has been told or walked up to. A shopkeeper who does not want a thing says who might, on hover, and that also tells you the house. Houses are nameless until known; shops never are. No map markers. Street signs are `STREET_SIGNS`.
+- **Doors (`render/doors-seen.js`):** near a door on the back of a building the roof is cut away over it, and a side door is drawn on the wall's edge. Only from the door's own side. No glow.
+- **Sleeping** asks first: two hours, until evening, or until six. **The gunman's** aim is `o.mind` in `outlawShoot`.
 - Testing only: random trails are off for the first two days, and nothing else goes up on the board that first night.
 
 ---

@@ -14,7 +14,6 @@ addEventListener('keydown',e=>{if(HC_OVER){location.reload();return}const code=k
   if(benchOpen&&code==='Escape'){closeBench();return}
   if(typeof CIVIC!=='undefined'&&CIVIC&&(code==='Escape'||code==='KeyE')){closeCivic();return}
   if(TRADE&&(code==='Escape'||code==='KeyE')){closeTrade();return}
-  if(MARKET.open&&(code==='Escape'||code==='KeyE')){closeMarket();return}
   if(BOUNTY.open&&(code==='Escape'||code==='KeyE')){closeBounty();return}
   if(code==='F2'){e.preventDefault();toggleCheat();return}
   if(code==='KeyM'){toggleMute();return}

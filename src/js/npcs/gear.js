@@ -20,9 +20,9 @@ function paySeller(b,l,price){if(l.seller==='You'){const fee=Math.round(price*TA
 // somebody with money and a poor weapon looks at what is for sale
 function npcArms(){const t=worldHr();
   // dealers pick up anything on the board they can sell on
-  if(Math.random()<.12){const d=pick(G.filter(n=>shopOpen(n)&&!n.settlement&&SHOPS[n.role].buys.GUN));if(d){const l=MARKET.list.find(l=>!ITEMS[l.k]&&l.seller!==d.name&&l.price<=valueOf(l.k,l.dur)*.82&&npcMoney(d)-40>l.price);if(l&&npcPay(d,l.price)){MARKET.list.splice(MARKET.list.indexOf(l),1);(d.stock=d.stock||[]).push({k:l.k,n:1,dur:l.dur});paySeller(d,l,l.price);if(MARKET.open)renderMarket();return true}
+  if(Math.random()<.12){const d=pick(G.filter(n=>shopOpen(n)&&!n.settlement&&SHOPS[n.role].buys.GUN));if(d){const l=MARKET.list.find(l=>!ITEMS[l.k]&&l.seller!==d.name&&l.price<=valueOf(l.k,l.dur)*.82&&npcMoney(d)-40>l.price);if(l&&npcPay(d,l.price)){MARKET.list.splice(MARKET.list.indexOf(l),1);(d.stock=d.stock||[]).push({k:l.k,n:1,dur:l.dur});paySeller(d,l,l.price);return true}
     // too dear for his own till: about once a day he has a buyer in another town, and the gun goes out on the next wagon
-    if(!(MARKET.wagon>t)){const far=MARKET.list.find(l=>!ITEMS[l.k]&&l.seller!==d.name&&l.price<=valueOf(l.k,l.dur)*.82);if(far){MARKET.wagon=t+R(16,34);MARKET.list.splice(MARKET.list.indexOf(far),1);paySeller(d,far,far.price);if(MARKET.open)renderMarket();return true}}}}
+    if(!(MARKET.wagon>t)){const far=MARKET.list.find(l=>!ITEMS[l.k]&&l.seller!==d.name&&l.price<=valueOf(l.k,l.dur)*.82);if(far){MARKET.wagon=t+R(16,34);MARKET.list.splice(MARKET.list.indexOf(far),1);paySeller(d,far,far.price);return true}}}}
   const b=pick(G.filter(n=>inOutpost(n)&&wantsArms(n)&&!(n.armCd>t)&&!(n.act==='home'&&(clock<6||clock>22))));if(!b)return false;b.armCd=t+R(3,8);
   const fights=b.guard||b.scav,have=gearOf(b),town=b.guard?Math.min(140,(TAX.treasury||0)*.6):0,purse=Math.max(0,npcMoney(b)-(fights?6:40))*(fights?1:.4)+town,keen=b.guard||b.scav?1.35:1.15,L=[];
   for(const l of MARKET.list)if(!ITEMS[l.k]&&l.seller!==b.name)L.push({k:l.k,dur:l.dur,price:l.price,l});
@@ -31,6 +31,6 @@ function npcArms(){const t=worldHr();
   // the town helps arm the watch
   {const own=Math.min(o.price,town?Math.max(0,npcMoney(b)-6):o.price);if(own>0&&!npcPay(b,own))return false;if(own<o.price)TAX.treasury-=o.price-own}
   b.spent=(b.spent||0)+o.price;b.armCd=t+(fights?R(24,60):R(140,260));if(o.l){MARKET.list.splice(MARKET.list.indexOf(o.l),1);paySeller(b,o.l,o.price)}else{o.it.n--;o.s.cash=(o.s.cash||0)+o.price}
-  equipNPC(b,o.k,o.dur);bubble(b,pick(['That\'ll do nicely.','Better than what I had.','Now we\'re talking.']));if(MARKET.open)renderMarket();return true}
+  equipNPC(b,o.k,o.dur);bubble(b,pick(['That\'ll do nicely.','Better than what I had.','Now we\'re talking.']));return true}
 // your goods found a buyer. You hear about it in town; otherwise it is in the journal when you look
 function soldYours(b,l,q,gross,fee,net){const t=`${b.first} bought ${q>1?q+' × ':'my '}${nameOf(l.k,l.dur).toLowerCase()} off the board for $${gross}. $${net} is in the bank, after the town's cut.`;jot(t);if(inOutpost(P))msg(t.replace('my ','your '))}

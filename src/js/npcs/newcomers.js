@@ -59,7 +59,7 @@ function shootVagrant(g,v){const a=Math.atan2(v.y-g.y,v.x-g.x);g.aim=a;g.shotT=n
 function tryTheft(){if(PRISONER||EXEC)return;if(!VAGRANTS.length)return;
   const v=VAGRANTS.find(x=>!x.wanted&&Math.hypot(x.x-MKT_AT.x,x.y-MKT_AT.y)<210);if(!v||Math.random()>.55)return;
   v.wanted=1;v.warn=0;
-  witness(v.x,v.y,`${v.first} slips a tin of food under his coat at the market stall.`,300);const by=G.filter(n=>!n.dead&&!n.settlement&&Math.hypot(n.x-v.x,n.y-v.y)<260)[0];if(by)bubble(by,pick(['Thief! Stop that one!','That one took from the stall!','Somebody grab him!']))}
+  witness(v.x,v.y,`${v.first} slips a tin of food under his coat at the produce stall.`,300);const by=G.filter(n=>!n.dead&&!n.settlement&&Math.hypot(n.x-v.x,n.y-v.y)<260)[0];if(by)bubble(by,pick(['Thief! Stop that one!','That one took from the stall!','Somebody grab him!']))}
 function captureVagrant(v,g){const i=VAGRANTS.indexOf(v);if(i>=0)VAGRANTS.splice(i,1);
   PRISONER={name:v.name,first:v.first,look:v.look,id:v.id||NPC_ID++,hp:90,maxHp:90,x:CAGE.x,y:CAGE.y+6,aim:Math.PI/2,walk:0,moving:0,hurtT:0,gun:null,
     at:now+R(100,150),sentenced:false};

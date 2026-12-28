@@ -106,7 +106,7 @@ If an edit has a typing mistake in the code, the build stops, names the file and
 | File | What's in it | Size |
 | --- | --- | --- |
 | `trade.js` | Money, shops, prices, wages, the bank | 14 KB |
-| `market.js` | The Warwick market stalls | 6 KB |
+| `market.js` | What townsfolk sell each other, out of sight. The player has no part in it | 5 KB |
 | `taxes.js` | Weekly levy and the wall fund | 3 KB |
 | `property.js` | Rent, landlords, deeds, property tax, eviction | 39 KB |
 

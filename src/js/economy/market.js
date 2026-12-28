@@ -1,9 +1,9 @@
-// ---------- the market: townsfolk list what they can spare, and anyone with cash can buy it ----------
+// ---------- what townsfolk sell each other, out of sight. The player has no part in it: there is no market any more ----------
+// It stays only because people go hungry without it. It goes when they trade with the shops and each other directly
 const MKT_AT={...NW.market};
-const MARKET={list:[],bought:{},open:false,id:1,day:0,tick:3,note:'',buy:[],pack:[],yours:[]};
+const MARKET={list:[],bought:{},id:1,day:0,tick:3};
 // what a shopkeeper keeps in the back room: over-stock above 20 goes to the market, bullets stay in the shop
 const SHOP_PACK={trader:{food:1,oil:3,bandages:1,water:4,powder:3,booze:2,drugs:1},arms:{rounds:12,rifle:8,shells:8,arrows:6,flares:2},tinker:{scrap:4,powder:3,repairkit:2},produce:{food:2,water:4,veg:4},grocer:{food:3,water:5,oil:4,bandages:1,powder:3,repairkit:2,booze:2},butcher:{food:1,pork:2},clothier:{bandages:2,oil:3,water:4,food:1,repairkit:2},gunsmith:{rounds:16,rifle:10,shells:8,arrows:8,flares:2,repairkit:3,powder:4},blacksmith:{scrap:5,powder:3,repairkit:3},vellTrader:{food:2,water:6,bandages:2,scrap:3},harrowTrader:{food:1,water:4,oil:3,bandages:3,repairkit:2,rounds:10,rifle:8,shells:6},fenwickTrader:{bandages:4,drugs:2,water:5,food:1,oil:2},northTrader:{rounds:12,rifle:8,shells:6,food:1,water:3,repairkit:2}};
-const mktEl=document.getElementById('market');
 const npcMoney=n=>(n.cash|0)+(n.bank|0);
 function npcPay(n,amt){const c=n.cash|0;if(c>=amt){n.cash=c-amt;return true}const need=amt-c;if((n.bank|0)>=need){n.bank-=need;n.cash=0;return true}return false}
 // price follows the board: every unit listed pushes it down, every unit bought pushes it up, and demand fades over days
@@ -32,11 +32,3 @@ function npcSell(n){const td=tradeDay();if(n.soldDay===td||!inOutpost(n)||clock<
     else{const am=n.gun&&GUNS[n.gun]&&GUNS[n.gun].ammo;q=Math.max(0,q-(am&&k===am?20:(keep[k]||0)))}
     if(SCARCE[k])q=Math.min(q,2,(k==='water'?4:8)-mktListed(k));
     if(!SCARCE[k])q=Math.min(q,Math.max(0,(k==='bandages'?5:k==='scrap'?16:20)-mktListed(k)));if(q>0&&mktPrice(k)>=.7){n.inv[k]-=q;listItem(n.name,k,q)}}}
-function openMarket(){closeTables();MARKET.open=true;MARKET.note='';mktEl.hidden=false;renderMarket()}
-function closeMarket(){if(!MARKET.open)return;MARKET.open=false;mktEl.hidden=true}
-function renderMarket(){if(!MARKET.open)return;const $=id=>document.getElementById(id);
-  MARKET.buy=MARKET.list.map((l,i)=>({l,i})).filter(x=>x.l.seller!=='You');MARKET.yours=MARKET.list.map((l,i)=>({l,i})).filter(x=>x.l.seller==='You');
-  $('mBuy').innerHTML=MARKET.buy.map((x,i)=>thing('mbuy:'+i,x.l.k,x.l.dur,{n:x.l.n,p:x.l.price,off:P.cash<x.l.price})).join('')||'<p class="none">Nothing listed. More comes in the afternoon.</p>';
-  const seen=new Map();MARKET.pack=[];for(let si=0;si<INV.slots.length;si++){const s=INV.slots[si];if(!s)continue;if(!ITEMS[s.k]){MARKET.pack.push({k:s.k,n:1,slot:si,dur:s.dur});continue}const r=seen.get(s.k);if(r)r.n+=s.n||1;else{const o={k:s.k,n:s.n||1};seen.set(s.k,o);MARKET.pack.push(o)}}
-  $('mSell').innerHTML=(MARKET.yours.map((x,i)=>thing('mine:'+i,x.l.k,x.l.dur,{n:x.l.n,p:x.l.price})).join('')+MARKET.pack.map((r,i)=>thing('mpk:'+i,r.k,r.dur,{n:r.n})).join(''))||'<p class="none">Your pack is empty.</p>';
-  $('mMsg').textContent=MARKET.note||'';tcRefresh()}

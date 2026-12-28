@@ -93,19 +93,12 @@ function updHunters(dt){
     h.moving=Math.hypot(h.x-h.lx,h.y-h.ly)>.25;h.lx=h.x;h.ly=h.y;
   }
 }
-function mktAct(a,i){const note=t=>{MARKET.note=t;renderMarket()};if(!MARKET.open)return;
-  if(a==='b'||a==='B'){const x=MARKET.buy[i];if(!x)return;const l=x.l;let cnt=a==='B'?Math.min(l.n,Math.max(1,Math.floor(P.cash/l.price))):1;
-    const left=invAdd(l.k,cnt,l.dur),got=cnt-left;if(got<1){note('Your pack is full.');return}
-    P.cash-=got*l.price;const s=G.find(g=>g.name===l.seller);if(s)s.cash=(s.cash||0)+got*l.price;
-    l.n-=got;if(l.n<=0)MARKET.list.splice(MARKET.list.indexOf(l),1);mktBought(l.k,got);sfx('coins');note(`Bought ${got} × ${nameOf(l.k).toLowerCase()} for $${got*l.price}.`);return}
-  if(a==='t'){const x=MARKET.yours[i];if(!x)return;const l=x.l;MARKET.list.splice(MARKET.list.indexOf(l),1);const left=invAdd(l.k,l.n,l.dur);if(left>0)items.push({x:P.x+R(-10,10),y:P.y+12,kind:l.k,n:left,dur:l.dur});note(`Took ${l.n} × ${nameOf(l.k).toLowerCase()} back.`);return}
-  if(a==='l'||a==='L'){const r=MARKET.pack[i];if(!r)return;const el=document.getElementById('mp'+i),price=Math.max(1,Math.round(+el.value||(r.slot!=null?wAsk(r.k,r.dur):mktOffer(r.k))));if(r.slot!=null){const s=INV.slots[r.slot];if(!s||s.k!==r.k)return;INV.slots[r.slot]=null;invDirty=1;MARKET.list.push({id:MARKET.id++,seller:'You',k:r.k,n:1,dur:r.dur,price});sfx('coins');note(`Listed the ${nameOf(r.k,r.dur).toLowerCase()} at $${price}.`);return}
-    const cnt=a==='L'?r.n:1,left=invRemove(r.k,cnt),got=cnt-left;if(got<1){note('You have none of that.');return}
-    MARKET.list.push({id:MARKET.id++,seller:'You',k:r.k,n:got,price});sfx('coins');note(`Listed ${got} × ${nameOf(r.k).toLowerCase()} at $${price} each.`);return}}
-mktEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&MARKET.open)mktAct(b.dataset.m,+b.dataset.r)});
+// what the gun dealers have in the till of a morning, enough for a gun or two, and the doctor in her drawer
+const GUN_TILL={gunsmith:170,arms:130,doctor:35};
 function updMarket(dt){const td=tradeDay();
   if(MARKET.day!==td){MARKET.day=td;const pay=td===1||td%7===0;
-    for(const n of G){if(pay&&SALARY[n.role]&&n.settlement&&!(SUP.on&&SUP.farms[n.settlement]))n.bank=(n.bank||0)+SALARY[n.role];   /* Warwick's public wages come from the treasury (taxes.js) */
+    for(const n of G){if(GUN_TILL[n.role]&&!n.settlement){const gap=GUN_TILL[n.role]-npcMoney(n);if(gap>0)n.cash=(n.cash|0)+Math.min(100,gap)}   /* what they cannot use goes to other towns, and the wagon brings the money */
+      if(pay&&SALARY[n.role]&&n.settlement&&!(SUP.on&&SUP.farms[n.settlement]))n.bank=(n.bank||0)+SALARY[n.role];   /* Warwick's public wages come from the treasury (taxes.js) */
       const sp=SHOP_PACK[n.role];if(sp){n.inv=n.inv||{};for(const k in sp)n.inv[k]=(n.inv[k]||0)+Math.round(sp[k]*(SCARCE[k]?.2:1)*RF(.7,1.2))}
       if(SHOPS[n.role])stockUp(n);
       // some of them walk up to the north well every morning and sell what they carry back
@@ -126,7 +119,7 @@ function updMarket(dt){const td=tradeDay();
   const s=G.find(g=>g.name===l.seller);if(l.seller==='You'){const gross=q*l.price,fee=Math.round(gross*TAX.fee),net=gross-fee;BANK_BAL+=net;TAX.treasury+=fee;TAX.collected+=fee;soldYours(b,l,q,gross,fee,net)}else if(s)s.bank=(s.bank||0)+q*l.price;
   if(l.k==='food'){b.hunger=0;b.inv=b.inv||{};b.inv.food=(b.inv.food||0)+q}else if(l.k==='bandages')b.hp=Math.min(b.maxHp,b.hp+20*q);
   else{b.inv=b.inv||{};b.inv[l.k]=(b.inv[l.k]||0)+q}
-  mktBought(l.k,q);if(MARKET.open)renderMarket()}
+  mktBought(l.k,q)}
 // townsfolk also buy from the shopkeepers, so shop money moves without the player
 function npcShop(){const shops=G.filter(n=>SHOPS[n.role]&&(n.act==='work'||n.act==='stall')&&(n.stock||[]).some(s=>s.n>0));
   if(!shops.length)return;const s=pick(shops),buyers=G.filter(n=>n!==s&&inOutpost(n)&&npcMoney(n)>4);if(!buyers.length)return;

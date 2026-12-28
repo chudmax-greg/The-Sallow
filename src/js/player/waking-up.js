@@ -73,7 +73,7 @@ function cameRound(){const f={x:P.fx??P.x,y:P.fy??P.y,house:P.fhouse,hr:P.fhr??w
   P.grime=bad[1]?.5:.2;P.dirty=bad[1]?.35:0;P.band=bad[1]?0:1;
   P.hunger=clamp((P.hunger||0)+hrs*SURV.hunger*.6,.4,.68);P.thirst=clamp((P.thirst||0)+hrs*SURV.thirst*.6,.4,.7);if(w.way==='camp'||w.way==='barn')P.hunger=Math.min(P.hunger,.5);
   const gun=rob&&rob.gun?gunName(rob.gun).toLowerCase():'',who=w.who;let t='',j='';
-  if(w.way==='doctor'){t=`You are on the doctor's table in Warwick. Somebody found you ${bk} ${GSHUT_AT(f.hr)?'and dragged you to the gate, and the watch opened it for once':'and dragged you in'}.`;j='Woke on the doctor\'s table.'}
+  if(w.way==='doctor'){learnPerson('ivy_rooms',w.who||G.find(n=>n.role==='doctor'&&!n.settlement)||{name:'Dr. Lena Voss'});t=`You are on Dr. Voss's table, at Ivy House on North Street. Somebody found you ${bk} ${GSHUT_AT(f.hr)?'and dragged you to the gate, and the watch opened it for once':'and dragged you in'}.`;j='Woke on the doctor\'s table.'}
   else if(w.way==='stop'){t=`You are on a cot at ${who.settlement}. Somebody found you ${bk} and could not get you any farther.`;j=`Woke at ${who.settlement}.`}
   else if(w.way==='camp'){t=`There is a fire burned down beside you, and somebody's blanket. You did not walk here.<br><br>A note is weighted under a can. <i>"You weigh more than you look. Eight dollars. ${who.name}."</i>`;j=`${who.name} pulled me out and left me by a fire.`}
   else if(w.way==='barn'){t='Straw. A roof with daylight in it. Somebody has put a coat over you and shut the door from the outside, and there is a heel of bread on an upturned pail.<br><br>You do not know whose barn this is.';j='Woke up in a barn. No idea whose, or how.'}

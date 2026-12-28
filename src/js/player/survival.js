@@ -43,6 +43,15 @@ const WELL_DAY=4;
 function fillWater(o){const k=o?`${o.x|0},${o.y|0}`:'?',w=P.wells=P.wells||{},u=w[k]&&w[k][0]===day?w[k][1]:0,drank=(P.thirst||0)>.08;P.thirst=0;const want=Math.max(0,4-P.water),got=Math.min(want,WELL_DAY-u);
   if(got>0){const before=P.water;invAdd('water',got);const n=P.water-before;if(n>0)w[k]=[day,u+n];msg(n>0?`${drank?'You drink your fill and draw':'You draw'} ${n} canteen${n>1?'s':''} of clean water.`:'You drink your fill. There is no room in your pack for more.')}
   else msg(want?'You drink your fill. The well is drawn down for today.':drank?'You drink your fill.':'Your canteens are full.');sfx('glug');invDirty=1;renderInv()}
+// lying down: how long for is up to you
+function askSleep(fee,label,place){if(Z.some(z=>z.state==='chase')){msg('Can\'t sleep while something is hunting you.');return}
+  const m=clock>=6?30-clock:6-clock,h=x=>`${Math.max(1,Math.round(x))} hour${Math.round(x)>1?'s':''}`,no=P.cash+BANK_BAL<fee,B=[];
+  if(m>3)B.push(['Rest for two hours',()=>restHours(2,fee,place),no]);if(clock>=6&&clock<16)B.push([`Sleep until evening, ${h(19-clock)}`,()=>restHours(19-clock,fee,place),no]);
+  B.push([`Sleep until six in the morning, ${h(m)}`,()=>sleepUntilMorning(fee,label,place),no],['Not now']);
+  popup(place||'Your bed',`It is ${fmtClock(clock)}.${fee?` The bed is $${fee}. You have $${P.cash}${BANK_BAL?` and $${Math.round(BANK_BAL)} in the bank`:''}.`:''}`,B)}
+function restHours(hrs,fee,place){if(fee>0&&!payFee(fee)){msg(`You need $${fee} for a bed.`);return}
+  clock+=hrs;if(clock>=24){clock-=24;day++;advanceBanditDays();checkTax();updPropertyDay()}npcSnap();updDuties(999);P.cold=0;const burn=feverSleep(hrs);sleepWounds(hrs);if(burn)P.hp=Math.max(12,P.hp-burn);P.lampOn=false;
+  P.hunger=Math.max(P.hunger||0,Math.min(.95,(P.hunger||0)+hrs*SURV.hunger*.7));P.thirst=Math.max(P.thirst||0,Math.min(.95,(P.thirst||0)+hrs*SURV.thirst*.7));dayFade=2;countySleep(Math.max(1,Math.round(hrs)));jot(place?`Rested at ${place}.`:'Rested a while.');saveGame()}
 function sleepUntilMorning(fee,label,place){if(Z.some(z=>z.state==='chase')){msg('Can\'t sleep while something is hunting you.');return}
   if(fee>0&&!payFee(fee)){msg(`You need $${fee} for a bed.`);return}
   let hrs=0;if(clock>=6){hrs=24-clock+6;day++;advanceBanditDays();checkTax();updPropertyDay()}else hrs=6-clock;

@@ -93,7 +93,7 @@ Object.assign(STRUCT_SPR,{watch:watchSpr(0),watchG:watchSpr(1),watchB:watchSpr(2
     f(3,54,54,4,'#0e0b09');f(4,55,52,2,'#8a7054');
     f(40,46,12,9,'#0e0b09');f(41,47,10,7,'#86704e');f(41,47,10,1,'#a08a60');f(46,47,1,7,'#6a5440');
     f(4,57,52,17,'#0e0b09');f(5,58,50,15,'#7a3a2a');for(let k=0;k<6;k++){f(5+k*9,58,1,15,'#5e2c20');f(6+k*9,70,3,3,'#7a3a2a')}
-    g.textAlign='center';g.textBaseline='middle';g.font='bold 6px Georgia,serif';g.fillStyle='#e8dcc0';g.fillText('MARKET',30,64)}),
+    g.textAlign='center';g.textBaseline='middle';g.font='bold 6px Georgia,serif';g.fillStyle='#e8dcc0';g.fillText('PRODUCE',30,64)}),
   crane:mk2(64,116,f=>{f(4,110,56,6,'rgba(0,0,0,.35)');f(2,100,30,12,'#0e0b09');for(let yy=101;yy<111;yy+=3)f(3,yy,28,2,fpick(['#5a4632','#4e3c2a']));
     for(let k=0;k<=40;k++){const t=k/40;f(15-Math.round(t*12),14+Math.round(t*86),2,2,'#3a2c20');f(15+Math.round(t*14),14+Math.round(t*86),2,2,'#3a2c20')}
     f(13,10,5,92,'#0e0b09');f(14,10,3,92,'#5e4830');f(14,10,1,92,'#7a6040');f(12,8,7,3,'#3a3632');

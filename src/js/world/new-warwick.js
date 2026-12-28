@@ -41,7 +41,7 @@ const NW=(()=>{const keep=seed;seed=71932;const X=552,Y=1500,W0=X-20,made=[],
   for(let y=B+1;y<W.MAIN;y++)for(const [p,q] of [[-18,48],[55,126],[133,170],[176,212]])for(let x=X+p;x<=X+q;x++){const k=idx(x,y);if(map[k]===T.GROUND||map[k]===T.DIRT){map[k]=T.ROAD;COB[k]=1}}
   // ---- the square, across Main Street from the town hall
   const Q=[X+57,W.MAIN+6,X+91,W.SOUTH-3];for(let y=Q[1];y<=Q[3];y++)for(let x=Q[0];x<=Q[2];x++){const dx=x-(X+74),dy=y-(Y+87),r=Math.hypot(dx,dy*1.3);if(r<6||Math.abs(dx)<2||Math.abs(dy)<1.5||x===Q[0]||x===Q[2])tile(x,y,T.ROAD,1)}
-  for(const [x,y,w,h,k] of [[73,86,2,2,'statue'],[60,79,2,2,'market'],[85,79,2,2,'market'],[64,79,2,1,'crates'],[81,79,2,1,'jobs'],[60,94,2,1,'crates']])addStruct(X+x,Y+y,w,h,k);
+  for(const [x,y,w,h,k] of [[73,86,2,2,'statue'],[85,79,2,2,'market'],[64,79,2,1,'crates'],[81,79,2,1,'jobs'],[60,94,2,1,'crates']])addStruct(X+x,Y+y,w,h,k);
   {const q=addStruct(X+78,Y+92,2,2,'cage');CAGE={x:(q.x+1)*TS,y:(q.y+1)*TS+12}}{const q=addStruct(X+65,Y+90,3,2,'gallows');GALLOWS={x:(q.x+1.5)*TS,y:(q.y+2)*TS+10}}
   for(const [x,y] of [[62,91],[86,91],[60,97],[88,97]])plantTree(X+x,Y+y);
   // ---- what people keep in their yards: gardens behind fences, washing, wood, the dead
@@ -94,6 +94,6 @@ const NW=(()=>{const keep=seed;seed=71932;const X=552,Y=1500,W0=X-20,made=[],
   {const b=by(wks,['Workbench']);stations.push({x:b.x,y:b.y+4,kind:'bench',label:'Use the workbench',noDraw:1})}
   // your bed is the one already in the room. It stays a thing you can move
   {const b=by(home,['BedMade','BedRed','BedPlain','CotFrame']);decos.splice(decos.indexOf(b),1);stations.push({x:b.x,y:b.y,kind:'bed',label:'Sleep until morning',art:b.art});Object.assign(BED,{x:b.x,y:b.y});Object.assign(P,{x:b.x,y:b.y+34,lx:b.x,ly:b.y+34})}
-  stations.push({...W.market,kind:'market',label:'Browse the market stalls',noDraw:1},{...W.board,kind:'bounty',label:'Read the bounty board'});
+  stations.push({...W.board,kind:'bounty',label:'Read the bounty board'});
   {const el=STRUCTS.find(q=>q.kind==='elevator'&&q.x>W0);if(el)SITES.elevator={x:(el.x+el.w/2)*TS,y:(el.y+el.h)*TS+40};SITES.depot={x:(X+69)*TS,y:(S+1)*TS+4}}
   seed=keep;return{...W,made}})();

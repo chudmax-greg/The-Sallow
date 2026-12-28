@@ -76,6 +76,7 @@ ui/cheats.js
 ui/icons.js
 ui/journal.js
 ui/table-menus.js
+ui/who-and-where.js
 ui/inventory-panel.js
 player/actions.js
 player/stow.js
@@ -126,6 +127,7 @@ render/shop-furniture.js
 render/room-maker.js
 render/building-fronts.js
 render/town-art.js
+render/doors-seen.js
 render/render.js
 render/lamplight.js
 render/shadows.js

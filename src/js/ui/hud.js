@@ -37,7 +37,7 @@ function drawHUD(){ctx.textBaseline='alphabetic';if(tableOpen())return;   /* a m
   else{const tag=w.id==='fists'?'Bare hands · weak':w.cls==='sharp'?'Sharp · bleeds'+(w.sever>=.1?' · severs':''):w.fracture?'Blunt · breaks bones':'Blunt · staggers';text(tag,bx,VH-42,DIM,400,14);
     if(isFinite(w.dur)){const c=clamp(w.dur/w.maxDur,0,1),br=meleeBroken(w),wn=wornMelee(w),lab=br?'BROKEN':`Condition ${Math.round(c*100)}%${wn?' · Worn':''}`;text(lab,bx,VH-23,br?'#e0603c':wn?'#d8b85a':DIM,br||wn?700:400,14);bar(bx+146,VH-30,bw-176,5,c,br?'#c0301c':c>=DURABILITY_CFG.wornAt?'#8f9a76':c>DURABILITY_CFG.lowAt?'#c89a3a':'#c0301c');if(br)text('Repair to use',bx+146,VH-42,'#c0604c',400,12)}else text('Find a weapon',bx,VH-23,DIM,400,14);
     if(w.throwable)text('Right-click: throw',bx+100,VH-90,'#d8b85a',400,13)}
-  drawBubbles();
+  drawBubbles();drawPlaces();
   if(EAR.lv>.15&&!P.dead)text('Listening'+'.'.repeat(1+(now*1.6|0)%3),VW/2,VH-152,`rgba(216,204,176,${EAR.lv.toFixed(2)})`,600,15,'center');
   const it=!DICE&&!OFFER&&!POP&&!benchOpen&&!TRADE&&!CHEST&&!JR.open&&!P.dead&&!P.action&&getInteract();if(it){ctx.font=F(600,16);const t=`[${kn('interact')}] ${it.label}`,tw2=ctx.measureText(t).width+30;panel(VW/2-tw2/2,VH-140,tw2,34);text(t,VW/2,VH-117,BONE,600,16,'center')}
   if(!P.dead)for(const n of G.filter(n=>dist(P,n)<120).sort((a,b)=>dist(P,a)-dist(P,b)).slice(0,3)){const d=dist(P,n);if(!los(P.x,P.y-20,n.x,n.y-20))continue;const [sx,sy]=toS(n.x,n.y-86);if(sx<0||sx>VW||sy<0||sy>VH)continue;ctx.globalAlpha=clamp((120-d)/40,0,1);text(n.name,sx,sy-14,BONE,600,13,'center');text(n.title,sx,sy+1,DIM,400,12,'center');ctx.globalAlpha=1}

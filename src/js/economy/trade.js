@@ -14,7 +14,7 @@ const SHOPS={  miller:{sells:{flour:[0,0]},buys:{grain:.9},mark:1.2},
   clothier:{sells:{bandages:[5,10],oil:[3,7],water:[3,7],food:[1,3],repairkit:[1,3]},buys:{bandages:.6,oil:.55,water:.5,food:.5},mark:1.45},
   gunsmith:{sells:{rounds:[14,34],rifle:[10,28],shells:[8,20],arrows:[8,22],flares:[1,3],repairkit:[2,6],powder:[4,10]},guns:2,melee:1,buys:{rounds:.65,rifle:.65,shells:.65,arrows:.55,flares:.65,GUN:.55,MELEE:.45,repairkit:.5},mark:1.65},
   blacksmith:{sells:{scrap:[12,28],repairkit:[3,9],powder:[2,6]},melee:2,buys:{scrap:.75,MELEE:.55,GUN:.42,powder:.5,repairkit:.5},mark:1.4},
-  tinker:{sells:{scrap:[10,25],repairkit:[3,8]},melee:3,buys:{scrap:.7,MELEE:.5,GUN:.42,powder:.5,repairkit:.5},mark:1.4},
+  tinker:{sells:{scrap:[10,25],repairkit:[3,8]},melee:3,buys:{scrap:.7,MELEE:.5,GUN:.42,powder:.5,repairkit:.5,cutters:.6},mark:1.4},
   produce:{sells:{veg:[4,8],food:[1,3],water:[2,6]},buys:{food:.6,water:.4,veg:.5},mark:1.2}};
 const PURSE={guard:[15,40],scav:[10,40],resident:[5,25],doctor:[40,80],preacher:[5,20],farmer:[10,30],barkeep:[30,70],banker:[60,120],trader:[150,260],arms:[150,260],tinker:[100,200],produce:[30,60],landlord:[90,180],registrar:[20,45],grocer:[130,230],butcher:[90,170],clothier:[100,190],gunsmith:[170,280],blacksmith:[110,200],printer:[25,55],seamstress:[8,22],labourer:[5,18],clerk:[8,22],carpenter:[15,35],laundress:[6,20],hallkeeper:[8,22]};
 const WAGE={guard:12,scav:10,resident:6,doctor:15,preacher:4,farmer:8,barkeep:15,banker:20,trader:45,arms:45,tinker:30,produce:15,landlord:15,registrar:18,grocer:35,butcher:28,clothier:30,gunsmith:42,blacksmith:32,printer:16,seamstress:8,labourer:10,clerk:10,carpenter:18,laundress:8,hallkeeper:8};
@@ -56,6 +56,7 @@ function sellRows(n){const rows=[];if(n.role==='banker')return rows;
       if(isG(s.k)||isW(s.k))rows.push({k:s.k,dur:s.dur,slot:i,have:1,max:1,price:Math.max(1,Math.round(valueOf(s.k,s.dur)*mult))});
       else if(!seen[s.k]){seen[s.k]=1;rows.push({k:s.k,have:invCount(s.k),max:999,price:Math.max(1,Math.round((SUP.on&&SUP_KEYS.has(s.k)?supPrice(s.k):valueOf(s.k))*mult))})}})}
   else for(const nd of n.needs||[])if(nd.q>0)rows.push({k:nd.k,need:nd,have:invCount(nd.k),max:nd.q,price:Math.max(1,Math.round(VALUE[nd.k]*nd.m))});
+  const db=docBuys(n);if(db)for(const k in db){const have=invCount(k);if(have>0&&!rows.some(r=>r.k===k))rows.push({k,have,max:999,price:Math.max(1,Math.round(valueOf(k)*db[k]))})}
   return rows}
 // shop prices carry a higher mark, but they move with what the shop has sold and how much stock is on the shelf
 function shopPrice(n,k,dur){const sh=SHOPS[n.role];if(SUP.on&&SUP_KEYS.has(k))return Math.max(1,Math.round(supPrice(k)*(sh?sh.mark:1.25)*1.15));   /* chain goods: priced off what's on hand */
@@ -64,7 +65,7 @@ function shopPrice(n,k,dur){const sh=SHOPS[n.role];if(SUP.on&&SUP_KEYS.has(k))re
   const f=clamp(1+.08*sold-.04*have,1,2.8)*greed;return Math.max(1,Math.round(valueOf(k,dur)*sh.mark*f))}
 function buyRows(n){const list=[...((shopOpen(n)?n.stock:n.wares)||[]),...(n.found||[]),...(n.spare||[])];return list.filter(s=>s.n>0).map(s=>({src:s,k:s.k,dur:s.dur,have:s.n,price:Math.max(1,Math.round(shopOpen(n)&&!(n.found||[]).includes(s)&&!(n.spare||[]).includes(s)?shopPrice(n,s.k,s.dur)*(n.late&&ITEMS[s.k]?1.3:1):valueOf(s.k,s.dur)*1.25))}))}
 function openTrade(n){if(!n.settlement&&n.role!=='doctor'&&inOutpost(n)&&openBite()){popup(n.name,`"${pick(['Don\'t come any closer. Not with that.','Get that seen to. I\'m not dealing with you like that.','Is that a bite? Stay on that side of the room.'])}"`);return}{const l=lostById(n.lostId);if(l){meetLost(n,l);return}}refreshTrade(n);const work=n.act==='work'||n.act==='stall';
-  const bank=n.role==='banker'&&work;TRADE={n,bank,line:stolenLine(n)||talkLine(n),note:''};n.talkT=1e9;n.path.length&&(n.needPath=true);trEl.hidden=false;renderTrade();tableTick()}
+  const bank=n.role==='banker'&&work;metAt(n);TRADE={n,bank,line:stolenLine(n)||nightKinLine(n)||talkLine(n),note:''};n.talkT=1e9;n.path.length&&(n.needPath=true);trEl.hidden=false;renderTrade();tableTick()}
 function closeTrade(){if(!TRADE)return;TRADE.n.talkT=1.5;TRADE=null;trEl.hidden=true}
 function renderTrade(){const T0=TRADE,n=T0.n,open=shopOpen(n),$=id=>document.getElementById(id);
   $('tN').textContent=n.name;$('tT').textContent=n.title.replace(/ · /g,', ')+(SHOPS[n.role]&&!open?', closed':'')+(ailText(n)?`, ${ailText(n)}`:'');$('tLine').textContent=`“${T0.line}”`;
@@ -74,14 +75,14 @@ function renderTrade(){const T0=TRADE,n=T0.n,open=shopOpen(n),$=id=>document.get
   else{T0.sell=sellRows(n);T0.buy=buyRows(n);$('tSellH').textContent=open?'For sale':'Will part with';$('tBuyH').textContent=open?`Your pack, ${packUsed()} of ${PACK_SIZE}`:'Wants right now';
     $('tSell').innerHTML=T0.buy.map((r,i)=>thing('buy:'+i,r.k,r.dur,{n:r.have,p:r.price,off:P.cash<r.price})).join('')||'<p class="none">Nothing for sale.</p>';
     const took=k=>T0.sell.some(r=>r.k===k&&r.slot==null),slots=T0.sell.map(r=>r.slot);
-    $('tBuy').innerHTML=(T0.sell.map((r,i)=>thing('sell:'+i,r.k,r.dur,{n:r.have,p:r.price,off:r.have<1||npcMoney(n)<r.price})).join('')+(open?INV.slots.map((s,i)=>s&&!took(s.k)&&!slots.includes(i)?thing('keep:'+i,s.k,s.dur,{n:s.n,off:1}):'').join(''):''))||'<p class="none">Nothing right now.</p>'}
+    $('tBuy').innerHTML=(T0.sell.map((r,i)=>thing('sell:'+i,r.k,r.dur,{n:r.have,p:r.price,off:r.have<1||npcMoney(n)<r.price})).join('')+(open||docBuys(n)?INV.slots.map((s,i)=>s&&!took(s.k)&&!slots.includes(i)?thing('keep:'+i,s.k,s.dur,{n:s.n,off:1}):'').join(''):''))||'<p class="none">Nothing right now.</p>'}
   $('tExtra').innerHTML=extraButtons(n)+hallButtons(n)+tellButtons(n)+(P.follow===n.name?`<button data-fol="1">${(lostById(n.following)||{}).wait?'Come with me':'Wait here'}</button><button data-fol="0">Leave them</button>`:'')+helpButtons(n)+(isDoctor(n)&&!owedTo(n)?`<button data-doc="1">${docFee()?`Have your wounds treated · $${docFee()}`:'Ask to be looked over'}</button>`:'');
   trEl.classList.toggle('bank',!!T0.bank);trEl.classList.toggle('talk',!T0.bank&&!T0.sell.length&&!T0.buy.length);$('tMsg').innerHTML=T0.note||'';tcRefresh()}
 function tradeAct(a,i){const T0=TRADE,n=T0.n;if(!T0)return;
   if(a==='d'||a==='w'){const amt=i||1e9;if(a==='d'){const m=Math.min(P.cash,amt);P.cash-=m;BANK_BAL+=m;T0.note=`Deposited $${m}.`}else{const m=Math.min(BANK_BAL,amt);BANK_BAL-=m;P.cash+=m;T0.note=`Withdrew $${m}.`}sfx('coins');renderTrade();return}
   if(a==='s'||a==='S'){const r=T0.sell[i];if(!r)return;let cnt=a==='S'?Math.min(r.have,r.max,Math.floor(npcMoney(n)/r.price)):1;if(cnt<1||r.have<1){T0.note=npcMoney(n)<r.price?`${n.first} can't afford it.`:'You don\'t have any.';renderTrade();return}
     if(r.slot!=null){INV.slots[r.slot]=null;invDirty=1;(n.stock=n.stock||[]).push({k:r.k,n:1,dur:r.dur})}else invRemove(r.k,cnt);
-    P.cash+=r.price*cnt;npcPay(n,r.price*cnt);if(r.need)r.need.q-=cnt;if(SUP.on){if(n.role==='miller'&&r.k==='grain')SUP.coop.grain+=cnt;else if(n.role==='baker'&&r.k==='flour')SUP.bakery.flour+=cnt;else if(n.role==='baker'&&r.k==='grain')SUP.coop.grain+=cnt}   /* what you sell into the chain stays in it */
+    P.cash+=r.price*cnt;npcPay(n,r.price*cnt);if(!r.need)learnBuyer(r.k,n);if(n.role==='doctor'&&r.k==='fever'){const w=(n.wares=n.wares||[]).find(x=>x.k==='fever');if(w)w.n+=cnt;else n.wares.push({k:'fever',n:cnt})}if(r.need)r.need.q-=cnt;if(SUP.on){if(n.role==='miller'&&r.k==='grain')SUP.coop.grain+=cnt;else if(n.role==='baker'&&r.k==='flour')SUP.bakery.flour+=cnt;else if(n.role==='baker'&&r.k==='grain')SUP.coop.grain+=cnt}   /* what you sell into the chain stays in it */
     T0.note=`Sold ${cnt>1?cnt+' × ':''}${nameOf(r.k,r.dur).toLowerCase()} for $${r.price*cnt}.`}
   else{const r=T0.buy[i];if(!r)return;let cnt=a==='B'?Math.min(r.have,Math.floor(P.cash/r.price)):1;if(cnt<1){T0.note='You can\'t afford it.';renderTrade();return}
     const left=isG(r.k)||isW(r.k)?invAdd(r.k,1,r.dur):invAdd(r.k,cnt);const got=cnt-left;if(got<1){T0.note='Your pack is full.';renderTrade();return}
