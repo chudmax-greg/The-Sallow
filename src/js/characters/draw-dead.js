@@ -35,7 +35,7 @@ function zedLie(z,c,x,y,s,u){const sc=z.sc||1;lc.save();lc.translate(Math.round(
 const zedFlat=z=>({id:'fists',up:z.zx.oneArm?null:'pg',o:{dead:1,sink:4,arm1:z.zx.oneArm?1:0,nohead:z.decap?1:0}});
 // the way a lying one faces: on its side or its back, always the same for the same one
 const zedLieDir=z=>[0,1,2,7][((z.zx.seed|0)>>>3)%4];
-function drawZombie(z){if(z.hideUntil>now)return;if(z.pd&&z.dormant&&!z.riseT){const f=fallen().find(f=>f.n+1===z.pd);if(f){drawBody(f);return}}const [x,y]=scr(z.x,z.y),F=zedFitOf(z),C=ZED_CFG,sc=z.sc||1;z._eye=null;if(!folkReady('fists'))return;
+function drawZombie(z){if(z.hideUntil>now)return;if(z.fresh&&z.dormant&&!z.riseT){const [bx,by]=scr(z.x,z.y);layOut(folkStill(z.look,{d:0,dead:1,sink:4}),bx,by,z.lieA,.96);return}if(z.pd&&z.dormant&&!z.riseT){const f=fallen().find(f=>f.n+1===z.pd);if(f){drawBody(f);return}}const [x,y]=scr(z.x,z.y),F=zedFitOf(z),C=ZED_CFG,sc=z.sc||1;z._eye=null;if(!folkReady('fists'))return;
   if(z.dormant||z.downT>0){const s=z.lieA<0?-1:1;let u=1;
     if(z.dormant){if(z.riseT)u=clamp(z.riseT/.7,0,1)}
     else{let D=ZED.down.get(z);if(!D||now-D.seen>.3)ZED.down.set(z,D={at:now,seen:now});D.seen=now;u=Math.min(clamp((now-D.at)/.3,.25,1),clamp(z.downT/C.down,0,1))}

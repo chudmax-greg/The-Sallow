@@ -79,6 +79,7 @@ player/stow.js
 player/stealth.js
 combat/melee.js
 combat/aim.js
+npcs/hurt-people.js
 player/interact.js
 world/barricades.js
 world/kept-in.js

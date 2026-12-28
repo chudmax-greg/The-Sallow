@@ -127,6 +127,7 @@ const WANDERS={defend:1,tavern:1,church:1,square:1,garden:1,graves:1,yard:1,stre
 function npcSnap(){for(const n of G){if(n.away||n.lostId||n.following)continue;n.act=n.plan(n,clock);n.goal=spotOf(n,n.act);n.x=n.lx=n.goal.x;n.y=n.ly=n.goal.y;n.path=[];n.needPath=false;n.idleT=R(2,12);if(n.guard)n.onPost=n.act==='post'}
   for(const n of G)if(n.guard&&n.act==='post')n.aim=n.post.face}
 function updNPC(n,dt){
+  if(n.pf&&pfStep(n,dt)){n.lx=n.x;n.ly=n.y;tickAil(n,dt);return}
   if(n.lostId){n.moving=0;if(nearYou(n.x,n.y,400))n.aim=Math.atan2(P.y-n.y,P.x-n.x);return}
   if(n.away){if(n.talkT>0){n.talkT-=dt;return}n.moving=Math.hypot(n.x-n.lx,n.y-n.ly)>.25;n.lx=n.x;n.ly=n.y;tickAil(n,dt);if(!n.dead)awayStep(n,dt);return}
   if(n.escort&&now<n.escort){n.moving=Math.hypot(n.x-n.lx,n.y-n.ly)>.25;n.lx=n.x;n.ly=n.y;if(!n.following)tickAil(n,dt);return}

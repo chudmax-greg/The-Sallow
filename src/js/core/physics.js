@@ -17,7 +17,7 @@ function makeNoise(x,y,rad,ring,src){rad*=wxNoise();   /* rain and gusts swallow
     if(src&&zTgtLive(src))z.hear={src,rad,until:now+clamp(2.5+rad/220,3,7)};
     if(src===P&&!z.dormant)z.aw=Math.min(1,(z.aw||0)+clamp(rad/220,.12,1)*(1-Math.hypot(z.x-x,z.y-y)/rad)*(rad>=250?2:1));
     if(z.state==='chase'||z.state==='flee')continue;
-    if(z.dormant){if(rad>600&&Math.hypot(z.x-x,z.y-y)>rad*.5)continue;z.dormant=false;z.riseT=0;z.riseAt=0;z.mark=1.3}
+    if(z.dormant){if(z.riseHr)continue;/* a fresh body hears nothing */if(rad>600&&Math.hypot(z.x-x,z.y-y)>rad*.5)continue;z.dormant=false;z.riseT=0;z.riseAt=0;z.mark=1.3}
     z.state='investigate';z.target={x:x+R(-40,40),y:y+R(-40,40)};z.path=[];z.hearAt=now+Math.random()*1.4;z.lookT=0;z.triedPath=false}}
 function blood(x,y,n,a){for(let i=0;i<n;i++){const s=a+(Math.random()-.5)*1.4,v=40+Math.random()*120;parts.push({x,y:y-12,vx:Math.cos(s)*v,vy:Math.sin(s)*v,l:.35+Math.random()*.3,c:fpick(['#6a1810','#4a100c'])})}
   paintBlood(x+Math.cos(a)*14,y+Math.sin(a)*14,R(5,9))}

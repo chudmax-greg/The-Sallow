@@ -22,7 +22,7 @@ function getInteract(){let best=null,bd=1e9;const consider=(o,d,lim,kind,label)=
   nearConts(P.x-90,P.y-90,P.x+90,P.y+90,c=>{if(!c.searched&&!c.off)consider(c,dist(P,c),c.car?72:c.wagon?60:46,'cont',c.car?'Search the car':c.kind==='Cellar'?'Open the root cellar':c.kind==='Outhouse'?'Search the outhouse':`Search the ${c.kind.toLowerCase()}`)});
   for(const s of stations)if(s.kind!=='chest'||chestUse(s.home))consider(s,dist(P,s),46,'station',s.label);
   nearStair(P.x-70,P.y-80,P.x+70,P.y+80,st=>{if(Math.abs(st.x-P.x)<60&&Math.abs(st.y-P.y)<70)consider(st,Math.hypot(st.x-P.x,st.y+20-P.y),44,'stairs',st.label||(st.dir==='up'?'Go upstairs':'Go downstairs'))});
-  for(const n of G)if(Math.abs(n.x-P.x)<60&&Math.abs(n.y-P.y)<84){const over=(n.act==='work'||n.act==='stall')&&!n.path.length&&P.y>n.y&&Math.abs(n.x-P.x)<36;consider(n,dist(P,n)+4,over?84:44,'npc',`Talk to ${n.first}`)}   // over: across a counter
+  for(const n of G)if(!n.pf&&Math.abs(n.x-P.x)<60&&Math.abs(n.y-P.y)<84){const over=(n.act==='work'||n.act==='stall')&&!n.path.length&&P.y>n.y&&Math.abs(n.x-P.x)<36;consider(n,dist(P,n)+4,over?84:44,'npc',`Talk to ${n.first}`)}   // over: across a counter
   for(const v of VAGRANTS)if(Math.abs(v.x-P.x)<60&&Math.abs(v.y-P.y)<60)consider({kind:'vagrant',v},dist(P,v)+2,44,'vagrant',`Speak to ${v.first}`);
   for(const l of LOST)if(l.state==='dead'&&Math.abs(l.x-P.x)<70&&Math.abs(l.y-P.y)<70)consider(l,dist(P,l),52,'lost',`Search ${l.was==='risen'||l.met?l.first:'the body'}`);
   {const jp=jobPrompt();if(jp)consider(jp,Math.hypot(jp.x-P.x,jp.y-P.y),jp.lim,'job',jp.label)}
