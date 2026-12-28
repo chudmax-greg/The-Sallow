@@ -88,7 +88,7 @@ function heartTick(dt){let c=0,near=1e9;for(const z of Z){if(z.dormant||z.state!
   HB.lv+=(tg-HB.lv)*Math.min(1,dt*(tg>HB.lv?2.2:.5));if(HB.lv<.04){HB.t=Math.min(HB.t,.3);return}
   HB.t-=dt;if(HB.t<=0){HB.t=60/(60+HB.lv*104);sfx('heart',.2+HB.lv*.8);HB.pulse=1}}
 // ---- around you: fire crackles, birds by day out in the country, distant moans, footsteps. Nothing here may loop raw noise: under everything else it is just static
-const surfOf=(x,y)=>{const t=tAt(x/TS|0,y/TS|0);return t===T.FLOOR||t===T.DOOR?'step_wood':t===T.ROAD||t===T.CAR?'step_road':t===T.DIRT||t===T.FIELD?'step_dirt':t===T.CROP?'step_crop':t===T.RAIL?'step_gravel':isTall(x,y)?'step_crop':'step_grass'};
+const surfOf=(x,y)=>{const t=tAt(x/TS|0,y/TS|0);return t===T.FLOOR||t===T.DOOR?'step_wood':t===T.ROAD||t===T.CAR?'step_road':t===T.DIRT||t===T.FIELD?'step_dirt':t===T.CROP?'step_crop':t===T.RAIL||t===T.FORD?'step_gravel':t===T.BRIDGE?'step_wood':isTall(x,y)?'step_crop':'step_grass'};
 let lastHourT=null;
 function audioTick(dt){if(!AC||MUTED)return;
   heartTick(dt);

@@ -30,7 +30,7 @@ function dangerLayers(){const g=.74,on=DGR.lv>.1&&!P.dead;layer('danger1',on?g*.
 // ---------- what is around you ----------
 const RADIOS=[];
 // a few wireless sets that still find something to play. Same houses every time
-function placeRadios(){const r=seeded(1931),used=new Set(),L=buildings.filter(b=>!b.upper&&!b.ww&&(b.kind==='FARMHOUSE'||!b.kind&&!b.sign)&&b.w*b.h>=30&&!nearW(b.x-3,b.y-3,b.w+6,b.h+6));const near=L.filter(b=>Math.hypot(b.x-TOWN.cx,b.y-TOWN.cy)<700),pickB=A=>{for(let t=0;t<40&&A.length;t++){const b=A[r()*A.length|0];if(!used.has(b)&&inner(b).length>4){used.add(b);return b}}};
+function placeRadios(){const r=seeded(1931),used=new Set(),L=buildings.filter(b=>!b.upper&&!b.ww&&(b.kind==='FARMHOUSE'||b.kind==='HOMEPLACE'&&!b.lived||!b.kind&&!b.sign)&&b.w*b.h>=30&&!nearW(b.x-3,b.y-3,b.w+6,b.h+6));const near=L.filter(b=>Math.hypot(b.x-TOWN.cx,b.y-TOWN.cy)<700),pickB=A=>{for(let t=0;t<40&&A.length;t++){const b=A[r()*A.length|0];if(!used.has(b)&&inner(b).length>4){used.add(b);return b}}};
   const put=b=>{if(!b)return;const I=inner(b).filter(([x,y])=>tAt(x,y-1)===T.WALL&&!CTILE.has(y*MW+x)&&!PAPERS.some(p=>(p.x/TS|0)===x&&(p.y/TS|0)===y));const t=I.length?I[r()*I.length|0]:null;if(t)RADIOS.push({i:RADIOS.length,x:t[0]*TS+16,y:t[1]*TS+12,b:bIdx[idx(t[0],t[1])]})};
   for(let k=0;k<4;k++)put(pickB(near));for(let k=0;k<9;k++)put(pickB(L));const tv=wwB('TAVERN')[0];if(tv)put(tv)}
 const radioOn=r=>!(P.radioOff||[]).includes(r.i);

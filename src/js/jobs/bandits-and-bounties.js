@@ -35,10 +35,10 @@ function banditPlaceFor(town){
   }
   const tx=(town.lx!=null?town.lx:(town.x0+town.x1)/2)*TS,ty=(town.ly!=null?town.ly:(town.y0+town.y1)/2)*TS;
   const sites=[];for(const k in SITES){const s=SITES[k];if(!s)continue;const d=Math.hypot(s.x-tx,s.y-ty);if(d<780)sites.push({k,s,d})}sites.sort((a,b)=>a.d-b.d);
-  const farms=[];for(const b of buildings){if(b.kind!=='FARMHOUSE'&&b.kind!=='BARN')continue;const bx=(b.x+b.w/2)*TS,by=(b.y+b.h/2)*TS;if(inWarwick(bx,by,2))continue;const dx=Math.max(town.x0*TS-bx,0,bx-town.x1*TS),dy=Math.max(town.y0*TS-by,0,by-town.y1*TS),d=Math.hypot(dx,dy);if(d<95*TS)farms.push({b,bx,by,d})}farms.sort((a,b)=>a.d-b.d);
+  const farms=[];for(const b of buildings){if(b.kind!=='FARMHOUSE'&&b.kind!=='BARN'&&!(b.outlying&&!b.lived))continue;const bx=(b.x+b.w/2)*TS,by=(b.y+b.h/2)*TS;if(inWarwick(bx,by,2))continue;const dx=Math.max(town.x0*TS-bx,0,bx-town.x1*TS),dy=Math.max(town.y0*TS-by,0,by-town.y1*TS),d=Math.hypot(dx,dy);if(d<95*TS)farms.push({b,bx,by,d})}farms.sort((a,b)=>a.d-b.d);
   const roll=Math.random();
   if(sites.length&&roll<.42){const c=sites[Math.min(sites.length-1,(Math.random()*Math.min(3,sites.length))|0)];const p=banditOpenNear(c.s.x,c.s.y,170);if(p&&banditSpotFree(p.x,p.y))return{key:c.k,place:siteName(c.k),x:p.x,y:p.y}}
-  if(farms.length&&roll<.78){const c=farms[Math.min(farms.length-1,(Math.random()*Math.min(6,farms.length))|0)];const p=banditOpenNear(c.bx,c.by,80);if(p&&banditSpotFree(p.x,p.y))return{key:null,place:(c.b.kind==='BARN'?'an old barn':'an abandoned farmhouse')+' outside '+town.name,x:p.x,y:p.y}}
+  if(farms.length&&roll<.78){const c=farms[Math.min(farms.length-1,(Math.random()*Math.min(6,farms.length))|0)];const p=banditOpenNear(c.bx,c.by,80);if(p&&banditSpotFree(p.x,p.y))return{key:null,place:(c.b.kind==='BARN'||c.b.trade==='barn'?'an old barn':'an abandoned farmhouse')+' outside '+town.name,x:p.x,y:p.y}}
   const rx=(town.x1-town.x0)/2*TS*1.1,ry=(town.y1-town.y0)/2*TS*1.1;
   for(let t=0;t<45;t++){const a=Math.random()*6.283,px=tx+Math.cos(a)*rx,py=ty+Math.sin(a)*ry,p=banditOpenNear(px,py,95);
     if(p&&banditSpotFree(p.x,p.y)&&(p.x<town.x0*TS-16||p.x>(town.x1+1)*TS||p.y<town.y0*TS-16||p.y>(town.y1+1)*TS))return{key:null,place:'the outskirts of '+town.name,x:p.x,y:p.y}}

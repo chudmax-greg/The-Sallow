@@ -36,8 +36,7 @@ function resettle(){const g=gpos();for(const k in FELL){const d=DISTRICTS.find(q
     const bs=settlerHomes(d);s.people.forEach((p,i)=>makeSettler(s,d,p,i,bs));cellPopC.fill(-1);sendNews(`${names[0]} has taken over ${k}. The lamps are lit again.`,`Somebody is living at ${k} again. Nobody knows who.`,R(4,14))}}
 const packPlaces=()=>DISTRICTS.filter(d=>!d.noMap&&d.lx!=null||d.name==='Warwick');
 const placeXY=d=>d.name==='Warwick'?{x:NW.AVE+1,y:NW.y-7}:{x:d.lx,y:d.ly};
-function packRoute(pk,d){const g=placeXY(d),sx=pk.x/TS,sy=pk.y/TS;let best=HWY[0],bd=1e9;for(const hy of HWY){const k=Math.abs(sy-hy)+Math.abs(g.y-hy);if(k<bd){bd=k;best=hy}}
-  if(Math.hypot(g.x-sx,g.y-sy)<120)return[[g.x,g.y]];return[[sx,best+1],[g.x,best+1],[g.x,g.y]]}
+function packRoute(pk,d){const g=placeXY(d),sx=pk.x/TS,sy=pk.y/TS;if(Math.hypot(g.x-sx,g.y-sy)<120)return[[g.x,g.y]];return[...roadWay(sx,sy,g.x,g.y),[g.x,g.y]]}   /* by road, so they cross the river where you would */
 function packGoal(pk){const L=[];let sum=0;for(const d of packPlaces()){if(d.name===pk.goal)continue;const g=placeXY(d),dd=Math.hypot(g.x-pk.x/TS,g.y-pk.y/TS);if(dd>1700)continue;
     if(d.name==='Warwick'&&(day<3||PACKS.some(p=>p!==pk&&p.goal==='Warwick')))continue;
     const people=d.name==='Warwick'?1.6:livingAt(d.name).length?1.15:1,w=people/(1+dd/450);if(PACKS.some(p=>p!==pk&&p.goal===d.name)&&people>1)continue;sum+=w;L.push([d,w])}

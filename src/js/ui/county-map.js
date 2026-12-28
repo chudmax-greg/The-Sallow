@@ -9,9 +9,9 @@ function resetMapView(){mapView.zoom=1;mapView.cx=.5;mapView.cy=.5;mapDrag=null;
 function buildMapBase(){
   if(mapBaseImg)return;
   const S=2,w=Math.ceil(MW/S),h=Math.ceil(MH_W/S),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h),D=im.data;
-  const C={0:[196,180,142],1:[116,99,78],2:[143,103,77],3:[62,47,35],4:[88,63,40],5:[168,150,112],6:[55,42,30],7:[92,82,72],8:[107,112,78],9:[142,119,88],10:[177,163,122],11:[156,142,96],12:[128,111,84],13:[54,47,40],14:[78,57,40],15:[196,180,142]};
+  const C={0:[196,180,142],1:[116,99,78],2:[143,103,77],3:[62,47,35],4:[88,63,40],5:[168,150,112],6:[55,42,30],7:[92,82,72],8:[107,112,78],9:[142,119,88],10:[177,163,122],11:[156,142,96],12:[128,111,84],13:[54,47,40],14:[78,57,40],15:[196,180,142],16:[104,124,122],17:[134,146,132],18:[96,72,48]};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    const tx=x*S,ty=y*S,i=idx(tx,ty),t=map[i];let c2=C[t]||C[0];
+    const tx=x*S,ty=y*S,i=idx(tx,ty),hb=bIdx[i]>=0?buildings[bIdx[i]]:null,t=hb&&(hb.roofOf||hb).outlying&&!(hb.roofOf||hb).lived?0:map[i];   /* nobody put the lonely houses on a map */let c2=C[t]||C[0];
     if(SAFE[i]&&(t===0||t===1||t===5||t===9))c2=[210,189,149];
     const grain=(((tx*17+ty*31)%13)/13-.5)*9,o=(y*w+x)*4;
     D[o]=clamp(c2[0]+grain,0,255);D[o+1]=clamp(c2[1]+grain,0,255);D[o+2]=clamp(c2[2]+grain,0,255);D[o+3]=255;

@@ -4,7 +4,7 @@
 // New ones only come out of the big towns (CITY). A place far from them stays quiet longer.
 const MIG={rate:.012,road:3,city:.03,loud:.05,loudMax:.3,town:.006};
 const CITY=new Uint8Array(CCW*CCH),ROADC=new Uint8Array(CCW*CCH),TOWNC=[];
-for(let i=0;i<CITY.length;i++){const x0=i%CCW*CELL,y0=(i/CCW|0)*CELL,x=x0+CELL/2,y=y0+CELL/2;CITY[i]=DISTRICTS.some(d=>d.tier>=2&&!d.noMap&&x>=d.x0&&x<=d.x1&&y>=d.y0&&y<=d.y1)?1:0;ROADC[i]=HWY.some(h=>h+2>=y0&&h<y0+CELL)||HWX.some(h=>h+2>=x0&&h<x0+CELL)?1:0;if(postTown(x,y)){TOWNC.push(i);const L=laidAt(x,y);(L.cells=L.cells||[]).push(i)}}
+for(let i=0;i<CITY.length;i++){const x0=i%CCW*CELL,y0=(i/CCW|0)*CELL,x=x0+CELL/2,y=y0+CELL/2;CITY[i]=DISTRICTS.some(d=>d.tier>=2&&!d.noMap&&x>=d.x0&&x<=d.x1&&y>=d.y0&&y<=d.y1)?1:0;ROADC[i]=ROADNET.some(n=>n.x>=x0&&n.x<x0+CELL&&n.y>=y0&&n.y<y0+CELL)?1:0;if(postTown(x,y)){TOWNC.push(i);const L=laidAt(x,y);(L.cells=L.cells||[]).push(i)}}
 // ring: the squares round it that others can walk in from. Not through Warwick's wall
 for(const L of LAID){L.ring=[];for(const c of L.cells)for(const d of [1,-1,CCW,-CCW]){const n=c+d,x=(n%CCW+.5)*CELL,y=((n/CCW|0)+.5)*CELL;if(n>=0&&n<CITY.length&&!TOWNC.includes(n)&&!L.ring.includes(n)&&!(x>=TOWN.x0&&x<=TOWN.x1&&y>=TOWN.y0&&y<=TOWN.y1))L.ring.push(n)}}
 const cellHas=ci=>Math.max(0,cellPop(ci)-cellKill[ci]),cellFull=ci=>cellPop(ci)>0?cellHas(ci)/cellPop(ci):0;

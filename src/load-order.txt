@@ -8,6 +8,7 @@ world/landmarks.js
 world/county.js
 world/towns.js
 world/waystations.js
+world/the-land.js
 world/generate.js
 core/state.js
 ui/talk.js
@@ -25,6 +26,7 @@ world/more-buildings.js
 world/hollow-creek.js
 world/town-plans.js
 world/new-warwick.js
+world/the-county.js
 render/ground.js
 audio/audio.js
 audio/atmosphere.js
