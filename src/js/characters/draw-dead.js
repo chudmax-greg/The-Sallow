@@ -11,7 +11,7 @@ function zedPick(z){if(z.kind!=='walker'||z.weapon||z.zx.oneArm)return;let r=Mat
 function zedFitOf(z){let F=FOLK_OF.get(z.look);if(!F||!F.zed){const f=FOLK.fitOf(z.look),K=ZED_KINDS[z.art];if(z.kind==='brute'&&!f.fem)f.sturdy=true;F={fid:++FKS.ids,zed:1,f:FOLK.zedFit(f,(z.zx.seed|0)>>>0,K&&K.fit),last:null};FOLK_OF.set(z.look,F)}return F}
 const zedArmed=z=>!!(z.weapon&&HERO_ART[z.weapon]&&!z.crawler&&!z.zx.oneArm);
 // ---- which frame one of them is in, from the same state the fight itself runs on
-function zedPose(z,d){const arm1=z.zx.oneArm?1:0;
+function zedPose(z,d){const arm1=z.zx.oneArm?1:0;if(z.oh){const q=ohPose(z);if(q)return q}
   if(z.nf||HF.on&&z.hf){const q=nfPose(z);if(q)return q}
   if(z.crawler)return{id:'hoe',up:'af',o:{crawl:1,hy:z.moving?Math.floor(z.walk/7)%2:0,shout:z.atk>0||z.grabbing||z.recT>0?1:0}};
   const armed=zedArmed(z),bare={id:'fists',up:null},A=(up,o)=>({id:z.weapon,up,o:{armed:1,...o}}),two=armed&&HERO_ART[z.weapon].f==='two';

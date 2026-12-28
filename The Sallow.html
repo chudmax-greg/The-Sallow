@@ -6938,7 +6938,7 @@ function nfMine(dt){if(!NF.on)return;const w=NF.want;if(w){if(w.by<now)NF.want=n
 function nfFeet(mx,my,sprint){if(!NF.on)return 1;const F=NF_CFG.feet;const C=myClass();if(P.atk)return P.atk.cls.move[P.atk.stage];if(NF.settle>now)return F.settle;if(sprint&&!P.charge)return 1;const top=P.charge?C.hold:1;
   if(!(mx||my)||!Z.some(z=>z.nf&&Math.hypot(z.x-P.x,z.y-P.y)<(P.charge?F.near*2:F.near)))return top;const c=(mx*Math.cos(P.aim)+my*Math.sin(P.aim))/Math.hypot(mx,my);return Math.min(top,(P.charge?F.raised:1)*(c>0?F.side+(F.fwd-F.side)*c:F.side+(F.back-F.side)*-c))}
 const nfKick=(a,k)=>{NF.kx+=Math.cos(a)*k;NF.ky+=Math.sin(a)*k*.7};
-function nfCam(){const x=NF.kx,y=NF.ky,t=performance.now(),k=Math.pow(.8,Math.min(6,(t-(NF.ct||t))/16.7));NF.ct=t;NF.kx*=k;NF.ky*=k;if(Math.abs(NF.kx)+Math.abs(NF.ky)<.2)NF.kx=NF.ky=0;return[x,y]}
+function nfCam(){if(OH.on)return ohCam();const x=NF.kx,y=NF.ky,t=performance.now(),k=Math.pow(.8,Math.min(6,(t-(NF.ct||t))/16.7));NF.ct=t;NF.kx*=k;NF.ky*=k;if(Math.abs(NF.kx)+Math.abs(NF.ky)<.2)NF.kx=NF.ky=0;return[x,y]}
 // how you stand after a miss: bent forward over the end of it, shovel on the ground
 function nfHeroOff(){const l=NF.lurch;if(!NF.on||!l)return[0,0];const k=Math.sin(Math.min(1,l.t/.62)*Math.PI);return[Math.round(Math.cos(l.a)*9*k+Math.sin(l.t*24)*1.5),Math.round(4*k)]}
 // how it stands
@@ -6958,7 +6958,7 @@ function nfHead(z){if(NF.on&&z.nf&&z.nf.rk==='buckle'&&z.nf.s==='reel'){const c=
 // the part you were pointing at when you let go. Only a moment's grace for the head: passing over it on the way to a leg is not aiming at it
 function nfPart(z){const m=AIM_MEM.get(z);return m&&m.part==='head'&&now-m.t<=.12?'head':cursorPart(z)}
 // [x, y, how far over, which way]
-function nfLean(z){const n=HF.on?hfLook(z):z.nf;if(!(NF.on||HF.on)||!n||z.grabbing)return null;if(n.fl>now&&n.s!=='reel'){const k=(n.fl-now)/.15;return[Math.cos(n.fa)*7*k,Math.sin(n.fa)*4*k-2*k]}if(n.s==='reel'&&n.rk==='buckle')return[Math.sin(now*7)*1,0];if(n.s==='reel'&&n.rk==='fold')return[Math.cos(z.dir)*6,Math.sin(z.dir)*4+3+Math.sin(now*9)];if(n.tw>now&&n.s!=='strike'){const k=Math.min(1,(n.tw-now)/.25);return[Math.cos(n.fa)*7*k,Math.sin(n.fa)*4*k]}const e=n.d-n.t,u=n.d>0?clamp(e/n.d,0,1):1,c=Math.cos(z.dir),s=Math.sin(z.dir);
+function nfLean(z){if(z.oh)return ohLean(z);const n=HF.on?hfLook(z):z.nf;if(!(NF.on||HF.on)||!n||z.grabbing)return null;if(n.fl>now&&n.s!=='reel'){const k=(n.fl-now)/.15;return[Math.cos(n.fa)*7*k,Math.sin(n.fa)*4*k-2*k]}if(n.s==='reel'&&n.rk==='buckle')return[Math.sin(now*7)*1,0];if(n.s==='reel'&&n.rk==='fold')return[Math.cos(z.dir)*6,Math.sin(z.dir)*4+3+Math.sin(now*9)];if(n.tw>now&&n.s!=='strike'){const k=Math.min(1,(n.tw-now)/.25);return[Math.cos(n.fa)*7*k,Math.sin(n.fa)*4*k]}const e=n.d-n.t,u=n.d>0?clamp(e/n.d,0,1):1,c=Math.cos(z.dir),s=Math.sin(z.dir);
   if(n.s==='tell'){const b=n.k==='grab'?5*u:-(n.k==='low'?5:8)*Math.sin(Math.min(1,u*1.9)*Math.PI/2),j=u>.62?Math.round(Math.sin(now*60)):0;
     if(n.k==='sweep')return[c*b*.5-s*n.side*6*Math.min(1,u*2)+j,s*b*.3+c*n.side*3*Math.min(1,u*2)];return[c*b+j,s*b*.5+(n.k==='slam'?-3*u:0)]}
   if(n.s==='strike')return[c*8,s*4];if(n.s==='open')return nfHeadOn(z)?[c*9,s*5+3]:[c*4+Math.sin(now*9)*2,s*2];
@@ -7247,6 +7247,129 @@ function hfHUD(){const w=W[0],C=hfW(w);text(`T restart    right mouse + click th
   text(ARENA.txt||(HF.got?'You have it. Get back the way you came.':'There is fever powder in the pantry, behind the kitchen. Get it and get out.'),VW/2+70,40,'#c9bda4',400,16,'center');
   text(`${HF.bricks} brick${HF.bricks===1?'':'s'}     ${w.name.toLowerCase()}${C.last&&HF.wear>=C.last-2?', about to break':''}     ${W[2].loaded} bullet${W[2].loaded===1?'':'s'}`,VW/2+70,62,'#958c7c',400,14,'center');
   if(HF.aim){const x=(HF.aim[0]-vX)*KS,y=(HF.aim[1]-vY)*KS,x0=(P.x-vX)*KS,y0=(P.y-40-vY)*KS;ctx.save();ctx.fillStyle='rgba(232,220,196,.5)';for(let i=1;i<12;i++){const u=i/12;ctx.fillRect(Math.round(x0+(x-x0)*u)-1,Math.round(y0+(y-y0)*u-Math.sin(u*Math.PI)*38*KS*.6)-1,3,3)}ctx.strokeStyle='rgba(232,220,196,.75)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,13*KS*.7,7*KS*.7,0,0,7);ctx.stroke();ctx.restore()}}
+// ---------- one hit ----------
+// A test of one thing: does it feel good to hit somebody once with something heavy. Branch one-hit only. The build opens straight into it and nothing here is saved.
+// One room (the farmhouse kitchen, cleared), one ordinary zombie, a wall, a table, a sledgehammer. None of the game's own fighting, stamina, wounds or dead run while it is on: this file is the whole of it.
+// Keys 1 to 7 turn each part of the blow off and on, 0 all of them, so they can be felt one at a time.
+const OH={on:true,fx:{freeze:1,shake:1,zoom:1,sound:1,fast:1,body:1,slam:1},s:'idle',t:0,aim:0,frz:0,age:9,dir:0,pow:0,z:null,grab:null,over:0,txt:'',room:null,down:false,hits:0,shoveT:0,stag:0,zoomed:0};
+const OH_CFG={raise:.45,strike:.06,slow:.3,rec:.7,moveAt:.3,shoveAt:.22,reach:64,half:.62,near:96,step:13,hold:.42,
+  freeze:.08,shake:4,shakeT:.17,zoom:.055,zoomIn:.035,zoomT:.34,
+  hp:3,back:21,backT:.17,look:31,stag:[.8,1.3],fold:1.75,catchT:.27,walk:74,warn:.95,swipe:{at:50,reach:64,dmg:30,rec:.95},
+  slide:330,shove:{d:58,back:34,t:.75,cd:.5},bite:[.8,12],free:3};
+const OH_FX=[['freeze','freeze'],['shake','shake'],['zoom','zoom'],['sound','crack'],['fast','fast strike'],['body','body reacts'],['slam','wall and table hurt']];
+Object.assign(SFX,{
+  // the crack: a hard edge with nothing before it, bone under that, and the weight of the head last
+  oh_crack:(t,v,p)=>{nz(t,.018,{type:'highpass',f:3400,v:1.05*v,a:.0005,pan:p});nz(t,.05,{type:'bandpass',f:1750,q:1.1,v:.95*v,a:.0005,pan:p});tn(t,.035,{w:'square',f:820,f2:190,v:.3*v,pan:p});nz(t+.012,.07,{type:'bandpass',f:900,q:2.5,v:.55*v,pan:p});tn(t+.002,.2,{f:128,f2:38,v:.95*v,pan:p});nz(t+.05,.06,{type:'bandpass',f:2300,q:3,v:.16*v,pan:p})},
+  oh_wall:(t,v,p)=>{tn(t,.24,{f:92,f2:34,v:.9*v,pan:p});nz(t,.12,{type:'lowpass',f:520,v:.8*v,pan:p});nz(t+.03,.3,{type:'bandpass',f:1300,q:.8,v:.1*v,a:.03,pan:p})},
+  oh_table:(t,v,p)=>{nz(t,.03,{type:'bandpass',f:1500,q:1.5,v:.75*v,pan:p});tn(t,.12,{w:'triangle',f:240,f2:110,v:.6*v,pan:p});tn(t,.18,{f:98,f2:44,v:.6*v,pan:p});for(const [d,f] of [[.07,620],[.12,540],[.2,480]])nz(t+d,.035,{type:'bandpass',f,q:4,v:.28*v,pan:p})},
+  oh_swing:(t,v,p)=>{nz(t,.11,{type:'bandpass',f:380,f2:1500,q:1.1,v:.42*v,a:.012,pan:p})},
+  oh_set:(t,v,p)=>{nz(t,.05,{type:'bandpass',f:420,q:1.5,v:.16*v,pan:p});tn(t,.05,{f:110,f2:80,v:.1*v,pan:p})}});
+const ohCos=(a,b)=>Math.abs(angDiff(a,b));
+
+// ---- the room
+function ohRoom(){const H=HOUSES[0],[hx,hy]=H.at.ground,R0={x:hx+5,y:hy+5,w:8,h:7},inR=o=>o.tx>=R0.x-1&&o.tx<=R0.x+R0.w&&o.ty>=R0.y-1&&o.ty<=R0.y+R0.h;
+  for(const L of [containers,decos])for(let i=L.length-1;i>=0;i--)if(inR(L[i])&&L[i].art!=='Table')L.splice(i,1);
+  for(const b of BAR_ALL)if(b.H===H)barOff(b);for(const [a,b] of H.doors)doorOpen[idx(a,b)]=0;rebuildSolid();OH.H=H;OH.room=R0}
+function ohRound(){const R0=OH.room;Z.length=G.length=OUTLAWS.length=0;ZFALL.length=items.length=parts.length=floats.length=msgs.length=rings.length=0;
+  for(let y=Math.floor((R0.y-3)*TS/FCS);y<=Math.floor((R0.y+R0.h+3)*TS/FCS);y++)for(let x=Math.max(0,Math.floor((R0.x-3)*TS/FCS));x<=Math.floor((R0.x+R0.w+3)*TS/FCS);x++){const h=FCH[y*FCX+x];if(h&&(h.log.length||h.pend&&h.pend.length)){h.g=h.c=null;h.job=null;h.log=[];h.pend=[]}}
+  const x=(R0.x+2)*TS,y=(R0.y+5.3)*TS;Object.assign(P,{x,y,lx:x,ly:y,hp:100,st:100,stMax:100,tired:false,dead:false,atk:null,charge:null,dodge:null,downT:0,stumble:0,stag:0,shoveT:0,action:null,crouch:false,stowed:false,drawT:0,slot:0,hurt:0,lampOn:false,grime:.1,wounds:[],moving:false,blocking:false,lvl:null,aiming:false});P.grabs.length=0;
+  W[0]=makeMelee('sledge');W[0].owned=true;Object.assign(OH,{s:'idle',t:0,frz:0,age:9,grab:null,over:0,txt:'',down:false,hits:0,shoveT:0,stag:0});
+  newZombie((R0.x+6.4)*TS,(R0.y+1.6)*TS);const z=OH.z=Z[0];if(OH.look){z.look=OH.look;z.zx=OH.zx}else{OH.look=z.look;OH.zx=z.zx}      // always the same one: only the blow should change
+Object.assign(z,{kind:'walker',profile:'standard',weapon:null,art:null,hp:80,maxHp:80,spd:1,r:12,sc:1,style:'',lucid:false,state:'chase',tgt:P,crawler:false,limp:0,dir:Math.PI,path:[],oh:{s:'walk',t:0,left:OH_CFG.hp,mv:null,a:0}});z.zx.oneArm=false;OH.warm=OH.warm||0}
+// the pictures a blow needs, made before it lands: the freeze has to hold the right one
+const OH_WARM=['stag1','stag2','stag3','thrown','fold1','fold2','foldt','tell','after','catch'].flatMap(k=>[0,1,2,3,4,5,6,7].map(d=>[k,d]));
+function ohWarm(){const z=OH.z;if(!z||!z.oh||OH.warm>=OH_WARM.length||!folkReady('fists')||!folkReady('hoe'))return;const o=z.oh,F=zedFitOf(z);for(let n=0;n<3&&OH.warm<OH_WARM.length;n++){const [k,d]=OH_WARM[OH.warm++],f=(s,x)=>{z.oh={s,t:1,d:1.2,a:0,mv:null,...x};return ohPose(z)},q=k==='stag1'?f('stag',{mv:{t:0,d:1}}):k==='stag2'?f('stag',{mv:{t:.9,d:1}}):k==='stag3'?f('stag',{t:.1}):k==='fold1'?f('fold',{t:.1}):k==='fold2'?f('fold'):k==='foldt'?f('fold',{table:1}):f(k);if(q)folkCell(F,q.id,d,q.up,q.leg||0,0,q.o||{},1)}z.oh=o}
+
+// ---- the blow
+const ohSfx=(n,v,z)=>{if(OH.fx.sound)sfx(n,v,z.x,z.y)};
+// every step costs one call. pow: how much of the freeze, shake and zoom this one gets
+function ohFeel(a,pow){OH.dir=a;OH.pow=pow;OH.age=0;if(OH.fx.freeze)OH.frz=OH_CFG.freeze*(pow>=1?1:.5)}
+function ohStop(x,y,ux,uy,r,max){for(let i=2;i<=max;i+=2){const X=x+ux*i,Y=y+uy*i;if(!footFree(X,Y,r)||tAt(Math.floor((X+ux*r)/TS),Math.floor((Y+uy*r)/TS))===T.DOOR)return i-2}return -1}
+function ohHit(z){const C=OH_CFG,a=OH.aim,o=z.oh,ux=Math.cos(a),uy=Math.sin(a);OH.hits++;o.left-=1;o.a=a;o.n=(o.n||0)+1;
+  ohSfx('oh_crack',1.25,z);sfx('zhurt',.6,z.x,z.y);ohFeel(a,1);
+  for(let i=0;i<6;i++){const q=a+(Math.random()-.5)*1.1,v=R(50,150);parts.push({x:z.x+ux*4,y:z.y-R(26,46),vx:Math.cos(q)*v,vy:Math.sin(q)*v-20,l:R(.15,.3),c:i%2?'#8a8070':'#5a4c40'})}
+  if(!OH.fx.body){o.v=C.slide;if(o.left<=0)return ohDie(z);ohGo(z,'slide',1);return}
+  const at=ohStop(z.x,z.y,ux,uy,z.r-1,C.look);
+  if(at>=0&&OH.fx.slam){o.mv={x:z.x,y:z.y,tx:z.x+ux*at,ty:z.y+uy*at,t:0,d:.05,slam:1,table:ohTable(z.x+ux*(at+14),z.y+uy*(at+14))};ohGo(z,'thrown',9);return}
+  if(o.left<=0)return ohDie(z);
+  const b=at>=0?Math.max(0,at-1):C.back;o.mv={x:z.x,y:z.y,tx:z.x+ux*b,ty:z.y+uy*b,t:0,d:C.backT};
+  if(o.n>1)ohGo(z,'fold',C.fold*.85);else ohGo(z,'stag',C.stag[0]+Math.random()*(C.stag[1]-C.stag[0]))}
+const ohTable=(x,y)=>{const l=BOXAT.get(idx(x/TS|0,y/TS|0));return !!l&&l.some(b=>x>b.x0-12&&x<b.x1+12&&y>b.y0-12&&y<b.y1+12)};
+function ohSlam(z,m){const o=z.oh;if(!m.soft)o.left-=1;sfx(m.table?'oh_table':'oh_wall',OH.fx.sound?1.1:0,z.x,z.y);ohFeel(o.a,.55);for(let i=0;i<7;i++)parts.push({x:z.x+Math.cos(o.a)*12+R(-5,5),y:z.y-R(8,34)+Math.sin(o.a)*8,vx:-Math.cos(o.a)*R(10,70)+R(-30,30),vy:-R(5,60),l:R(.25,.6),c:m.table?'#7a5c3e':'#9a8f7a'});
+  if(o.left<=0)return ohDie(z);o.table=m.table;ohGo(z,'fold',m.soft?OH_CFG.fold*.7:OH_CFG.fold)}
+function ohDie(z){Z.length=0;sfx('zdie',.9,z.x,z.y);sfx('crunch',1,z.x,z.y);z.oh=null;z.dir=z.dir;zFall(z,OH.aim);OH.over=now+2.2;OH.txt=`Down in ${OH.hits}.`}
+function ohGo(z,s,t){const o=z.oh;o.s=s;o.t=o.d=t;if(s!=='fold')o.table=0}
+
+// ---- the zombie. It walks at you, and it has one slow swipe. Everything else it does is because of something you did
+function ohMind(z,dt){const o=z.oh,C=OH_CFG,dx=P.x-z.x,dy=P.y-z.y,d=Math.hypot(dx,dy)||1,face=k=>{z.dir+=angDiff(Math.atan2(dy,dx),z.dir)*Math.min(1,dt*k)};o.t-=dt;
+  if(o.mv){const m=o.mv;m.t+=dt;const u=Math.min(1,m.t/m.d),e=m.slam?u:1-(1-u)**2;z.x=m.x+(m.tx-m.x)*e;z.y=m.y+(m.ty-m.y)*e;if(u>=1){o.mv=null;if(m.slam){ohSlam(z,m);return}sfx('zstep',1,z.x,z.y)}}      // one step, set down, and then it stays put
+  if(P.dead||OH.over)return;
+  if(o.s==='slide'){const x=z.x,y=z.y,v=o.v;moveCircle(z,Math.cos(o.a)*v*dt,Math.sin(o.a)*v*dt,true);if(OH.fx.slam&&v>90&&Math.hypot(z.x-x,z.y-y)<v*dt*.4){o.v=0;ohSlam(z,{table:ohTable(z.x+Math.cos(o.a)*14,z.y+Math.sin(o.a)*14)});return}o.v*=Math.pow(.86,dt*60);if(o.t<=0)ohGo(z,'walk',0);return}
+  if(o.s==='stag'||o.s==='fold'){if(o.t<=0){if(d<70&&o.s==='stag')ohGo(z,'catch',C.catchT);else ohGo(z,'walk',0)}return}
+  if(o.s==='catch'){face(9);if(o.t<=0){if(d<66)ohGrab(z);else ohGo(z,'walk',0)}return}
+  if(o.s==='grab'){const a=o.ga;z.x=P.x+Math.cos(a)*19;z.y=P.y+Math.sin(a)*15;z.dir=a+Math.PI;if(o.t<=0){o.t=C.bite[0];ohHurt(C.bite[1],z.dir,1)}return}
+  if(o.s==='tell'){if(o.t>.2)face(7);if(o.t<=0){z.dir=o.a=Math.atan2(dy,dx);if(d<C.swipe.reach)ohHurt(C.swipe.dmg,o.a);sfx('swing',1,z.x,z.y);ohGo(z,'after',C.swipe.rec)}return}
+  if(o.s==='after'){if(o.t<=0)ohGo(z,'walk',0);return}
+  if(o.s==='lurch'){z.dir=Math.atan2(dy,dx);const m=Math.min(420*dt,Math.max(0,d-22));moveCircle(z,dx/d*m,dy/d*m,true);if(d<30||o.t<=0){if(d<44)ohGrab(z);else ohGo(z,'walk',0)}return}
+  face(6);if(d<=C.swipe.at){ohGo(z,'tell',C.warn);sfx('nf_slam',.9,z.x,z.y);return}if(!goAround(z,P.x,P.y,C.walk,dt))steer(z,P.x,P.y,C.walk,dt)}
+function ohGrab(z){ohGo(z,'grab',.55);z.oh.ga=Math.atan2(z.y-P.y,z.x-P.x);z.oh.mv=null;OH.grab={n:0,z};OH.s='idle';P.charge=null;P.atk=null;sfx('grab');sfx('nf_grab',.8,z.x,z.y)}
+function ohHurt(n,a,held){P.hp-=n;P.hurt=.35;P.hitA=a;sfx(held?'bite':'hurt');if(held)sfx('hurt',.6);if(!held){P.charge=null;P.atk=null;OH.s='idle';OH.stag=now+.35;const f=ohStop(P.x,P.y,Math.cos(a),Math.sin(a),P.r-1,12);const m=f<0?10:f;P.x+=Math.cos(a)*m;P.y+=Math.sin(a)*m}
+  if(P.hp<=0){P.hp=0;P.dead=true;P.deadT=99;OH.over=now+1.9;OH.txt='It got you.';OH.grab=null;sfx('die')}}
+
+// ---- you
+function ohYou(dt){const C=OH_CFG,z=OH.z&&Z.includes(OH.z)?OH.z:null,d=z?Math.hypot(z.x-P.x,z.y-P.y):1e9,za=z?Math.atan2(z.y-P.y,z.x-P.x):0;let mx=(K.KeyD?1:0)-(K.KeyA?1:0),my=(K.KeyS?1:0)-(K.KeyW?1:0);const l=Math.hypot(mx,my);if(l){mx/=l;my/=l}
+  OH.t+=dt;const free=!OH.grab&&!(OH.stag>now);let sp=free?145:0;
+  if(OH.s==='idle'||OH.s==='raise'||OH.s==='held'){P.aim=Math.atan2(mouse.wy-(P.y-24),mouse.wx-P.x);if(z&&Math.hypot(mouse.wx-z.x,mouse.wy-(z.y-28))<44)P.aim=za}
+  if(OH.s==='idle'){if(OH.down&&free&&!(OH.shoveT>now)){OH.s='raise';OH.t=0;P.charge={w:W[0],t:0,full:C.raise,rung:false};sfx('cloth',.7)}}
+  else if(OH.s==='raise'){sp*=C.hold;P.charge.t=Math.min(OH.t,C.raise*.59);if(!OH.down){OH.s='idle';P.charge=null}else if(OH.t>=C.raise){OH.s='held';P.charge.t=C.raise;sfx('oh_set',1)}}
+  else if(OH.s==='held'){sp*=C.hold;P.charge.t=C.raise;if(!OH.down){OH.s='strike';OH.t=0;OH.aim=z&&d<C.reach+22&&ohCos(za,P.aim)<C.half+.25?za:P.aim;P.aim=OH.aim;P.charge=null;const D=OH.fx.fast?C.strike:C.slow;P.atk={id:++atkSeq,weaponId:'sledge',weapon:W[0],aim:OH.aim,chg:1,quick:false,stage:OH.fx.fast?1:0,t:0,durs:[D*.5,D*.5,D,.34,C.rec-.34],reach:C.reach,arc:1.6,from:OH.aim-.8,to:OH.aim+.8,angle:OH.aim,startAngle:OH.aim,hitZ:new Set(),hitOutlaws:new Set()};sfx('oh_swing',1.1)}}
+  else if(OH.s==='strike'){sp=0;const D=OH.fx.fast?C.strike:C.slow,k=P.atk,u=OH.t/D;k.stage=u<.5&&!OH.fx.fast?0:u<.5?1:2;k.t=0;{const f=ohStop(P.x,P.y,Math.cos(OH.aim),Math.sin(OH.aim),P.r-1,C.step),s=(f<0?C.step:f)/D*dt,room=z?d-30:99;const m=Math.max(0,Math.min(s,room));P.x+=Math.cos(OH.aim)*m;P.y+=Math.sin(OH.aim)*m}
+    if(OH.t>=D){k.stage=2;OH.s='rec';OH.t=0;const ok=z&&d<=C.reach&&ohCos(za,OH.aim)<C.half&&los(P.x,P.y,z.x,z.y);if(ok)ohHit(z);else{const w=ohStop(P.x,P.y,Math.cos(OH.aim),Math.sin(OH.aim),4,34);sfx(w>=0?'oh_wall':'zstep',w>=0?.8:1,P.x,P.y);if(w>=0&&OH.fx.shake){OH.dir=OH.aim;OH.pow=.4;OH.age=0}
+      if(z&&d<C.near&&['walk','tell','after','catch'].includes(z.oh.s)){z.oh.mv=null;ohGo(z,'lurch',.5);sfx('snarl',1,z.x,z.y)}}}}
+  else if(OH.s==='rec'){sp=OH.t<C.moveAt?0:sp*.62;const k=P.atk;if(k){if(OH.t<.05)k.stage=2;else if(OH.t<.39){k.stage=3;k.t=OH.t-.05}else{k.stage=4;k.t=OH.t-.39}}if(OH.t>=C.rec){OH.s='idle';OH.t=0;P.atk=null}}
+  if(l&&sp)moveCircle(P,mx*sp*dt,my*sp*dt,false)}
+function ohShove(){if(P.dead||OH.over||OH.stag>now)return;const z=OH.z&&Z.includes(OH.z)?OH.z:null,S=OH_CFG.shove;
+  if(OH.grab){P.swing=.14;sfx('shove',.6);if(++OH.grab.n>=OH_CFG.free){const a=z.oh.ga;OH.grab=null;ohPush(z,a)}else{sfx('cloth',1)}return}
+  if(OH.shoveT>now||OH.s==='strike'||OH.s==='rec'&&OH.t<OH_CFG.shoveAt)return;OH.shoveT=now+S.cd;OH.s='idle';OH.t=0;P.charge=null;P.atk=null;P.swing=.16;sfx('shove');if(!z)return;const d=Math.hypot(z.x-P.x,z.y-P.y),a=Math.atan2(z.y-P.y,z.x-P.x);if(d<S.d&&ohCos(a,P.aim)<1.1)ohPush(z,a)}
+function ohPush(z,a){const S=OH_CFG.shove,o=z.oh,ux=Math.cos(a),uy=Math.sin(a),was=o.s==='fold';o.a=a;z.grabbing=false;const at=ohStop(z.x,z.y,ux,uy,z.r-1,S.back+8);sfx('thud',.6,z.x,z.y);if(at>=0){o.mv={x:z.x,y:z.y,tx:z.x+ux*at,ty:z.y+uy*at,t:0,d:.1,slam:1,soft:1,table:ohTable(z.x+ux*(at+14),z.y+uy*(at+14))};ohGo(z,'thrown',9)}else{o.mv={x:z.x,y:z.y,tx:z.x+ux*S.back,ty:z.y+uy*S.back,t:0,d:.26};ohGo(z,was?'fold':'stag',Math.max(S.t,was?o.t:0));o.s=was?'fold':'stag'}}
+
+// ---- one frame. The freeze stops the two of them and the room; the shake, the zoom and the sound go on through it
+function ohFrame(dt){OH.age+=dt;ohView();ohWarm();if(OH.frz>0){OH.frz-=dt;return}
+  now+=dt;clock=17.6;if(OH.over&&now>OH.over){ohRound();return}
+  if(!P.dead&&!(OH.over&&!OH.z))ohYou(dt);for(const z of [...Z])ohMind(z,dt);
+  if(OH.z&&Z.includes(OH.z)&&!OH.grab&&!['lurch','thrown'].includes(OH.z.oh.s)){const z=OH.z,dx=P.x-z.x,dy=P.y-z.y,d=Math.hypot(dx,dy)||1,m=P.r+z.r+2;if(d<m)moveCircle(P,dx/d*(m-d),dy/d*(m-d),false)}      // you give way, not it: a planted one stays where it is
+  if(P.swing>0)P.swing-=dt;if(P.hurt>0)P.hurt-=dt;
+  for(const e of [P,...Z]){const m=Math.hypot(e.x-e.lx,e.y-e.ly);e.moving=m>.2&&!(e.oh&&e.oh.mv);if(e.moving)e.walk+=m;e.lx=e.x;e.ly=e.y;e.rs=(e.rs||0)*.8+m/Math.max(dt,1e-4)*.2;e.running=false}
+  if(P.moving){OH.st=(OH.st||0)-dt;if(OH.st<=0){OH.st=.42;sfx(surfOf(P.x,P.y),.5)}}
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;if((p.l-=dt)<=0)parts.splice(i,1)}}
+// small: a jolt the way the blow went and back, not a rattle
+function ohCam(){const u=OH.age/OH_CFG.shakeT;if(!OH.fx.shake||u>=1)return[0,0];const k=(1-u)**2*OH_CFG.shake*OH.pow,w=Math.cos(OH.age*88);return[Math.cos(OH.dir)*k*w+(Math.random()-.5)*k*.5,Math.sin(OH.dir)*k*w*.8+(Math.random()-.5)*k*.5]}
+function ohView(){if(VIEW.rest)return;const C=OH_CFG,a=OH.age;let k=0;if(OH.fx.zoom&&a<C.zoomT)k=a<C.zoomIn?a/C.zoomIn:a<.1?1:1-smooth01((a-.1)/(C.zoomT-.1));if(!k&&!OH.zoomed)return;OH.zoomed=k>0;VIEW.z=VIEW.to*(1+C.zoom*OH.pow*k);viewNow()}
+const smooth01=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
+
+// ---- how it looks
+// the hammer has to be seen to land: he is drawn over it while the blow is in it
+const ohFront=()=>OH.on&&OH.z&&(OH.s==='strike'||OH.s==='rec'&&OH.t<.2)&&Math.abs(OH.z.y-P.y)<15?Math.max(P.y,OH.z.y+1):P.y;
+function ohPose(z){const o=z.oh,e=o.d-o.t;if(o.s==='grab'||o.s==='lurch'||o.s==='catch')return{id:'hoe',up:'as',leg:o.s==='lurch'?3:0,o:{shout:1}};
+  // the head goes back first, whatever happens next. Then it doubles over, or a knee goes
+  if(o.s==='thrown'||o.mv&&(o.s==='stag'||o.s==='fold'))return{id:'fists',up:'pg',leg:!o.mv||o.mv.t<o.mv.d*.55?5:0,o:{sink:2,ang:-35,stoop:-4}};
+  if(o.s==='slide')return{id:'fists',up:'pg',o:{sink:2}};
+  if(o.s==='stag')return o.t<.24?{id:'fists',up:'pj',o:{stoop:1}}:{id:'fists',up:'pg',o:{sink:8,stoop:8,ang:45}};
+  if(o.s==='fold')return o.t<.28?{id:'fists',up:null,o:{sink:8,stoop:10,ang:55}}:o.table?{id:'hoe',up:'af',o:{sink:10,stoop:6,ang:40}}:{id:'hoe',up:'af',o:{kneel:1,stoop:8,ang:45}};
+  if(o.s==='tell')return{id:'hoe',up:'ah',o:{shout:1,ang:-6}};if(o.s==='after')return e<.16?{id:'hoe',up:'as',leg:4,o:{shout:1,ang:8,sink:3}}:{id:'hoe',up:'af',o:{sink:1}};return null}
+function ohLean(z){const o=z.oh,e=o.d-o.t,c=Math.cos(o.a),s=Math.sin(o.a),j=Math.max(0,1-e/.22);if(o.s==='stag'||o.s==='fold')return[c*7*j+(o.s==='fold'&&o.table?c*9:0),s*4*j+(o.s==='fold'&&!o.table?2:0)+(o.t<.3?0:Math.sin(now*8))];if(o.s==='thrown')return[c*8,s*4,.32,c>=0?1:-1];if(o.s==='tell'){const u=clamp(e/o.d,0,1);return[-Math.cos(z.dir)*8*Math.min(1,u*1.8)+(u>.7?Math.round(Math.sin(now*60)):0),-Math.sin(z.dir)*4*Math.min(1,u*1.8)-3*u]}if(o.s==='after'&&e<.2)return[Math.cos(z.dir)*8,Math.sin(z.dir)*4];if(o.s==='grab')return[Math.sin(now*24)*1.5,0];return null}
+function ohHUD(){const y=VH-30,W1=VW-40;ctx.textBaseline='alphabetic';ctx.fillStyle='rgba(8,7,6,.72)';ctx.fillRect(0,VH-58,VW,58);
+  let x=24;ctx.font='600 15px '+(getComputedStyle(document.body).fontFamily||'monospace');ctx.textAlign='left';for(let i=0;i<OH_FX.length;i++){const [k,n]=OH_FX[i],on=OH.fx[k],t=`${i+1} ${n}`;ctx.fillStyle=on?'#e8dcc4':'#6b6256';ctx.fillText(t,x,y);const w=ctx.measureText(t).width;if(!on){ctx.fillRect(x+ctx.measureText(`${i+1} `).width,y-5,w-ctx.measureText(`${i+1} `).width,2)}x+=w+22}ctx.fillStyle='#958c7c';ctx.fillText('0 all',x,y);
+  ctx.font='400 14px '+(getComputedStyle(document.body).fontFamily||'monospace');ctx.fillText('Hold left mouse to raise, let go to strike     F shove     WASD move     T restart',24,VH-10);
+  if(OH.txt||OH.grab){ctx.textAlign='center';ctx.font='600 20px '+(getComputedStyle(document.body).fontFamily||'monospace');ctx.fillStyle='#c9bda4';ctx.fillText(OH.grab?'F  F  F':OH.txt,VW/2,64);ctx.textAlign='left'}
+  ctx.fillStyle='rgba(8,7,6,.72)';ctx.fillRect(22,20,184,14);ctx.fillStyle='#8a3024';ctx.fillRect(24,22,180*clamp(P.hp/100,0,1),10)}
+
+// ---- the way in. No menu, no save
+addEventListener('keydown',e=>{if(!OH.on||!running||e.code==='Escape')return;if(/^Key[WASD]$|^Arrow|^Equal$|^Minus$/.test(e.code))return;if(e.ctrlKey||e.code.startsWith('F')&&e.code!=='F2')return;e.stopImmediatePropagation();e.preventDefault();if(e.repeat)return;ohWake();
+  if(e.code==='KeyT')ohRound();else if(e.code==='KeyF')ohShove();else if(e.code==='Digit0'){const any=Object.values(OH.fx).some(v=>v);for(const k in OH.fx)OH.fx[k]=any?0:1}else if(/^Digit[1-7]$/.test(e.code)){const k=OH_FX[+e.code[5]-1][0];OH.fx[k]=OH.fx[k]?0:1}},true);
+addEventListener('mousedown',e=>{if(!OH.on||!running)return;ohWake();if(e.button===0)OH.down=true},true);addEventListener('mouseup',e=>{if(e.button===0)OH.down=false},true);addEventListener('blur',()=>{OH.down=false});
+function ohWake(){if(AC&&AC.state==='suspended')AC.resume()}
+function ohBoot(){P.hardcore=false;P.radioOff=[];SLOT=0;W[1]=makeGun('bow');W[1].owned=false;started=true;initAudio();P.lvl=null;fixLook();cc.hidden=true;clearPlayerSprites();ohRoom();folkReady('hoe');folkReady('hammer');resume();mapBtn.hidden=true;ohRound()}
 // ---------- drifters' marks ----------
 // People on the road leave these for whoever comes next, chalked or painted on a wall by the door, or on the fence. Only a handful of houses have one.
 // A mark says what is truly in that building in this playthrough (see trueMark). Fresh ones are nearly always right. Faded ones are about a coin flip: things have changed since.
@@ -7679,7 +7802,7 @@ function buildSave(){
   const lvlS=P.lvl?STAIRS.findIndex(st=>st.lvl===P.lvl):-1;
   return {v:SAVE_V,bars:saveBars(),map:MAP_ID,t:Date.now(),furn:saveFurn(),supply:saveSupply(),wx:saveWeather(),chests:JSON.parse(JSON.stringify(CHESTS)),market:{list:MARKET.list.map(l=>({...l})),bought:{...MARKET.bought},id:MARKET.id,day:MARKET.day,tick:MARKET.tick,wagon:MARKET.wagon||0},the_dead:saveDead(),jobs:saveJobs(),town:saveTown(),wounds:P.wounds.map(w=>({k:w.k,on:w.on,doc:w.doc?1:0,h:Math.round(w.h*100)/100,clot:Math.round(w.clot)})),wells:P.wells||{},lost:saveLost(),life:JSON.parse(JSON.stringify({journal:P.journal,notes:P.notes,seen:P.seen,leads:P.leads,trust:P.trust,owe:P.owe,fev:P.fev,trails:P.trails||{},radioOff:P.radioOff||[],haps:HAP,traces:saveTraces(),hapSeq,hapSeeded,leadq:LEADQ})),slept:P.slept?{...P.slept}:null,chase:BOUNTY.active?{...BOUNTY.active}:null,day,clock:Math.round(clock*100)/100,stash,bank:BANK_BAL|0,lvlS,look:JSON.parse(JSON.stringify(LOOK)),W:JSON.parse(JSON.stringify(W)),INV:JSON.parse(JSON.stringify(INV)),P:pp,items:JSON.parse(JSON.stringify(items)),cons,doors,walls,bandit:{groups:JSON.parse(JSON.stringify(BANDIT_GROUPS)),bounties:JSON.parse(JSON.stringify(BOUNTIES)),hunters:JSON.parse(JSON.stringify(HUNTERS.map(h=>{const c={...h};delete c.path;return c}))),seq:{bg:bgSeq,b:bSeq,h:hunterSeq,o:oid},lastDay:lastBanditDay},tax:JSON.parse(JSON.stringify(TAX)),estate:serializeEstate(),news:JSON.parse(JSON.stringify(NEWS)),npcs:saveNPCs(),dead:Object.keys(DEAD_NPCS),breach:[BREACH.on?1:0,WEAK.indexOf(BREACH.pt),Math.round(BREACH.clearT*10)/10]};
 }
-function saveGame(n){if(ARENA.on)return false;n=n||SLOT;if(!n)return false;if(P.hardcore&&P.dead)return false;try{localStorage.setItem(slotKey(n),JSON.stringify(buildSave()));saveWarned=false;return true}catch(e){console.warn('save failed',e);if(!saveWarned&&running){saveWarned=true;msg('The game could not be saved. Browser storage is full or blocked.')}return false}}
+function saveGame(n){if(ARENA.on||OH.on)return false;n=n||SLOT;if(!n)return false;if(P.hardcore&&P.dead)return false;try{localStorage.setItem(slotKey(n),JSON.stringify(buildSave()));saveWarned=false;return true}catch(e){console.warn('save failed',e);if(!saveWarned&&running){saveWarned=true;msg('The game could not be saved. Browser storage is full or blocked.')}return false}}
 function applySave(s){
   loadFurn(s.furn);loadSupply(s.supply);loadWeather(s.wx);if(ARR.on){ARR.held=null;ARR.on=false}
   for(const k of Object.keys(LOOK))delete LOOK[k];Object.assign(LOOK,s.look||{});
@@ -9217,7 +9340,7 @@ function zedPick(z){if(z.kind!=='walker'||z.weapon||z.zx.oneArm)return;let r=Mat
 function zedFitOf(z){let F=FOLK_OF.get(z.look);if(!F||!F.zed){const f=FOLK.fitOf(z.look),K=ZED_KINDS[z.art];if(z.kind==='brute'&&!f.fem)f.sturdy=true;F={fid:++FKS.ids,zed:1,f:FOLK.zedFit(f,(z.zx.seed|0)>>>0,K&&K.fit),last:null};FOLK_OF.set(z.look,F)}return F}
 const zedArmed=z=>!!(z.weapon&&HERO_ART[z.weapon]&&!z.crawler&&!z.zx.oneArm);
 // ---- which frame one of them is in, from the same state the fight itself runs on
-function zedPose(z,d){const arm1=z.zx.oneArm?1:0;
+function zedPose(z,d){const arm1=z.zx.oneArm?1:0;if(z.oh){const q=ohPose(z);if(q)return q}
   if(z.nf||HF.on&&z.hf){const q=nfPose(z);if(q)return q}
   if(z.crawler)return{id:'hoe',up:'af',o:{crawl:1,hy:z.moving?Math.floor(z.walk/7)%2:0,shout:z.atk>0||z.grabbing||z.recT>0?1:0}};
   const armed=zedArmed(z),bare={id:'fists',up:null},A=(up,o)=>({id:z.weapon,up,o:{armed:1,...o}}),two=armed&&HERO_ART[z.weapon].f==='two';
@@ -10910,7 +11033,7 @@ function render(){zoomTick();sprBudget=performance.now()+4;buildLights();
   const x0=Math.max(0,Math.floor(cx/TS)-2),x1=Math.min(MW-1,Math.floor((cx+vw)/TS)+2),y0=Math.max(0,Math.floor(cy/TS)-1),y1=Math.min(MH-1,Math.floor((cy+vh)/TS)+3);
   const pB=P.dead&&!P.fall?-1:bIdx[idx(P.x/TS|0,P.y/TS|0)];   // keep the roof off while you watch yourself fall
   drawWet(cx,cy,pB);castShadows(cx,cy,pB);const rowsE={};const addE=(r,f,y)=>{(rowsE[r]||(rowsE[r]=[])).push([y,f])};visionFrame(cx,cy);
-  if(!P.dead||P.fall)addE(P.y/TS|0,drawPlayer,P.dead?P.y-40:P.y);
+  if(!P.dead||P.fall)addE(ohFront()/TS|0,drawPlayer,P.dead?P.y-40:ohFront());
   for(const z of Z)if(z.x>cx-60&&z.x<cx+vw+60&&z.y>cy-60&&z.y<cy+vh+200)addE(z.y/TS|0,()=>drawZombieV(z),z.y);
   fallsTick();for(const c of ZFALL){const z=c.z;if(z.x>cx-90&&z.x<cx+vw+90&&z.y>cy-60&&z.y<cy+vh+120&&(c.done||seesClear(z.x,z.y)))addE(z.y/TS|0,()=>drawFall(c),c.done?z.y-40:z.y)}
   for(const g of G)if(g.x>cx-80&&g.x<cx+vw+80&&g.y>cy-40&&g.y<cy+vh+140)addE(g.y/TS|0,()=>drawIfSeen(g,()=>drawNPC(g)),g.y);
@@ -11000,7 +11123,7 @@ function render(){zoomTick();sprBudget=performance.now()+4;buildLights();
   // things that read in the dark
   for(const t of tracers){const [a,b]=scr(t.x1,t.y1),[c,d]=scr(t.x2,t.y2);seg(a,b,c,d,t.g?'rgba(200,216,255,.5)':'rgba(255,200,120,.45)',2);seg(a,b,c,d,t.g?'#e0eaff':'#fff0c8')}
   drawArrange();
-  {const w=curW();if(!HF.on&&!P.dead&&!ARR.on&&w&&w.type==='melee'&&!handsEmpty()&&!MENU.open){let bz=null,bp=null,bd=170;for(const z of Z){const p=cursorPart(z);if(!p)continue;const d=Math.hypot(z.x-P.x,z.y-P.y);if(d<bd){bd=d;bz=z;bp=p}}const LK=NF.on?nfLocked():null,lu=LK&&mouse.aim&&P.charge&&P.charge.t>=P.charge.full&&LK.t>=LK.need?1:0;if(LK){bz=LK.z;bp=LK.part}
+  {const w=curW();if(!OH.on&&!HF.on&&!P.dead&&!ARR.on&&w&&w.type==='melee'&&!handsEmpty()&&!MENU.open){let bz=null,bp=null,bd=170;for(const z of Z){const p=cursorPart(z);if(!p)continue;const d=Math.hypot(z.x-P.x,z.y-P.y);if(d<bd){bd=d;bz=z;bp=p}}const LK=NF.on?nfLocked():null,lu=LK&&mouse.aim&&P.charge&&P.charge.t>=P.charge.full&&LK.t>=LK.need?1:0;if(LK){bz=LK.z;bp=LK.part}
     if(bz){const sc=bz.sc||1,low=bz.dormant||bz.downT>0||bz.crawler,b=LK?(()=>{const q=nfLimbAt(bz,bp,LK.side),u=LK.old&&LK.need?clamp(LK.t/LK.need,0,1):1,o=u<1?nfLimbAt(bz,LK.old,LK.oldSide):q,m=q.map((v,i)=>o[i]+(v-o[i])*u);return[bz.x+m[0]-m[2]/2,bz.y+m[1]-m[3]/2,m[2],m[3]]})():bp==='head'?[bz.x-7*sc+nfHead(bz)[0],bz.y-7*sc+nfHead(bz)[1]*sc,14*sc,14*sc]:low?[bz.x-15*sc,bz.y-14,30*sc,14]:bp==='arms'?[mouse.wx-8,mouse.wy-8,16,16]:bp==='legs'?[bz.x-11*sc,bz.y-24*sc,22*sc,26*sc]:[bz.x-11*sc,bz.y-50*sc,22*sc,26*sc],pad=LK?Math.round(5*(1-(P.charge?clamp(P.charge.t/P.charge.full,0,1):0))):0,[x0,y0]=scr(b[0]-pad,b[1]-pad),W2=Math.round(b[2]+pad*2),H2=Math.round(b[3]+pad*2),c=NF.on?lu>=1?'rgba(255,96,64,1)':LK&&mouse.aim?'rgba(240,220,170,.9)':LK?'rgba(240,220,170,.28)':'rgba(240,220,170,.35)':bp==='head'?'rgba(255,110,80,.9)':'rgba(240,220,170,.75)',L=lu>=1?5:3;   // corner brackets on the part your swing will take
       for(const [cx2,cy2,dx,dy] of [[x0,y0,1,1],[x0+W2,y0,-1,1],[x0,y0+H2,1,-1],[x0+W2,y0+H2,-1,-1]]){rect(Math.min(cx2,cx2+dx*L),cy2-(dy<0?1:0),L,1,c);rect(cx2-(dx<0?1:0),Math.min(cy2,cy2+dy*L),1,L,c)}}}}
   if(P.aiming&&!P.dead){const w=curW(),rg=w.type==='bow'?420:(w.range||650),ht=w.type==='gun'?shotTarget(P.aim,rg):null,len=ht?ht.t:Math.min(rg,Math.hypot(mouse.wx-P.x,mouse.wy-(P.y-22))),ox=P.x+Math.cos(P.aim)*24,oy=P.y-22+Math.sin(P.aim)*24;   // the aim line: dims with distance, reddens on a head
@@ -11330,7 +11453,7 @@ function text(t,x,y,col,w=400,s=15,al='left'){ctx.font=F(w,s);ctx.textAlign=al;c
 // breaks a line to fit a width; the result is kept on the message so it is only measured once per window size
 function wrapText(t,maxW,w=400,s=16){ctx.font=F(w,s);const out=[];let line='';for(const word of t.split(' ')){const next=line?line+' '+word:word;if(line&&ctx.measureText(next).width>maxW){out.push(line);line=word}else line=next}if(line)out.push(line);return out}
 function staminaBarColor(){if(P.tired)return '#c0603c';if(P.st<STAM_CFG.exhaustExit)return '#c89a3a';if(P.stDelay<=0&&P.st<STAM_CFG.max)return '#a7b88b';return '#8f9a76'}
-function drawHUD(){ctx.textBaseline='alphabetic';if(tableOpen())return;   /* a menu is on the table: nothing behind it but the world */arenaHUD();drawHitShapes();drawEye();drawHeartPulse();const narrow=VW<640,BONE='#d8cfbd',DIM='#958c7c';
+function drawHUD(){if(OH.on){if(!OH.z||!started)return;ohHUD();if(running&&!P.dead){const mx=Math.round(mouse.sx),my=Math.round(mouse.sy);for(const [q,c] of [[1,"#000"],[0,"#e8dcc4"]]){ctx.fillStyle=c;for(const [a,b,w,h] of [[-9,0,5,1],[5,0,5,1],[0,-9,1,5],[0,5,1,5]])ctx.fillRect(mx+a-q,my+b-q,w+q*2,h+q*2)}}return}ctx.textBaseline='alphabetic';if(tableOpen())return;   /* a menu is on the table: nothing behind it but the world */arenaHUD();drawHitShapes();drawEye();drawHeartPulse();const narrow=VW<640,BONE='#d8cfbd',DIM='#958c7c';
   for(const r of rings){const [x,y]=toS(r.x,r.y);ctx.strokeStyle=`rgba(216,184,90,${.18*r.l})`;ctx.setLineDash([4,6]);ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,r.r*KS,0,7);ctx.stroke();ctx.setLineDash([])}
   if(!P.dead){for(const z of Z){if(!CHEAT.noOcc||z.state!=='chase'||z.dormant)continue;   /* edge arrows only when the vision layers are off: they'd give the dead away */const dd=Math.hypot(z.x-P.x,z.y-P.y);if(dd>950)continue;const [zx,zy]=toS(z.x,z.y-30);if(zx>0&&zx<VW&&zy>0&&zy<VH)continue;
       const cxs=VW/2,cys=VH/2,ang=Math.atan2(zy-cys,zx-cxs),m=26,tx=Math.cos(ang),ty=Math.sin(ang),k=Math.min((cxs-m)/Math.abs(tx||1e-6),(cys-m)/Math.abs(ty||1e-6)),ex=cxs+tx*k,ey=cys+ty*k;
@@ -11507,7 +11630,7 @@ setInterval(()=>{if(!MENU.open)return;if(CHEST||TRADE||P.dead||!(invOpen||JR.ope
 
 let last=performance.now();
 let invSig='';
-function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;try{if(running){if(worldHeld())heldTick(dt);else if(hitStop>0)hitStop-=dt;else update(dt)}atmoHold(!running);feverFx(running&&!worldHeld()?dt:0);render();backgroundPaint(running?3:10);if(invOpen&&dragFrom==null){const sg=JSON.stringify([INV,W.map(w=>[w.id,w.loaded,Math.round(w.cond||0),w.dur,w.owned]),P.arrows]);if(sg!==invSig){invSig=sg;invDirty=1}renderInv()}if(!cc.hidden)drawPreview(dt)}catch(e){console.error(e)}requestAnimationFrame(frame)}
+function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;try{if(running&&OH.on)ohFrame(dt);else if(running){if(worldHeld())heldTick(dt);else if(hitStop>0)hitStop-=dt;else update(dt)}atmoHold(!running);feverFx(running&&!worldHeld()?dt:0);render();backgroundPaint(running?3:10);if(invOpen&&dragFrom==null){const sg=JSON.stringify([INV,W.map(w=>[w.id,w.loaded,Math.round(w.cond||0),w.dur,w.owned]),P.arrows]);if(sg!==invSig){invSig=sg;invDirty=1}renderInv()}if(!cc.hidden)drawPreview(dt)}catch(e){console.error(e)}requestAnimationFrame(frame)}
 mouse.sx=innerWidth*.7;mouse.sy=innerHeight/2;
 window.__game={get LOOK(){return LOOK},randLook,P,Z,W,G,containers,doorOpen,map,idx,T,get stash(){return stash},interact,update,findPath,makeNoise,buildings,los,render,OUTLAWS,BOUNTIES,takeBounty,spawnCamp,spawnZombie,zPickTarget,zSees,zHears,outlawSees,outlawOnScreen,get view(){return{cx,cy,LW,LH}},get now(){return now},get INV(){return INV},get items(){return items},get bank(){return BANK_BAL},get day(){return day},BANDITS:{cfg:BANDIT_CFG,groups:BANDIT_GROUPS,bounties:BOUNTIES,hunters:HUNTERS,outlaws:OUTLAWS,towns:banditTowns,dailyTick:dailyBanditTick,advanceDays:advanceBanditDays,reset:resetBanditSystem,accept:takeBounty,acceptForHunter:acceptBountyByHunter,activate:tryActivateBounty,spawnHunter,updHunters,hurtHunter,resolveOffscreenFight,spawnGroupMembers,townHasUnresolved,save:saveGame,load:o=>applySave(o||readSlot(SLOT)),completeGroup:completeBanditGroup,failBounty,report:()=>lastBanditReport,setDailyChance:v=>{BANDIT_CFG.dailyChance=clamp(+v||.04,BANDIT_CFG.minChance,BANDIT_CFG.maxChance);return BANDIT_CFG.dailyChance},setDay:d=>{day=d;lastBanditDay=d;},get lastBanditDay(){return lastBanditDay}}};
 Object.assign(window.__game,{AC:()=>AC,MASTER:()=>MASTER,sfx,DGR,ENV,LAY,SND,SHOTS,RADIOS,shot,layer,sndBuf,atmoTick,atmoReset,readDanger,flyBodies,atDoor,turnRadio,radioOn,mills,UPZ,nearTin,updUpper,makeDormant,startFever,LOST,lostById,npcTakesJob,sendOnJob,npcJobEnds,jobHour,lostHour,raisePay,loseStranger,loseWorker,loseHunter,followNPC,meetLost,followYou,leaveLost,handIn,tellKin,companionAtGate,handOver,comeHome,fillJobs,failBounty,collectBounty,payJob,PAPERS,TRAILS,BLUE,tellStory,newStory,sceneOf,STORY,HAP_LABEL,feverFx,renderBounty,openBounty,jobPrompt,killZ,wAsk,woundNPC,ailNPC,npcFev,npcCap,ailText,helpNPC,hurtNPC,npcOpen,BUB,popPick,openDice,searchContainer,MKT:MKT_AT,pop:()=>POP&&{t:POP.title,h:POP.html,b:POP.btns.map(b=>b[0])},bubble,smallTalk,feverLv,sickLv,takePowder,useNow,usePack,startFever,fev:()=>P.fev,gearOf,gearVal,equipNPC,npcArms,sellSpares,wantsArms,cellLoud,refillLoot,duesList,dueLine,BIND,kn,kc,offer:()=>OFFER&&OFFER.list[OFFER.i],resolveOffer,useOffer,showOffers,npcDmg,renderMarket,openMarket,held:()=>worldHeld(),startGrab,HAP,makeHap,makeLie,hapHour,hapTick,searchHap,leadFor,tellLead,askNews,reliable,LEADQ,CORPSES,NOTES,JR,jot,openJournal,whereIs,packFound,respawn,owedTo,eatFood,biteGate:()=>BITE_GATE&&BITE_GATE.name,worldHr,WOUND,addWound,hpCap,docFee,docTreat,heal,GATES,updGates,knockGate,gateBlocks,get GSHUT(){return GSHUT},gunNoise,DISTRICTS,WAYS,HOMESTEADS,SPOTS,STRUCTS,torches,cellKill,cellOn,cellPop,NEWSQ,updCounty,countySleep,makePack,stepPack,packGoal,daylight,dangerAt,newZombie,WEAK,JOBS,JOB,MARKET,CHESTS,PACKS,msgs,openChest,chestUse,takeJob,readSlot,saveDead,spawnVagrant:()=>spawnArrival(),TAX,SETTLEMENTS,NEWS,DEAD_NPCS,socialLine,checkTax,tickSurvival,sleepUntilMorning,countyPay,payFee,eatFood,drinkWater,fillWater,hurtNPC,hurtHunter,hurtVagrant,hurtArrival,zTgtLive,zTargets,updNPC,updRumors,talkLine,restoreNPCs,makeSettlements,saveNPCs,saveGame,applySave,die,spillPack,openTrade,refreshTrade,rollRumors:()=>updRumors(5),WALL_REPAIRS,HUNTERS,VAGRANTS,ARRIVE,stations,PROPERTIES,PROP_TAX,RENT,PROP_STATE,PROPERTY_DEFS,openCivic,closeCivic,payRent,payPropertyTax,buyPineCottage,claimAbandonedProperty,buyTownProperty,registerPlayerProperty,repairPlayerProperty,startPropertyTaxCycle,updPropertyDay,collectNpcRents,initPropertyEstate,restorePropertyEstate,propById,propTaxFor,propAssessed,propOccupants,propTaxable,propRepairCost,passN,inner,CHEAT,MELEE,MELEE_DEFS,makeMelee,invAdd,invCount,invRemove,equipFrom,DURABILITY_CFG,meleeBroken,meleeWear,meleeDurFrac,repairTargets,worstWeapon,fixWeapon,applyWeaponWear,weaponWearAmount,weaponMaterial,meleeEnvContact,K,mouse,hurtPlayer,hitZ,meleeHit,HIT_LOCS,RX_CFG,impactProfile,meleeHitLocation,chooseImpactReaction,zPoiseInit,applyMeleeReaction,COMBAT_CFG,STAM_CFG,blockStaminaCost,combatMoveMul,tickStamina,staminaBarColor,INF_CFG,infProfile,infAtkDef,infChooseAttack,infAttackBlocked,infBeginAttack,infUpdatePrep,infArmOk,zDmg,COMBAT_STATES,ATTACK_STAGES,meleeDef,meleeContact,startMeleeAttack,cancelMeleeAttack,tryAttack,tryDodge,tryShove,updateMeleeAttack,updateBlocking,refreshCombatState,combat:()=>({state:P.combatState,attack:P.atk?{id:P.atk.id,stage:P.atk.stage,stageName:P.atk.stageName,t:P.atk.t,weaponId:P.atk.weaponId,resolved:P.atk.resolved,hitsZ:P.atk.hitZ.size,hitsOutlaws:P.atk.hitOutlaws.size}:null})});
@@ -11525,6 +11648,8 @@ requestAnimationFrame(frame);
 
 
 window.__game.ev=function(s){return eval(s)};   /* test hook: run code inside the game's own scope (used by the headless tests) */
+
+{const go=()=>{try{ohBoot()}catch(e){console.error(e)}};document.readyState==='complete'?setTimeout(go,60):addEventListener('load',()=>setTimeout(go,60))}   // branch one-hit: straight into the room
 }
 
 </script>

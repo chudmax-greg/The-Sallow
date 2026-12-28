@@ -220,3 +220,10 @@
 - A roll or a sprint gets clear of every attack; walking backwards from a swipe does not. Keep it so.
 - Hearing, sight, searching and doors are the game's own. This file only takes over within `near`, in plain sight.
 - `z.hf` is its state, `hfLook` turns it into the poses `new-fight.js` already has. Test throws with a real mouse aimed at the chest, not the feet.
+
+## One hit (`combat/one-hit.js`, branch `one-hit` only)
+- The build boots straight into it (`ohBoot`, end of `core/main.js`). One room, one zombie, a sledgehammer. It asks one question: does a single blow feel good? No more combat rules until he says it does.
+- `ohFrame` replaces `update` while `OH.on`; none of the game's own fighting runs and nothing is saved. The freeze stops the bodies and the clock (`now`); shake, zoom and sound run on real time through it (`OH.age`).
+- Nothing slides. A body takes one planted step (`o.mv`) or is stopped by the wall or table within that step (`ohStop`) and folds there. Pictures for the reaction are made beforehand (`ohWarm`), or the freeze holds the wrong one.
+- Every part of the blow is a key (`OH.fx`). Keep it that way when adding another.
+- Do not merge into main. Bring over what he keeps.

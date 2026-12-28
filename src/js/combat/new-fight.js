@@ -186,7 +186,7 @@ function nfMine(dt){if(!NF.on)return;const w=NF.want;if(w){if(w.by<now)NF.want=n
 function nfFeet(mx,my,sprint){if(!NF.on)return 1;const F=NF_CFG.feet;const C=myClass();if(P.atk)return P.atk.cls.move[P.atk.stage];if(NF.settle>now)return F.settle;if(sprint&&!P.charge)return 1;const top=P.charge?C.hold:1;
   if(!(mx||my)||!Z.some(z=>z.nf&&Math.hypot(z.x-P.x,z.y-P.y)<(P.charge?F.near*2:F.near)))return top;const c=(mx*Math.cos(P.aim)+my*Math.sin(P.aim))/Math.hypot(mx,my);return Math.min(top,(P.charge?F.raised:1)*(c>0?F.side+(F.fwd-F.side)*c:F.side+(F.back-F.side)*-c))}
 const nfKick=(a,k)=>{NF.kx+=Math.cos(a)*k;NF.ky+=Math.sin(a)*k*.7};
-function nfCam(){const x=NF.kx,y=NF.ky,t=performance.now(),k=Math.pow(.8,Math.min(6,(t-(NF.ct||t))/16.7));NF.ct=t;NF.kx*=k;NF.ky*=k;if(Math.abs(NF.kx)+Math.abs(NF.ky)<.2)NF.kx=NF.ky=0;return[x,y]}
+function nfCam(){if(OH.on)return ohCam();const x=NF.kx,y=NF.ky,t=performance.now(),k=Math.pow(.8,Math.min(6,(t-(NF.ct||t))/16.7));NF.ct=t;NF.kx*=k;NF.ky*=k;if(Math.abs(NF.kx)+Math.abs(NF.ky)<.2)NF.kx=NF.ky=0;return[x,y]}
 // how you stand after a miss: bent forward over the end of it, shovel on the ground
 function nfHeroOff(){const l=NF.lurch;if(!NF.on||!l)return[0,0];const k=Math.sin(Math.min(1,l.t/.62)*Math.PI);return[Math.round(Math.cos(l.a)*9*k+Math.sin(l.t*24)*1.5),Math.round(4*k)]}
 // how it stands
@@ -206,7 +206,7 @@ function nfHead(z){if(NF.on&&z.nf&&z.nf.rk==='buckle'&&z.nf.s==='reel'){const c=
 // the part you were pointing at when you let go. Only a moment's grace for the head: passing over it on the way to a leg is not aiming at it
 function nfPart(z){const m=AIM_MEM.get(z);return m&&m.part==='head'&&now-m.t<=.12?'head':cursorPart(z)}
 // [x, y, how far over, which way]
-function nfLean(z){const n=HF.on?hfLook(z):z.nf;if(!(NF.on||HF.on)||!n||z.grabbing)return null;if(n.fl>now&&n.s!=='reel'){const k=(n.fl-now)/.15;return[Math.cos(n.fa)*7*k,Math.sin(n.fa)*4*k-2*k]}if(n.s==='reel'&&n.rk==='buckle')return[Math.sin(now*7)*1,0];if(n.s==='reel'&&n.rk==='fold')return[Math.cos(z.dir)*6,Math.sin(z.dir)*4+3+Math.sin(now*9)];if(n.tw>now&&n.s!=='strike'){const k=Math.min(1,(n.tw-now)/.25);return[Math.cos(n.fa)*7*k,Math.sin(n.fa)*4*k]}const e=n.d-n.t,u=n.d>0?clamp(e/n.d,0,1):1,c=Math.cos(z.dir),s=Math.sin(z.dir);
+function nfLean(z){if(z.oh)return ohLean(z);const n=HF.on?hfLook(z):z.nf;if(!(NF.on||HF.on)||!n||z.grabbing)return null;if(n.fl>now&&n.s!=='reel'){const k=(n.fl-now)/.15;return[Math.cos(n.fa)*7*k,Math.sin(n.fa)*4*k-2*k]}if(n.s==='reel'&&n.rk==='buckle')return[Math.sin(now*7)*1,0];if(n.s==='reel'&&n.rk==='fold')return[Math.cos(z.dir)*6,Math.sin(z.dir)*4+3+Math.sin(now*9)];if(n.tw>now&&n.s!=='strike'){const k=Math.min(1,(n.tw-now)/.25);return[Math.cos(n.fa)*7*k,Math.sin(n.fa)*4*k]}const e=n.d-n.t,u=n.d>0?clamp(e/n.d,0,1):1,c=Math.cos(z.dir),s=Math.sin(z.dir);
   if(n.s==='tell'){const b=n.k==='grab'?5*u:-(n.k==='low'?5:8)*Math.sin(Math.min(1,u*1.9)*Math.PI/2),j=u>.62?Math.round(Math.sin(now*60)):0;
     if(n.k==='sweep')return[c*b*.5-s*n.side*6*Math.min(1,u*2)+j,s*b*.3+c*n.side*3*Math.min(1,u*2)];return[c*b+j,s*b*.5+(n.k==='slam'?-3*u:0)]}
   if(n.s==='strike')return[c*8,s*4];if(n.s==='open')return nfHeadOn(z)?[c*9,s*5+3]:[c*4+Math.sin(now*9)*2,s*2];

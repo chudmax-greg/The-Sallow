@@ -92,6 +92,7 @@ combat/new-fight.js
 combat/hit-shapes.js
 combat/weapon-classes.js
 combat/house-fight.js
+combat/one-hit.js
 world/drifter-marks.js
 npcs/the-fallen.js
 items/looting.js
