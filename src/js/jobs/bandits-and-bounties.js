@@ -57,7 +57,7 @@ function createBanditGroup(town,dayNum){
   const crew=clamp(3+risk+(tier>=3?1:0)+R(0,1),3,9);
   const pool=B_HANDS.slice(),names=[];for(let i=1;i<crew;i++){const idx=ri(0,pool.length-1);names.push(pool.splice(idx,1)[0]||('Hand '+i))}
   const pl=banditPlaceFor(town),gid='g'+(bgSeq++),bid='b'+(bSeq++),title=tpl.n==='gang'?`The ${last} gang`:`${last}'s ${tpl.n}`;
-  const crewKnown=Math.random()<.7,pay=Math.max(120,Math.round((70+risk*75+crew*22+tier*25)/10)*10);
+  const crewKnown=Math.random()<.7,pay=Math.max(50,Math.round((70+risk*75+crew*22+tier*25)*.4/10)*10);
   const g={id:gid,title,leader,noun:tpl.n,memberNames:names,town:town?town.name:null,region:town?town.name:'the county',place:pl.place,siteKey:pl.key,x:pl.x,y:pl.y,risk,crew,crewKnown,gun:tpl.gun,gun2:tpl.gun2,createdDay:dayNum,status:'pending',bountyId:bid,spawned:false,resolvedDay:0,outcome:null};
   const b={id:bid,groupId:gid,title,who:leader,town:g.region,region:g.region,camp:g.place,place:g.place,site:g.siteKey||null,campXY:{x:g.x,y:g.y},crew,crewKnown,risk,pay,state:'AVAILABLE',acceptedBy:null,createdDay:dayNum,expiresDay:dayNum+BANDIT_CFG.expireDays,desc:`${leader}'s ${tpl.n} were seen at ${g.place}, near ${g.region}. ${crewKnown?crew+' armed':'Number unknown'}; threat ${riskDots(risk)}. Clear them out and collect the reward at the Warwick board.`};
   BANDIT_GROUPS.push(g);BOUNTIES.push(b);return g;
@@ -135,8 +135,8 @@ const OUTLAW_HIT_CAP=10; // most damage one bandit shot can do to the player or 
 const RF=(a,b)=>a+Math.random()*(b-a); // decimal random, unlike R() which returns whole numbers
 const outlawOnScreen=(x,y,m=0)=>!P.lvl&&x>=cx-m&&x<=cx+LW+m&&y>=cy-m&&y<=cy+LH+m;
 function outlawAlive(t){return !!t&&(t===P?!P.dead:Z.includes(t)?true:!!((G.includes(t)||OUTLAWS.includes(t)||HUNTERS.includes(t))&&!t.dead))}
-function outlawSees(o){const cand=[];if(!P.dead&&!inOutpost(P))cand.push(P);
-  for(const n of G)if(!n.dead&&!inOutpost(n))cand.push(n);
+function outlawSees(o){const cand=[];if(!P.dead&&!inOutpost(P)&&!(o.mind&&!o.angry))cand.push(P);
+  if(!o.mind)for(const n of G)if(!n.dead&&!inOutpost(n))cand.push(n);
   for(const h of HUNTERS)if(!h.dead&&(h.state==='toTarget'||h.state==='fight'))cand.push(h);
   for(const z of Z)if(!z.dormant&&!z.inside)cand.push(z);
   let best=null,bd=o.alertT>now?760:440;
@@ -166,11 +166,11 @@ function outlawShoot(o,t){
   makeNoise(o.x,o.y,(GUNS[o.gun]&&GUNS[o.gun].noise)||520,true,o);
   const tol=Math.max(.016,d/10500)+(Z.includes(t)?(t.r||12)*.25/d:0); // a shambling body is easier to hit than a person
   if(Math.abs(angDiff(acc,a))<tol){
-    if(t===P){const dmg=Math.min(OUTLAW_HIT_CAP,R(6,10));hurtPlayer(dmg,acc)}
+    if(t===P){const dmg=o.mind?R(...NIGHT_CFG.hit):Math.min(OUTLAW_HIT_CAP,R(6,10));hurtPlayer(dmg,acc)}
     else if(Z.includes(t))hitZ(t,R(16,24),acc,40,o);
     else if(HUNTERS.includes(t)){const dmg=Math.min(OUTLAW_HIT_CAP,R(6,10));hurtHunter(t,dmg,acc)}
     else if(G.includes(t)){const dmg=Math.min(OUTLAW_HIT_CAP,R(6,10));hurtNPC(t,dmg,acc)}}}
-function updOutlaws(dt){for(const o of OUTLAWS){if(o.dead)continue;
+function updOutlaws(dt){for(const o of OUTLAWS){if(o.dead)continue;if(o.mind&&manMind(o,dt))continue;
     if(o.ammo==null){o.ammo=12;o.mag=o.mag||6;o.clip=o.clip==null?o.mag:o.clip}
     if(o.lastSeen==null)o.lastSeen=0;if(o.moveT==null)o.moveT=0;if(!o.r)o.r=12;if(o.aimT==null)o.aimT=0;
     if(o.cd==null)o.cd=RF(.4,1.2);if(!o.flankA)o.flankA=((o.id&1)?1:-1)*(.55+Math.random()*.5);
@@ -210,9 +210,9 @@ function updOutlaws(dt){for(const o of OUTLAWS){if(o.dead)continue;
       }else if(canShoot&&o.cd<=0&&d<740){o.aimT=RF(.5,.75);o.aimDur=o.aimT;o.aimA=ta;o.aimTarget=t}
     }
     o.moving=Math.hypot(o.x-o.lx,o.y-o.ly)>.25;o.lx=o.x;o.ly=o.y}}
-function hitOutlaw(o,dmg,a,src){if(o.dead)return;o.hp-=dmg;o.hurtT=now;blood(o.x,o.y,4,a);
+function hitOutlaw(o,dmg,a,src){if(o.dead)return;o.hp-=dmg;o.hurtT=now;blood(o.x,o.y,4,a);if(o.mind&&(!src||src===P))nightAnger(o);
   const att=src||P;if(outlawAlive(att)&&(!o.threat||!outlawAlive(o.threat))){o.threat=att;o.lastSeen=now;o.lk={x:att.x,y:att.y};o.alertT=now+6}
-  if(o.hp<=0){o.dead=true;onOutlawKilled(o)}}
+  if(o.hp<=0){o.dead=true;if(o.mind)nightManDead(o);onOutlawKilled(o)}}
 function riskDots(r){return "\u25cf".repeat(r)+"\u25cb".repeat(5-r)}
 const riskPips=r=>[1,2,3,4,5].map(k=>`<i class="pip${k<=r?' f1':''}"></i>`).join('');
 // one notice pinned to the board. The whole of a long one is on its card

@@ -1,6 +1,6 @@
 // ---------- HUD ----------
 const F=(w,s)=>`${w} ${s}px "Pixelify Sans",ui-monospace,monospace`;
-const toS=(wx,wy)=>[(wx-cx)*KS,(wy-cy)*KS];
+const toS=(wx,wy)=>[(wx-vX)*KS,(wy-vY)*KS];
 function portraitState(){return{inj:P.dead?1:Math.max(P.vinj,1-P.hp/100),grime:P.grime,band:P.band,dead:P.dead}}
 function drawPortraitHUD(BONE,DIM){if(!started)return;const s=VH>=560&&VW>=640?2:1,pw=PW*s,ph=PH*s,x0=14,y0=VH-92-12-ph-34;if(y0<100)return;
   panel(x0,y0,pw+16,ph+40);let ox=0,oy=0;if(P.hurt>0&&!P.dead){ox=Math.round((Math.random()-.5)*4*s/2)*1;oy=Math.round((Math.random()-.5)*3)}

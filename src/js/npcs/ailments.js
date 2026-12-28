@@ -19,7 +19,7 @@ function ailNPC(n,h){if(n.lostId)return;const safe=n.settler||inOutpost(n)||!!n.
   if(n.thirst>=1){n.inv=n.inv||{};if(safe){if(npcPay(n,1))wellFee(n);n.thirst=0;if(n.scav)n.inv.water=Math.max(2,n.inv.water||0)}else if((n.inv.water||0)>0){n.inv.water--;n.thirst=0}else n.hp-=h*HOUR*SURV.parch*n.maxHp/100}   /* parched: the same drain as the player, scaled to their health */
   const W0=n.wounds;if(W0&&W0.length){const calm=!(n.threatT>now-6);
     for(let i=W0.length-1;i>=0;i--){const w=W0[i];
-      if((w.k==='cut'||w.k==='gash')&&!w.on&&w.clot>0){w.clot-=h*HOUR;n.hp-=h*HOUR*(w.k==='gash'?.5:.22);if(!far&&Math.random()<.5)paintBlood(n.x+R(-5,5),n.y+R(-2,5),2)}
+      if((w.k==='cut'||w.k==='gash')&&!w.on&&w.clot>0){w.clot-=h*HOUR;n.hp-=h*HOUR*(w.k==='gash'?.5:.22);if((!far||!inOutpost(n))&&Math.random()<.5)paintBlood(n.x+R(-5,5),n.y+R(-2,5),2)}
       if(!w.on&&calm){w.t=(w.t||0)+h;if(w.t>.2){w.t=0;n.inv=n.inv||{};if((n.inv.bandages||0)>0){n.inv.bandages--;w.on=1}else if(safe&&Math.random()<.5&&npcPay(n,6)){w.on=1;const dc=G.find(d=>d.role==='doctor'&&!d.dead);if(dc&&inOutpost(n))dc.cash=(dc.cash||0)+6}}}
       if(w.on){w.h-=h*(safe?1:.6)*((n.hunger||0)<.8?1:.5);if(w.h<=0)W0.splice(i,1)}}
     // a bite in town does not stay a secret for ever
@@ -32,7 +32,8 @@ function ailNPC(n,h){if(n.lostId)return;const safe=n.settler||inOutpost(n)||!!n.
   if(n.hp<=0&&!n.dead){if(f&&sickDrain(npcFev(n))>0)ailDeath(n,'died of a fever',`${n.name} was bitten, and somebody made sure of it before the fever could.`);else if(npcOpen(n,'cut'))ailDeath(n,'bled out',`${n.name} was cut up by somebody, and nobody will say who.`);else ailDeath(n,n.scav&&!inOutpost(n)?'went down on the road':'died of their wounds',`${n.name} just sat down and did not get up.`)}}
 function tickAil(n,dt){n.ailT=(n.ailT||0)+dt;if(n.ailT<1)return;const t=n.ailT;n.ailT=0;ailNPC(n,gameH(t))}
 // work outside the walls is dangerous whether you are watching or not
-function roadRisks(){for(const n of [...G])if(n.scav&&!n.dead&&!inOutpost(n)&&!nearYou(n.x,n.y,1100)){const r=Math.random();if(r<.006)woundNPC(n,'bite');else if(r<.022)woundNPC(n,Math.random()<.3?'ribs':'cut')}}
+function roadRisks(){for(const n of [...G])if(n.scav&&!n.dead&&!inOutpost(n)&&!nearYou(n.x,n.y,1100)){const r=Math.random();if(r<.022)for(let k=0;k<4;k++)trBlood(n.x+R(-22,22),n.y+R(-12,12),R(3,6));   /* it happened somewhere: the place shows it */
+    if(r<.006)woundNPC(n,'bite');else if(r<.022)woundNPC(n,Math.random()<.3?'ribs':'cut')}}
 function ailText(n){const o=[];if(npcOpen(n,'cut'))o.push('bleeding');if(npcOpen(n,'bite'))o.push('hiding one arm');if(npcFev(n)>.45)o.push('flushed and sweating');if(n.wounds&&n.wounds.some(w=>w.k==='ribs'))o.push('holding their side');if(!o.length&&n.wounds&&n.wounds.length)o.push('bandaged');return o.join(', ')}
 function ailLine(n){const k=npcOpen(n,'bite')?'bite':npcFev(n)>.45?'fever':npcOpen(n,'cut')?'cut':n.wounds&&n.wounds.some(w=>w.k==='ribs')?'ribs':null;return k&&Math.random()<.75?pick(AIL_LINES[k]):null}
 // you can help, if you can spare it

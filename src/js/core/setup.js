@@ -3,9 +3,22 @@ const mapEl=document.getElementById('mapOv'),mapCanvas=document.getElementById('
 const low=document.createElement('canvas'),lc=low.getContext('2d',{alpha:false}),vigC=document.createElement('canvas'),fogCv=document.createElement('canvas'),fgx=fogCv.getContext('2d'),lightC=document.createElement('canvas'),lx=lightC.getContext('2d');
 low.id='low';cv.parentNode.insertBefore(low,cv);
 let VW=0,VH=0,DPR=1,Sd=2,LW=0,LH=0,EW=0,EH=0,KS=1;const RS=2;
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;cv.style.width=VW+'px';cv.style.height=VH+'px';
-  Sd=Math.max(1,Math.round(Math.min(VW*DPR/(760*RS),VH*DPR/(480*RS))));LW=Math.ceil(VW*DPR/Sd/(2*RS))*2;LH=Math.ceil(VH*DPR/Sd/(2*RS))*2;EW=LW/2;EH=LH/2;KS=Sd*RS/DPR;low.width=LW*RS;low.height=LH*RS;lightC.width=LW;lightC.height=LH;fogCv.width=LW;fogCv.height=LH;low.style.width=(LW*RS*Sd/DPR)+'px';low.style.height=(LH*RS*Sd/DPR)+'px';
+// ---- how much of the world you see. It is the same on every screen: VIEW_AREA is in world pixels, and the window only decides its shape and how big it is drawn.
+// VIEW.z: the zoom now, VIEW.to: where it is gliding to. Any further out than min and you could see the dead being placed (640 px, wakeCell in zombies/county-dead.js).
+// ZW x ZH is what the player sees. LW x LH is the picture that is drawn: a little larger while the zoom is moving, and cut to size at the end (render/post.js), so nothing has to be made anew each frame.
+const VIEW_AREA=960*540,VIEW={z:1.25,to:1.25,min:.9,max:2.2,home:1.25,t:0,rest:0};let ZW=0,ZH=0;
+try{const v=+localStorage.getItem('sallow_zoom');if(v>=VIEW.min&&v<=VIEW.max)VIEW.z=VIEW.to=v}catch(e){}
+const viewSize=z=>{const a=Math.max(.2,VW/Math.max(1,VH)),h=Math.sqrt(VIEW_AREA/a)/z;return[h*a,h]};
+function viewNow(){[ZW,ZH]=viewSize(VIEW.z);KS=VW/ZW;Object.assign(low.style,{width:LW*KS+'px',height:LH*KS+'px',left:-(LW-ZW)/2*KS+'px',top:-(LH-ZH)/2*KS+'px'})}
+function viewBuffer(z){const [w,h]=viewSize(z);LW=Math.ceil(w/2-.001)*2;LH=Math.ceil(h/2-.001)*2;EW=LW/2;EH=LH/2;low.width=LW*RS;low.height=LH*RS;lightC.width=LW;lightC.height=LH;fogCv.width=LW;fogCv.height=LH;
   vigC.width=LW;vigC.height=LH;const vx=vigC.getContext('2d'),vgr=vx.createRadialGradient(LW/2,LH/2,Math.min(LW,LH)*.35,LW/2,LH/2,Math.max(LW,LH)*.75);vgr.addColorStop(0,'rgba(0,0,0,0)');vgr.addColorStop(1,'rgba(0,0,0,.7)');vx.fillStyle=vgr;vx.fillRect(0,0,LW,LH)}
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;cv.style.width=VW+'px';cv.style.height=VH+'px';viewBuffer(Math.min(VIEW.z,VIEW.to));VIEW.rest=VIEW.z===VIEW.to?0:1;viewNow()}
+function zoomBy(k){const z=Math.max(VIEW.min,Math.min(VIEW.max,VIEW.to*k));if(z===VIEW.to)return;VIEW.to=z;VIEW.rest=1;try{localStorage.setItem('sallow_zoom',z.toFixed(3))}catch(e){}}
+// every frame, before anything is drawn
+function zoomTick(){const t=performance.now(),dt=Math.min(.05,(t-VIEW.t)/1000);VIEW.t=t;if(started&&!mapOpen&&(K.Equal||K.Minus)&&!(K.Equal&&K.Minus))zoomBy(Math.exp((K.Equal?1:-1)*dt*1.1));if(!VIEW.rest)return;
+  const g=Math.log(VIEW.to/VIEW.z);if(Math.abs(g)<.0006){VIEW.z=VIEW.to;VIEW.rest+=dt;if(VIEW.rest>1.25){VIEW.rest=0;viewBuffer(VIEW.z)}}else{VIEW.rest=1;VIEW.z*=Math.exp(g*(1-Math.exp(-dt*8)));
+    const need=viewSize(Math.min(VIEW.z,VIEW.to));if(need[0]>LW+.01||need[1]>LH+.01)viewBuffer(Math.max(VIEW.min,Math.floor(Math.min(VIEW.z,VIEW.to)*8)/8))}
+  viewNow()}
 addEventListener('resize',resize);resize();
 
 const TS=32,MW=3520,MH_W=1664,MH=MH_W+160,STRIP_Y0=MH_W+24,TOWN_W=120,TOWN_H=1570,GOAL=60;

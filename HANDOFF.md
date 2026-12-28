@@ -76,6 +76,15 @@ Written 19 December 2026, at the end of a long Claude working session. This docu
 
 ---
 
+## The one-night test (branch `one-night`)
+- **What it is:** a new game starts at dusk on day 3 with rent due by seven, $6, and one job on the board. `npcs/one-night.js` holds the whole night, `world/night-house.js` the empty house. Built on the bent road and blood trails from `tense-road`.
+- **An event runs on a clock** whether or not anybody sees it: `house` (he is in there), `road` (just gone, out on the highway), `gone` (morning, and a notice goes up), or `dead`. Times and money are in `NIGHT_CFG`.
+- **The design filter:** a scene only goes in if the player has to decide something and something is different afterward.
+- **Money:** board jobs pay 40% of what they did (`JOB_SCALE`), rent is $30 a week here, $5 more if late.
+- Testing only: random trails are off for the first two days, and nothing else goes up on the board that first night.
+
+---
+
 ## 5. Systems built in Claude sessions (most recent first)
 
 ### 5.0 All clothing in the new style, Dec 19

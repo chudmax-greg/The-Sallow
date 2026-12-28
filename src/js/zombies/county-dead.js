@@ -80,7 +80,7 @@ function updPacks(dt){const g=gpos();for(let i=PACKS.length-1;i>=0;i--){const pk
     stepPack(pk,dt);if(pk.n<=0&&!pk.live)PACKS.splice(i,1)}}
 // a gunshot carries: packs within earshot turn toward it
 function packHear(x,y,rad){for(const pk of PACKS)if(!pk.live&&Math.hypot(pk.x-x,pk.y-y)<rad*4){pk.route=[[x/TS,y/TS]];pk.wait=0;pk.goal='';pk.rounds=0}}
-function countyHour(){const g=gpos();migrateHour(g);for(let i=0;i<cellLoud.length;i++)if(cellLoud[i]>0)cellLoud[i]=cellLoud[i]<.15?0:cellLoud[i]*.88;if(PACKS.length<PACK_MAX&&Math.random()<.11)makePack();if((clock|0)===9)resettle();hapHour();refillLoot();roadRisks();jobHour()}
+function countyHour(){const g=gpos();migrateHour(g);for(let i=0;i<cellLoud.length;i++)if(cellLoud[i]>0)cellLoud[i]=cellLoud[i]<.15?0:cellLoud[i]*.88;if(PACKS.length<PACK_MAX&&Math.random()<.11)makePack();if((clock|0)===9)resettle();hapHour();traceHour();refillLoot();roadRisks();jobHour()}
 function updCounty(dt){updPacks(dt);countyT-=dt;if(countyT>0)return;countyT=.4;const g=gpos(),cx=g.x/TS/CELL|0,cy=g.y/TS/CELL|0,S=CELL*TS,first=!countyHr;
   if(countyHr!==(clock|0)+1){countyHr=(clock|0)+1;countyHour()}
   const gap=(x,y)=>Math.hypot(Math.max(x*S-g.x,0,g.x-(x+1)*S),Math.max(y*S-g.y,0,g.y-(y+1)*S));

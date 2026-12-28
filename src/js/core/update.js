@@ -17,7 +17,7 @@ function update(dt){now+=dt;
     if(cw.type==='melee'){if(P.charge){if(mouse.down)tickCharge(dt);else releaseCharge()}else if(mouse.down)beginCharge()}else{if(P.charge)cancelCharge();if((mouse.down||mouse.fresh)&&cw.type!=='bow'&&(cw.auto||mouse.fresh))tryAttack()}}mouse.fresh=false;refreshCombatState()}
   updProjectiles(dt);
   audioTick(dt);if(CHEAT.stam){P.st=100;P.stMax=100;P.tired=false;P.fuel=100}if(CHEAT.open){chT-=dt;if(chT<=0){chT=.5;chDrawMap();chInfo()}}
-  if(!CHEAT.freeze)for(const z of [...Z])updZ(z,dt);updCounty(dt);updGrass(dt);
+  if(!CHEAT.freeze)for(const z of [...Z])updZ(z,dt);updCounty(dt);updGrass(dt);updFollower(dt);
   // nobody burns oil in daylight on purpose
   if(started&&!P.dead&&P.lampOn&&!P.lvl&&daylight()>.5&&!(bIdx[idx(clamp(P.x/TS|0,0,MW-1),clamp(P.y/TS|0,0,MH-1))]>=0)){P.dayLamp=(P.dayLamp||0)+dt;if(P.dayLamp>2.5){P.dayLamp=0;P.lampOn=false;sfx('lamp_off');clearPlayerSprites();msg('It is light out. You put the lantern out.')}}else P.dayLamp=0;
   if(started&&!P.dead&&P.lampOn){const f0=P.fuel;P.fuel=Math.max(0,P.fuel-dt*.25);if(f0>20&&P.fuel<=20)msg('The lantern is running low.');
@@ -28,7 +28,7 @@ function update(dt){now+=dt;
       P.moanT=Math.max(.5,R(1.4,2.6)-ch*.25);if(dn<620&&Math.random()<Math.min(1,.4+ch*.15))sfx('groan',clamp(1-dn/620,.15,1))}}
   for(let i=0;i<Z.length;i++){const a=Z[i];for(let j=i+1;j<Z.length;j++){const b=Z[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=a.r+b.r;if(d>0&&d<m){const p=(m-d)/2;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p}}
     if(!P.dead){const dx=a.x-P.x,dy=a.y-P.y,d=Math.hypot(dx,dy),m=a.r+P.r;if(d>0&&d<m){a.x+=dx/d*(m-d);a.y+=dy/d*(m-d)}}resolve(a,true)}
-  clock+=gameH(dt);if(clock>=24){clock-=24;day++;checkTax();updPropertyDay()}pathBudget=2;for(const n of [...G])updNPC(n,dt);npcLaterTick();supTick(dt);wxTick(dt);updRumors(dt);updBanditSystem(dt);updSiege(dt);updGates();updBites();updMarket(dt);updOutlaws(dt);updHunters(dt);updArrivals(dt);updVagrants(dt);updExecution(dt);updJobs(dt);updLost(dt);updDuties(dt);
+  clock+=gameH(dt);if(clock>=24){clock-=24;day++;checkTax();updPropertyDay()}pathBudget=2;for(const n of [...G])updNPC(n,dt);npcLaterTick();supTick(dt);wxTick(dt);updRumors(dt);updBanditSystem(dt);updSiege(dt);updGates();updBites();updMarket(dt);updOutlaws(dt);updHunters(dt);updArrivals(dt);updVagrants(dt);updExecution(dt);updJobs(dt);updLost(dt);updDuties(dt);nightTick(dt);if(started)rentLate();
   for(const g of G){const armed=GUNS[g.gun]&&((g.bodyguard&&!inOutpost(g))||g.onPost||g.act==='defend'||g.threatT>now||(g.scav&&!inOutpost(g)&&g.talkT<=0));if(!armed)continue;g.cd-=dt;if(g.cd>0)continue;let tgt=null,td=g.scav?250:(g.act==='defend'||g.threatT>now)?255:200;for(const z of Z){if(z.dormant)continue;const d=dist(g,z);if(d<td&&los(g.x,g.y,z.x,z.y)){td=d;tgt=z}}
     if(tgt){g.gunCond=Math.max(0,(g.gunCond==null?100:g.gunCond)-.8);const wn=Math.max(0,(55-g.gunCond)/55);g.aim=Math.atan2(tgt.y-g.y,tgt.x-g.x);g.shotT=now;g.cd=(g.scav?1.3:1.6)*(.85+Math.random()*.3)*(1+wn*.8);sfx(GUNS[g.gun]&&GUNS[g.gun].falloff?'shotgun':'rifle',.9,g.x,g.y);{const m=folkMuzzle(g,g.aim);flashes.push({x:m[0],y:m[1],l:.08})}NPC_SHOT=g;try{hitscan(g.x,g.y,g.aim+(Math.random()-.5)*(td/900)*(1+wn*1.5),260,npcDmg(g),false,g)}finally{NPC_SHOT=null}}else g.cd=.3}
   updStairs();keptTick(dt);

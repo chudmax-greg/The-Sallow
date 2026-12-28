@@ -72,13 +72,16 @@ function processEstateDay(d){
   if(RENT.active){
     if(d>=RENT.nextChargeDay){RENT.balance+=RENT.weekly;RENT.dueDay=RENT.nextChargeDay;RENT.nextChargeDay+=7;RENT.history.push({day:d,type:'charge',amount:RENT.weekly,note:'Weekly rent for Pine Street Cottage.'});const p=propById('pine_cottage');if(p)p.history.push({day:d,type:'rent-charge',amount:RENT.weekly})}
     if(RENT.balance>0){
-      if(d===RENT.dueDay)msg(`Rent day. You owe Prudence Calloway $${RENT.balance} for the cottage.`);
+      if(d===RENT.dueDay)msg(`Rent day. You owe Prudence Calloway $${RENT.balance} by seven.`);
       if(d>RENT.dueDay){if(RENT.overdueSince==null){RENT.overdueSince=RENT.dueDay;RENT.history.push({day:d,type:'warning',note:'Rent overdue.'})}const late=d-RENT.overdueSince;if(late===1){msg(`Rent is overdue. You owe Prudence $${RENT.balance}. Pay her at the boarding house.`)}else if(late===3&&RENT.warnStage<2){RENT.warnStage=2;RENT.history.push({day:d,type:'final-warning',note:'Prudence warned she will change the locks.'});msg(`Final rent warning: $${RENT.balance} is still unpaid. Prudence will evict you in ${Math.max(0,5-late)} days.`)}if(late>=5)evictPlayer()}
     }else RENT.overdueSince=null;
   }
   if(d>=PROP_STATE.nextNpcRentDay){PROP_STATE.nextNpcRentDay=(PROP_STATE.nextNpcRentDay||8)+7;collectNpcRents(d)}
   while(d>=PROP_TAX.nextCycleDay)startPropertyTaxCycle(PROP_TAX.nextCycleDay);
 }
+// she wants it by seven on the day, before Town Hall opens and pays anybody. After that it costs you
+const RENT_LATE=5,RENT_HOUR=7;
+function rentLate(){if(!RENT.active||RENT.evicted||RENT.balance<=0||RENT.feeDay===RENT.dueDay||!(day>RENT.dueDay||day===RENT.dueDay&&clock>=RENT_HOUR))return;RENT.feeDay=RENT.dueDay;RENT.balance+=RENT_LATE;RENT.history.push({day,type:'late-fee',amount:RENT_LATE,note:'Late with the rent.'});msg(`It is past seven. Prudence has added $${RENT_LATE} to what you owe. That is $${RENT.balance}.`)}
 function updPropertyDay(){if(!started)return;if(PROP_STATE.day==null){PROP_STATE.day=day}if(day<=PROP_STATE.day)return;for(let d=PROP_STATE.day+1;d<=day;d++)processEstateDay(d);PROP_STATE.day=day}
 function evictPlayer(){if(!RENT.active||RENT.evicted)return;RENT.evicted=true;RENT.evictedDay=day;RENT.history.push({day,type:'eviction',note:'Locked out for unpaid rent.'});const p=propById('pine_cottage');if(p)p.history.push({day,type:'eviction',note:'Tenant locked out for unpaid rent.'});addNews('Prudence Calloway put the Pine Street tenant out for unpaid rent.','They say the stranger on Pine Street ran out of coin.',null,null,0);msg('Prudence has changed the locks on the cottage. Pay what you owe to get back in.')}
 function collectNpcRents(d){

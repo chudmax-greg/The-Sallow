@@ -24,6 +24,7 @@ function chRender(){const tg=(k,l)=>`<button data-c="t:${k}" class="${CHEAT[k]?'
   <h4>Give</h4><div class="chrow">${b('cash','$100')}${b('ammo','Ammo of every kind')}${b('med','5 bandages')}${b('scrap','25 scrap')}${b('food','Food and oil')}${b('powder','10 powder')}${b('heal','Full health')}</div>
   <div class="chrow"><select id="chGun">${guns}</select>${b('gun','Give gun')}<select id="chMel">${mel}</select>${b('mel','Give weapon')}</div>
   <h4>The dead</h4><div class="chrow">${b('z1','Spawn one, charging')}${b('z10','Horde of 10')}${b('z30','Horde of 30')}${b('dorm','Sleeper at my feet')}${b('kill','Kill everything nearby')}${b('killall','Kill every awake one')}</div>
+  <h4>The road</h4><div class="chrow">${b('road','Go to the road')}${b('fol','Have the nearest one follow me')}${b('tr:gone','Trail near me: nobody there')}${b('tr:dead','a body')}${b('tr:hurt','somebody hurt')}${b('tr:risen','one that got up')}</div>
   <h4>Sound board</h4><div class="chrow"><select id="chSnd">${Object.keys(SFX).map(k=>`<option>${k}</option>`).join('')}</select>${b('snd','Play')}${b('hb','Heartbeat test')}${b('mute',MUTED?'Unmute':'Mute')}</div>
   <h4>Warwick</h4><div class="chrow">${b('breach','Breach the east gate')}${b('repair','Repair every wall')}${b('stash','Stash to 59/60')}${b('npckill','Kill nearest townsperson')}${b('npcheal','Heal all townsfolk')}${b('restock','Restock traders')}${b('deaths',CH_DEATHS?'Hide death log':'Death log')}</div>${CH_DEATHS?deathLogHTML():''}`;
   chDrawMap();chInfo()}
@@ -34,6 +35,9 @@ function cheatAct(c){const near=(n)=>{const o=[];for(let i=0;i<n;i++){const z=sp
   if(c.startsWith('t:')){const k=c.slice(2);CHEAT[k]=!CHEAT[k];if(k==='god'&&CHEAT.god){P.hp=100;for(const z of [...P.grabs])releaseGrab(z)}msg(`${k}: ${CHEAT[k]?'on':'off'}`)}
   else if(c.startsWith('tp:')){const p=CH_PLACES()[+c.slice(3)];chTeleport(p[1],p[2])}
   else if(c.startsWith('look:')){try{localStorage.setItem('sallowTestLook'+c[5],c.slice(7));location.reload()}catch(e){msg('Could not switch the farmhouse here.')}}
+  else if(c==='road')chTeleport(580*TS,(roadRow(580)+1)*TS);
+  else if(c==='fol'){const z=Z.filter(z=>folFit(z)&&Math.hypot(z.x-P.x,z.y-P.y)<1400).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];if(z){if(FOL.z)folEnd(FOL.z);folStart(z)}msg(z?'One of them has noticed you.':'None of them close enough. Walk on a little and try again.')}
+  else if(c.startsWith('tr:')){const t=makeTrace(c.slice(3),clamp((P.x/TS|0)+R(-14,14),ROAD_WEST+4,ROAD_EAST-6),1);msg(t?`It starts on the road, ${Math.round(Math.abs(t.way[0][0]-P.x)/TS)} steps ${t.way[0][0]<P.x?'west':'east'} of you.`:'No room for one here. Stand on the road to Hollow Creek.')}
   else if(c==='zap')strike(0);else if(c.startsWith('sh:')){setShade(c.slice(3));chRender()}
   else if(c==='kept')msg(keptInfo());
   else if(c==='htest'){resetTestHouses();msg('Both test houses are back the way they were.')}else if(c==='cutters'){if(invAdd('cutters',1))msg('Pack is full.');else msg('Bolt cutters are in your pack.')}

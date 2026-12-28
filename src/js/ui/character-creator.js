@@ -27,15 +27,5 @@ function drawPreview(dt){{const v=pinj.value/100;ppx.drawImage(PAINT.get(LOOK,{i
 function openCreator(){ov.hidden=true;mainMenu.hidden=true;mmPanelWrap.hidden=true;mapOpen=false;mapEl.hidden=true;mapBtn.hidden=true;cc.hidden=false;ccBack.hidden=started;document.getElementById('hcRow').hidden=started;renderOpts();optsEl.scrollTop=0;pvDir=0;pvHold=0}
 goBtn.addEventListener('click',()=>{if(!started){newGame();return}resume()});
 relook.addEventListener('click',openCreator);
-document.getElementById('begin').addEventListener('click',()=>{cc.hidden=true;fixLook();if(!started){P.hardcore=!!document.getElementById('hardcore').checked;P.radioOff=[];atmoReset();SLOT=NEW_SLOT||freeSlot()||1;resetBanditSystem();W[0]=makeMelee(START_MELEE.includes(LOOK.smelee)?LOOK.smelee:'knife');W[1]=makeGun('bow');W[1].owned=false;P.arrows=0;P.rounds=0;P.shells=0;P.slot=0;clearPlayerSprites();started=true;initAudio();[
-    `The north gate opens on the highway. Warwick has no well: the nearest one is just across that road. The east gate opens on the half of town nobody took back. Doors open with ${kn('interact')}.`,
-    `Hold to wind up a heavy swing, tap for a quick one. The dead rear back before they strike: ${kn('dodge')} dodges, ${kn('shove')} shoves.`,
-    `Ask people for news. Some of it is true. Rumors go on your map and in your journal: both are tabs in the menu (${kn('inv')}).`,
-    `The county map is a tab in the menu (${kn('inv')}). Red squares are waystations: a bed, water and a chest. The further you go, the worse the dead and the better the loot.`,
-    `Wounds hold your health down until you dress them (${kn('heal')}) and they have time to heal. The Health tab in the menu (${kn('inv')}) shows what is wrong with you.`,
-    'The Warwick gates shut at nine at night and open at six. Gunshots bring the dead from a long way off.',
-    'The chest in your cottage keeps spare goods safe. Anything you carry drops where you fall.',
-    'Warwick takes a $4 weekly levy and 8% of county work for the watch and wall fund. Other settlements keep their own rules.',
-    'You rent Pine Street Cottage from Prudence Calloway. You already owe $45 in rent, due on Day 4. Find her at the boarding house on South Street.',
-    'Property tax, deeds and claims are handled at the town hall on Main Street. The registrar records deeds; the treasurer collects tax.'].forEach((t,i)=>msg(t,now+.4+i*6.5));saveGame()}resume()});
+document.getElementById('begin').addEventListener('click',()=>{cc.hidden=true;fixLook();if(!started){P.hardcore=!!document.getElementById('hardcore').checked;P.radioOff=[];atmoReset();SLOT=NEW_SLOT||freeSlot()||1;resetBanditSystem();W[0]=makeMelee(START_MELEE.includes(LOOK.smelee)?LOOK.smelee:'knife');W[1]=makeGun('bow');W[1].owned=false;P.arrows=0;P.rounds=0;P.shells=0;P.slot=0;clearPlayerSprites();started=true;initAudio();nightStart();saveGame()}resume()});
 addEventListener('blur',()=>{if(running)pause()});

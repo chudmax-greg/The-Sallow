@@ -34,7 +34,10 @@ cv.addEventListener('mousemove',e=>{mouse.sx=e.clientX;mouse.sy=e.clientY});
 cv.addEventListener('mousedown',e=>{if(HC_OVER){location.reload();return}if(ARR.on&&running){arrClick(e.button);return}if(e.button===0){mouse.down=true;mouse.fresh=true}else if(e.button===2)mouse.aim=true});   // right button: hold to aim (bricks are on their own key)
 addEventListener('mouseup',e=>{if(e.button===0)mouse.down=false;else if(e.button===2)mouse.aim=false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('wheel',e=>{if(!running||(P.action&&P.action.kind==='reload')||P.atk)return;const dir=e.deltaY>0?1:-1;for(let k=1;k<=3;k++){const n=(P.slot+dir*k+30)%3;if(W[n].owned){if(P.stowed)drawWeapon(n);else P.slot=n;break}}},{passive:true});
+// Ctrl and the wheel, or - and =, move the view in and out. Not let through, or the browser would scale the whole page as well
+addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();if(started&&!mapOpen)zoomBy(Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.0012))},{passive:false});
+addEventListener('keydown',e=>{if(e.ctrlKey&&(e.code==='Equal'||e.code==='Minus'||e.code==='Digit0'))e.preventDefault()});
+cv.addEventListener('wheel',e=>{if(e.ctrlKey||!running||(P.action&&P.action.kind==='reload')||P.atk)return;const dir=e.deltaY>0?1:-1;for(let k=1;k<=3;k++){const n=(P.slot+dir*k+30)%3;if(W[n].owned){if(P.stowed)drawWeapon(n);else P.slot=n;break}}},{passive:true});
 function pause(){if(MENU.open)closeMenu();tcClear();running=false;P.charge=null;mapBtn.hidden=true;if(invOpen)toggleInv(false);diceEl.style.visibility='hidden';for(const k in K)K[k]=false;mouse.down=false;document.getElementById('ttl').textContent='Paused';
   document.getElementById('lede').textContent=`Day ${day}. Carrying ${P.scrap} scrap, ${stash}/${GOAL} in the stash.`;goBtn.textContent='Resume';relook.hidden=false;contBtn.hidden=true;saveBtn.hidden=false;saveAsBtn.hidden=false;menuBtn.hidden=false;noteEl.textContent='';ov.hidden=false;pauseTo('save');tableTick()}
 function resume(){ov.hidden=true;closeSaves();mainMenu.hidden=true;mmPanelWrap.hidden=true;stopMenuMusic();mapOpen=false;mapEl.hidden=true;mapBtn.hidden=!started;running=true;diceEl.style.visibility='';if(AC&&AC.state==='suspended')AC.resume()}

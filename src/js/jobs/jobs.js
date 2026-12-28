@@ -5,7 +5,8 @@ const JOB_KINDS=['escort','nest','missing','scrap','watch','thief','body','scout
 const SITE_NAME={mill:'the mill',barn:'the Red Barn',hill:'Hollow Hill',creek:'Salt Creek bridge',well:'the Dry Well',ridge:'Ridgeback',chapel:'the ruined chapel',turnpike:'the turnpike',elevator:'the grain elevator',depot:'the old depot'};
 const siteName=k=>SITE_NAME[k]||k;
 function pickSite(){const ks=Object.keys(SITES).filter(k=>SITES[k]);return ks.length?ks[(Math.random()*ks.length)|0]:null}
-const jobPay=(base,risk)=>Math.round(base*(1+risk*.3)/5)*5;
+// one job is about one week's rent and a little over. Carrying tins pays for the tins, so it is left alone
+const JOB_SCALE=.4,jobPay=(base,risk)=>Math.round(base*(base>=130?1:JOB_SCALE)*(1+risk*.3)/5)*5;
 // long enough to walk there and back twice
 const jobTime=s=>Math.round(900+(s?Math.hypot(s.x-B_AT.x,s.y-B_AT.y)/145*3:0));
 function jobBody(name,look,x,y){return{x,y,name,look,id:7000+jobSeq,kind:'ground',meth:'shot',until:now+1e9,dir:1}}
@@ -25,7 +26,8 @@ function makeJob(kind){const id=jobSeq++,st=()=>{const s=pickSite();return s?{ke
   if(kind==='supply'){const s=st();if(!s)return null;return{id,kind,...s,title:`Carry 3 tins to ${siteName(s.key)}`,item:'food',need:3,pay:jobPay(130,1),risk:1,desc:'Leave three tins of food there for whoever is coming through. Bring your own tins.'}}
   return null}
 const jobHolds=n=>JOBS.some(j=>j&&(j.npc===n||j.taker&&j.taker.name===n.name));
-function fillJobs(){const ti=JOBS.findIndex(j=>j&&j.kind==='thief');if(ti>=0&&JOBS[ti]!==JOB.active&&!VAGRANTS.some(v=>v.name===JOBS[ti].who))JOBS[ti]=null; // the thief has left or been caught
+function fillJobs(){if(NIGHT&&nHr()<30)return;   /* the one night: only what is already up */
+  const ti=JOBS.findIndex(j=>j&&j.kind==='thief');if(ti>=0&&JOBS[ti]!==JOB.active&&!VAGRANTS.some(v=>v.name===JOBS[ti].who))JOBS[ti]=null; // the thief has left or been caught
   for(let i=0;i<JOB_KINDS.length;i++)if(!JOBS[i]){const j=makeJob(JOB_KINDS[i]);if(j)JOBS[i]=j}}
 const dropJob=a=>{const i=JOBS.indexOf(a);if(i>=0)JOBS[i]=null;if(JOB.active===a)JOB.active=null;if(BOUNTY.open)renderBounty()};
 const turnsIn=a=>a.kind==='body'||a.kind==='missing'&&a.found==='dead'?'hall':'board';
@@ -50,7 +52,7 @@ function takeJob(j){if(!j||JOB.active||j.taker)return;JOB.active=j;
   if(j.kind==='missing'&&!j.lid)j.lid=loseStranger(j).id;
   if(j.kind==='body'&&!j.body){const sx=Math.random()<.4?'f':'m',p=openNear(j.site.x,j.site.y,110);j.body=jobBody('a dead man',npcLook(sx,{pack:0}),p.x,p.y);BODIES.push(j.body)}
   if(j.kind==='thief'){const v=VAGRANTS.find(x=>x.name===j.who);if(v)v.thief=1}
-  const L=lostById(j.lostId);msg(`Job taken: ${j.title}.${j.site?' It is marked on your map.':''}${L&&!L.out?` If you can, find out what happened to ${L.name}.`:''}`);jot(`Took a job: ${j.title.charAt(0).toLowerCase()+j.title.slice(1)}.`);sfx('loot');renderBounty()}
+  const L=lostById(j.lostId);msg(`Job taken: ${j.title}.${j.site?' It is marked on your map.':''}${L&&!L.out?` If you can, find out what happened to ${L.name}.`:''}`);jot(`Took a job: ${j.title.charAt(0).toLowerCase()+j.title.slice(1)}.`);sfx('loot');if(j.night&&P.keep.some(k=>k.lid===j.lid)){j.found='dead';workDone(j,`You already know where ${j.first} is.`)}renderBounty()}
 // what there is to do at the spot, if anything
 function jobPrompt(){const a=JOB.active;if(!a||a.ready||P.lvl)return null;
   if(a.kind==='scout'&&a.stage===1)return{x:a.site.x,y:a.site.y,lim:100,label:'Look the place over',dur:5,act:'Looking',go:()=>{a.stage=2;const z=Z.filter(z=>!z.dormant&&Math.hypot(z.x-a.site.x,z.y-a.site.y)<700).length;workDone(a,`You have seen ${siteName(a.key)}. ${z>6?'It is thick with them.':z>2?`You counted ${z} of the dead.`:'It is quieter than you expected.'}`)}};
@@ -82,7 +84,7 @@ const FREE_HANDS=['resident','labourer','scav'],NPC_CAN=['nest','missing','scrap
 const triesText=j=>!j.tries?'':j.tries===1?'One has tried. ':j.tries===2?'Two have tried. ':`${cap1(['','','','three','four','five','six'][j.tries]||String(j.tries))} have tried. `;
 // nobody managed it, so it goes back up for more
 function raisePay(j){j.pay0=j.pay0||j.pay;j.pay=Math.min(j.pay0*2,Math.round(j.pay*1.25/5)*5);j.tries=(j.tries||0)+1}
-function npcTakesJob(){const free=G.filter(n=>!n.dead&&!n.settlement&&FREE_HANDS.includes(n.role)&&!n.away&&!n.lostId&&!n.following&&!n.escort&&!jobHolds(n)&&inOutpost(n)&&n.hp>npcCap(n)*.7&&!npcOpen(n)&&npcFev(n)<.25),open=JOBS.filter(j=>j&&j!==JOB.active&&!j.taker&&NPC_CAN.includes(j.kind)&&!(j.tries>=3&&Math.random()<.6));
+function npcTakesJob(){const free=G.filter(n=>!n.dead&&!n.settlement&&FREE_HANDS.includes(n.role)&&!n.away&&!n.lostId&&!n.following&&!n.escort&&!jobHolds(n)&&inOutpost(n)&&n.hp>npcCap(n)*.7&&!npcOpen(n)&&npcFev(n)<.25),open=JOBS.filter(j=>j&&j!==JOB.active&&!j.taker&&!j.night&&NPC_CAN.includes(j.kind)&&!(j.tries>=3&&Math.random()<.6));
   if(!free.length||!open.length)return null;const n=pick(free),brave=n.soul?n.soul.courage:.5,j=pick(open.filter(j=>j.risk<2||brave>.42||j.pay>150));if(!j)return null;return sendOnJob(n,j)}
 function sendOnJob(n,j){const s=j.site||{x:n.x,y:n.y},hrs=j.kind==='scrap'?R(3,6):4+Math.hypot(s.x-B_AT.x,s.y-B_AT.y)/TS/120+R(1,5);j.taker={name:n.name,back:worldHr()+hrs};n.inv=n.inv||{};n.inv.water=Math.max(2,n.inv.water||0);
   if(j.site){n.away={job:j.id,ph:'out',back:j.taker.back};n.path=[];n.talkT=0}witness(B_AT.x,B_AT.y,`${n.name} takes a notice off the board: ${j.title.charAt(0).toLowerCase()+j.title.slice(1)}.`,320);if(BOUNTY.open)renderBounty();return j}

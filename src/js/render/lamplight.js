@@ -18,12 +18,14 @@ function nearLights(roofs){ROOFS_ON=roofs;const L=[],near=o=>Math.abs(o.x-P.x)<9
   for(const f of flashes)add(f,f.x,f.y,330,1,f.y);
   const pb=bIdx[idx(P.x/TS|0,P.y/TS|0)];for(const r of WARM_ROOMS)if(!P.lvl&&bIdx[idx(r[0]/TS|0,r[1]/TS|0)]===pb&&pb>=0)add(r,r[0],r[1],r[2]+Math.random()*4,.5,r[1]);   // a warm room lights itself. From outside you see its windows
   for(const n of G)if(near(n)&&!n.dead&&bIdx[idx(n.x/TS|0,n.y/TS|0)]<0)add(n,n.x,n.y-30,92+Math.random()*4,.7,n.y-10);
+  for(const o of OUTLAWS)if(o.mind&&!o.dead&&NIGHT&&NIGHT.stage==='road'&&!o.angry&&near(o)&&!nIn(o))add(o,o.x,o.y-30,104+Math.random()*4,.8,o.y-10);
+  if(nightLit()&&nIn(P))add(NIGHT_SAFE,NIGHT_SAFE.x-40,NIGHT_SAFE.y+26,190+Math.random()*7,.95,NIGHT_SAFE.y+34);
   for(const f of FLARES)add(f,f.x,f.y-8,190+Math.random()*25,Math.min(1,f.t/2),f.y);return L}
 
 // ---- B. who is in, and still up
 const LAMPS={t:-9,on:new Set()};
 const asleepNow=n=>n.act==='home'&&(clock>=22.5||clock<5.5);
-function lampsTick(){if(now-LAMPS.t<1&&now>=LAMPS.t)return;LAMPS.t=now;LAMPS.on.clear();if(daylight()>.45)return;for(const n of G){if(n.dead||asleepNow(n))continue;const b=buildings[bAt(n.x,n.y)];if(b&&!b.upper){LAMPS.on.add(b);if(b.wingB)LAMPS.on.add(b.wingB);if(b.roofOf)LAMPS.on.add(b.roofOf)}}}
+function lampsTick(){if(now-LAMPS.t<1&&now>=LAMPS.t)return;LAMPS.t=now;LAMPS.on.clear();if(daylight()>.45)return;for(const n of G){if(n.dead||asleepNow(n))continue;const b=buildings[bAt(n.x,n.y)];if(b&&!b.upper){LAMPS.on.add(b);if(b.wingB)LAMPS.on.add(b.wingB);if(b.roofOf)LAMPS.on.add(b.roofOf)}}if(nightLit())LAMPS.on.add(nHouse())}
 const winGlow=()=>clamp(1.15-daylight()*2.2,0,1);
 const flameOf=(b,k)=>.86+.09*Math.sin(now*2.3+b.x*1.7+k)+.05*Math.sin(now*7.1+b.y+k*3);
 // four panes with the sash left showing between them. gap is how tall the middle rail is

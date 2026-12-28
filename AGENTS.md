@@ -154,3 +154,18 @@
 - The HUD is not drawn while a table is open (`tableOpen()`), so messages show on the table itself. The world keeps moving, except on the map and when paused, and any hit shuts the menu.
 - Letters on keys and buttons use the `--key` font: in the pixel font C reads as O and G as 8.
 - Test with `tools/tests/table_menus.js`.
+
+## The view and the zoom (`core/setup.js`, `render/post.js`)
+- Every screen shows the same amount of world (`VIEW_AREA`). The window only sets the shape and the size it is drawn at. Never go back to whole-number scaling: that made a 1440p screen see less than a 1080p one.
+- `ZW` x `ZH` is what the player sees; `LW` x `LH` is the slightly larger picture being drawn. World to screen is `toS()`, screen to world is `mouse.wx/wy`; both use `vX`, `vY`.
+- `VIEW.min` is a rule, not taste: any further out and the player could see the dead being set down (640 px).
+
+## The road out of Warwick (`world/road-bends.js`)
+- `BENDS` lists the swings; `roadRow(x)` is the road's top row at x. The old straight line is rough ground on purpose: a shorter way you cannot see through.
+
+## Traces (`npcs/traces.js`)
+- Someone is hurt on the road first, then the blood, pack and path are what that leaves. No message, no marker, no rumor. About four in ten lead to nobody, and that must stay so.
+- Only on this road for now. `trBlood` is brighter than fight blood so it can be seen on mud.
+
+## The one that follows (`zombies/follower.js`)
+- One of the dead already there keeps its distance instead of attacking. Never spawn one for it, never announce or explain it. `FOL_CFG` holds how often and how close; `shadowMind` is all of its behaviour.

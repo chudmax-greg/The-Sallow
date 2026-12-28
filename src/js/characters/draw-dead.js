@@ -20,7 +20,7 @@ function zedPose(z,d){const arm1=z.zx.oneArm?1:0;
   if(z.stun>0||z.snapT>now)return armed?A(null,{sink:2,hy:1}):arm1?{...bare,o:{arm1,sink:2,hy:2}}:{id:'fists',up:'pg',o:{sink:2}};        // hands up over the face
   if(z.recT>0&&z.recDur>0){const t=z.recDur-z.recT;if(t<ZED_CFG.follow){if(z.lastK==='grab'||z.lastK==='lunge')return armed?A(null):grab;return armed?A(two?(t<ZED_CFG.strike?'as':'af'):t<ZED_CFG.strike?'hs':'hf'):{id:'hammer',up:t<ZED_CFG.strike?'hs':'hf',o:{arm1}}}}
   const hunt=z.state==='chase',base=armed?{id:z.weapon,up:null}:bare,ex=armed?{armed:1}:arm1?{arm1}:{};
-  if(z.mark>.75||z.state==='investigate'&&!z.moving)return{...base,leg:z.moving?1+Math.floor(z.walk/ZED_CFG.run)%8:0,o:{...ex,stoop:0,ang:-6}};             // it has heard something: up straight, listening. For a moment almost well
+  if(z.mark>.75||(z.state==='investigate'||z.state==='shadow')&&!z.moving)return{...base,leg:z.moving?1+Math.floor(z.walk/ZED_CFG.run)%8:0,o:{...ex,stoop:0,ang:-6}};             // it has heard something: up straight, listening. For a moment almost well
   if(z.moving){if(hunt){const l=Math.floor(z.walk/ZED_CFG.run)%8,o={...ex,ang:l<4?4:-3,hy:l%4===2?1:0};return armed?{...base,leg:l+1,o}:{id:'fists',up:'pj',leg:l+1,o}}
     const l=ZED_STEP[Math.floor(z.walk/ZED_CFG.wander+z.id*5)%12];return{...base,leg:l,o:{...ex,hy:l%4===3?1:0}}}
   if(hunt)return armed?{...base,leg:0,o:{...ex,stoop:1}}:{id:'fists',up:'pj',leg:0,o:ex};
