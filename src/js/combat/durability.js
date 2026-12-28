@@ -106,6 +106,6 @@ function updProjectiles(dt){updFlares(dt);for(let i=projectiles.length-1;i>=0;i-
     if(u>=1||solidPt(p.x,p.y)){FLARES.push({x:p.x,y:p.y,t:14,pull:0});makeNoise(p.x,p.y,260,true);projectiles.splice(i,1)}}
   else if(p.k==='brick'){p.t+=dt;const u=Math.min(1,p.t/p.T);p.x=p.sx+(p.tx-p.sx)*u;p.y=p.sy+(p.ty-p.sy)*u;p.h=Math.sin(Math.PI*u)*Math.min(70,p.T*120);
     if(!p.hit)for(const z of Z)if(Math.hypot(z.x-p.x,z.y-p.y)<z.r+6&&p.h<44){p.hit=true;if(hfBrick(z,Math.atan2(z.y-p.sy,z.x-p.sx)))break;hitZ(z,14,Math.atan2(z.y-p.sy,z.x-p.sx),80);if(Z.includes(z)){z.stun=Math.max(z.stun,.6);fl2(z,'STAGGERED','#d8cfbd')}break}
-    if(u>=1){makeNoise(p.x,p.y,340,true);floatAt(p.x,p.y-20,'thunk','#cfc6b4');sfx('thunk',1.3,p.x,p.y);if(HF.on||Math.random()<.5)items.push({x:p.x,y:p.y,kind:'brick'});projectiles.splice(i,1)}}}}
+    if(u>=1){makeNoise(p.x,p.y,340,true);floatAt(p.x,p.y-20,'thunk','#cfc6b4');sfx('thunk',1.3,p.x,p.y);if(ARENA.house||Math.random()<.75)items.push({x:p.x,y:p.y,kind:'brick'});projectiles.splice(i,1)}}}}
 
 let invDirty=1,invSel=null,invOpen=false;

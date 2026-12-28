@@ -13,7 +13,7 @@ function viewNow(){[ZW,ZH]=viewSize(VIEW.z);KS=VW/ZW;Object.assign(low.style,{wi
 function viewBuffer(z){const [w,h]=viewSize(z);LW=Math.ceil(w/2-.001)*2;LH=Math.ceil(h/2-.001)*2;EW=LW/2;EH=LH/2;low.width=LW*RS;low.height=LH*RS;lightC.width=LW;lightC.height=LH;fogCv.width=LW;fogCv.height=LH;
   vigC.width=LW;vigC.height=LH;const vx=vigC.getContext('2d'),vgr=vx.createRadialGradient(LW/2,LH/2,Math.min(LW,LH)*.35,LW/2,LH/2,Math.max(LW,LH)*.75);vgr.addColorStop(0,'rgba(0,0,0,0)');vgr.addColorStop(1,'rgba(0,0,0,.7)');vx.fillStyle=vgr;vx.fillRect(0,0,LW,LH)}
 function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;cv.style.width=VW+'px';cv.style.height=VH+'px';viewBuffer(Math.min(VIEW.z,VIEW.to));VIEW.rest=VIEW.z===VIEW.to?0:1;viewNow()}
-function zoomBy(k){const z=Math.max(VIEW.min,Math.min(VIEW.max,VIEW.to*k));if(z===VIEW.to)return;VIEW.to=z;VIEW.rest=1;try{localStorage.setItem('sallow_zoom',z.toFixed(3))}catch(e){}}
+function zoomBy(k){const z=Math.max(VIEW.min,Math.min(VIEW.max,VIEW.to*k));if(z===VIEW.to)return;VIEW.to=z;VIEW.rest=1;try{localStorage.setItem('sallow_zoom',(z/(HF.mul||1)).toFixed(3))}catch(e){}}
 // every frame, before anything is drawn
 function zoomTick(){const t=performance.now(),dt=Math.min(.05,(t-VIEW.t)/1000);VIEW.t=t;if(started&&!mapOpen&&(K.Equal||K.Minus)&&!(K.Equal&&K.Minus))zoomBy(Math.exp((K.Equal?1:-1)*dt*1.1));if(!VIEW.rest)return;
   const g=Math.log(VIEW.to/VIEW.z);if(Math.abs(g)<.0006){VIEW.z=VIEW.to;VIEW.rest+=dt;if(VIEW.rest>1.25){VIEW.rest=0;viewBuffer(VIEW.z)}}else{VIEW.rest=1;VIEW.z*=Math.exp(g*(1-Math.exp(-dt*8)));

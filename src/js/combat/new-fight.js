@@ -237,7 +237,7 @@ const ARENA={on:false,grabs:0,w:0,n:1,brute:false,room:false,snap:null,over:0,wo
 function arenaSpot(){const ok=(x,y)=>{for(let j=-11;j<=11;j++)for(let i=-15;i<=15;i++){const k=idx(x+i,y+j);if(!passZ(x+i,y+j)||bIdx[k]>=0||TALL[k]||map[k]!==T.GROUND)return false}return true};for(let y=1100;y<1430;y+=5)for(let x=720;x<1600;x+=7)if(ok(x,y))return[x,y];return[988,1249]}
 const ARENA_W=['knife','machete','sledge'];
 function arenaGo(){if(P.dead)return;if(!ARENA.on){if(P.lvl)return msg('Come downstairs first.');ARENA.snap=JSON.stringify(buildSave());ARENA.on=true;ARENA.won=ARENA.lost=0;ARENA.at=ARENA.at||arenaSpot();ARENA.god=CHEAT.god;ARENA.frz=CHEAT.freeze}
-  NF.on=!ARENA.old;CHEAT.god=CHEAT.freeze=CHEAT.ghost=false;folkReady('hoe');folkReady('hammer');arenaRound()}
+  ARENA.house=false;HF.on=false;HF.take=null;NF.on=!ARENA.old;CHEAT.god=CHEAT.freeze=CHEAT.ghost=false;folkReady('hoe');folkReady('hammer');arenaRound()}
 function arenaRound(){if(ARENA.house)return hfRound();ARENA.yard=ARENA.yard||ARENA.at;ARENA.at=ARENA.room?[HOUSES[0].b.x+2,HOUSES[0].b.y+3]:ARENA.yard;const [ax,ay]=ARENA.at;for(const z of [...P.grabs])releaseGrab(z);Z.length=0;ZFALL.length=0;if(FOL.z)folReset();parts.length=floats.length=msgs.length=0;NF.want=NF.lurch=NF.lock=null;NF.settle=NF.tap=0;NF.spent=false;
   for(let i=items.length-1;i>=0;i--)if(Math.hypot(items[i].x/TS-ax,items[i].y/TS-ay)<26)items.splice(i,1);
   for(let y=Math.floor((ay-22)*TS/FCS);y<=Math.floor((ay+22)*TS/FCS);y++)for(let x=Math.floor((ax-26)*TS/FCS);x<=Math.floor((ax+26)*TS/FCS);x++){const h=FCH[y*FCX+x];if(h&&(h.log.length||h.pend&&h.pend.length)){h.g=h.c=null;h.job=null;h.log=[];h.pend=[]}}   // clean ground each time

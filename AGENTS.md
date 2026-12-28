@@ -212,8 +212,11 @@
 - Aim goes by where the head is drawn (`nfHead`), which is low and forward when it is bent over.
 - Test at human reactions (.45 to .75 s), never faster. Mashing, circling and walking backwards lose. Swinging early wins but hurt. A raised weapon is never quicker on its feet than a lowered one (`nfFeet`).
 
-## The house fight, a second test (`combat/house-fight.js`)
-- F2, "House fight". `HF.on`, with `ARENA.house` for the restart and leave code it shares with the practice fight. Built after the duel (`new-fight.js`) stayed dull through every tuning: he said the fights in The Last of Us are the most fun he has had. Those are a place, several of them, a way in and out, and a few brutal seconds at a time. A duel in an empty field was the wrong thing to tune.
+## How fighting works, everywhere (`combat/house-fight.js`)
+- On in the world by default (`HF.on`), for every melee weapon, every kind of the dead and every place. He wants to try things by playing, not through the cheat panel (F2): put a test in the world on its branch.
+- `hfW` works out each weapon from its weight and damage (`MELEE`): speed, wind, stopping power, noise. Hits are shares of `HF_HP`, so tougher ones take more. Light weapons do half to a brute, and nothing light stops one.
+- `hfAtk` is the attack by kind (ordinary, brute, armed, crawling). The dead going for someone else still use `zombies/attacks.js`; this takes over when it is you, near and in plain sight. The old wind-up (`tickCharge`) and `new-fight.js` are only used in the F2 duel.
+- The house it was first tried in is still under F2 (`ARENA.house`). Built after the duel (`new-fight.js`) stayed dull through every tuning: he said the fights in The Last of Us are the most fun he has had. Those are a place, several of them, a way in and out, and a few brutal seconds at a time. A duel in an empty field was the wrong thing to tune.
 - He rejected throwing the dead about ("not some sort of god complex simulator"), and also a version where fighting is only a mistake: fighting is a real choice, with risk, and skill in it.
 - One button. No winding up, no lock, no perfect moment. Light weapons stop one only once and never an arm already raised; heavy ones keep it back but break. One comes at a time (`HF.who`), the rest work round behind him.
 - Dazed (a brick, or shoved into a wall) or unseen from behind: one blow. Any bullet kills and everyone hears it.

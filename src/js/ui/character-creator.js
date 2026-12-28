@@ -29,7 +29,7 @@ goBtn.addEventListener('click',()=>{if(!started){newGame();return}resume()});
 relook.addEventListener('click',openCreator);
 document.getElementById('begin').addEventListener('click',()=>{cc.hidden=true;fixLook();if(!started){P.hardcore=!!document.getElementById('hardcore').checked;P.radioOff=[];atmoReset();SLOT=NEW_SLOT||freeSlot()||1;resetBanditSystem();W[0]=makeMelee(START_MELEE.includes(LOOK.smelee)?LOOK.smelee:'knife');W[1]=makeGun('bow');W[1].owned=false;P.arrows=0;P.rounds=0;P.shells=0;P.slot=0;clearPlayerSprites();started=true;initAudio();[
     `The north gate opens on the highway. Warwick has no well: the nearest one is just across that road. The east gate opens on the half of town nobody took back. Doors open with ${kn('interact')}.`,
-    `Hold to wind up a heavy swing, tap for a quick one. The dead rear back before they strike: ${kn('dodge')} dodges, ${kn('shove')} shoves.`,
+    `Click to swing. The dead rear back before they strike: ${kn('dodge')} dodges, ${kn('shove')} shoves. Crouch up behind one that has not seen you and click.`,
     `Ask people for news. Some of it is true. Rumors go on your map and in your journal: both are tabs in the menu (${kn('inv')}).`,
     `The county map is a tab in the menu (${kn('inv')}). Red squares are waystations: a bed, water and a chest. The further you go, the worse the dead and the better the loot.`,
     `Wounds hold your health down until you dress them (${kn('heal')}) and they have time to heal. The Health tab in the menu (${kn('inv')}) shows what is wrong with you.`,

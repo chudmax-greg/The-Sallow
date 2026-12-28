@@ -11,7 +11,7 @@ const parts=[],tracers=[],floats=[],rings=[],msgs=[],flashes=[];
 const K={},mouse={sx:0,sy:0,wx:0,wy:0,down:false,fresh:false},cam={x:0,y:0};
 const curW=()=>W[P.slot];
 // a message stays up longer if it is longer. 'at' makes it wait its turn (used by the opening tips)
-function msg(t,at){if(NF.on||HF.on)return;msgs.push({t,a:at||now,d:Math.max(6,3+t.length*.055)});if(msgs.length>80)msgs.splice(0,40)}
+function msg(t,at){if(NF.on||ARENA.house)return;msgs.push({t,a:at||now,d:Math.max(6,3+t.length*.055)});if(msgs.length>80)msgs.splice(0,40)}
 const HUSH=new Set(['DODGED','BLOCKED','GUARD BROKEN','WINDED','STRUGGLE','DOOR','THUD','CLANG','creak']);
-function floatAt(x,y,text,col,life){if(HUSH.has(text)||NF.on||HF.on)return;floats.push({x,y,text,col,l:life||1.2})}
+function floatAt(x,y,text,col,life){if(HUSH.has(text)||NF.on||ARENA.house)return;floats.push({x,y,text,col,l:life||1.2})}
 
