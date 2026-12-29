@@ -43,26 +43,27 @@ function packGroup(t){let g=packNow.get(t);if(g&&g.at===now)return g;
 // something in what you are doing that it can use: a swing you have started, a reload, a stumble, your back
 function packGap(t,z){if(t!==P)return true;return playerOpen()||!!(P.atk&&P.atk.stage>=3)||!!(P.action&&P.action.kind==='reload')||P.stag>now||P.tired&&P.st<12||Math.abs(angDiff(Math.atan2(z.y-P.y,z.x-P.x),P.aim))>PACK_CFG.backAngle}
 // you hear it move, and hearing it is enough to see it for a moment, even behind you
-function packHeard(z,snd,v){z.heardT=now;sfx(snd,v,z.x,z.y)}
+function packHeard(z){z.heardT=now}   // what you hear is its feet: see audio/combat-cues.js
 // round the person at arm's length and a half, to the side it has picked. null when there is no room to do it here
 function packRound(z,t,d,r0,step){const a=Math.atan2(z.y-t.y,z.x-t.x);for(const r of [r0,r0*.72]){const b=a+step,x=t.x+Math.cos(b)*r,y=t.y+Math.sin(b)*r;if(passZ(x/TS|0,y/TS|0)&&los(z.x,z.y,x,y)&&los(x,y,t.x,t.y))return{x,y}}return null}
 // where this one should head, and how fast. null: carry on straight in as before
-function packMove(z,t,d,base){if(d>PACK_CFG.range||z.crawler||z.grabbing)return null;
+function packMove(z,t,d,base){const o=packPlan(z,t,d,base);z.pkRole=o?o.role:null;return o}
+function packPlan(z,t,d,base){if(d>PACK_CFG.range||z.crawler||z.grabbing)return null;
   const g=packGroup(t),m=g.m,iq=z.iq||2,sk=PACK_CFG.skill[iq]||PACK_CFG.skill[2],out={x:t.x,y:t.y,m:1,role:'press'};
   if(g.away){z.pkBurst=0;z.pkWide=0;z.pkIn=0;return null}
   if(z.pkT!==t){z.pkT=t;z.pkWide=0;z.pkGo=0;z.pkIn=0;z.pkRing=0;z.pkSaid=0}
   const fast=z.kind==='runner',rush=(z.pkGo||0)>now;
   // the burst is only for a group closing on somebody who is running it round in circles
-  if(!fast&&g.n>1){if(m.loop&&d>z.r+20&&now>(z.pkBurstCd||0)){z.pkBurst=now+PACK_CFG.burstDur;z.pkBurstCd=now+PACK_CFG.burstDur+PACK_CFG.burstCd*(iq===1?1.5:iq===3?.8:1);packHeard(z,'snarl',.9)}
+  if(!fast&&g.n>1){if(m.loop&&d>z.r+20&&now>(z.pkBurstCd||0)){z.pkBurst=now+PACK_CFG.burstDur;z.pkBurstCd=now+PACK_CFG.burstDur+PACK_CFG.burstCd*(iq===1?1.5:iq===3?.8:1);packHeard(z)}
     if((z.pkBurst||0)>now)out.m=z.kind==='shambler'?1.3:PACK_CFG.burstMul}
-  if(g.cut===z||g.cut2===z){const q=packAhead(t,m,g.cut===z?g.cutT:g.cut2T);if(los(z.x,z.y,q.x,q.y)){out.x=q.x;out.y=q.y;out.m=Math.max(out.m,PACK_CFG.wideMul);out.role='cut';if(z.pkSaid!==2){z.pkSaid=2;packHeard(z,'snarl',.8)}return out}}
+  if(g.cut===z||g.cut2===z){const q=packAhead(t,m,g.cut===z?g.cutT:g.cut2T);if(los(z.x,z.y,q.x,q.y)){out.x=q.x;out.y=q.y;out.m=Math.max(out.m,PACK_CFG.wideMul);out.role='cut';if(z.pkSaid!==2){z.pkSaid=2;packHeard(z)}return out}}
   if(rush){if(!fast)out.m=Math.max(out.m,PACK_CFG.rushMul);return out}
   const lone=g.n<2,lead=g.press===z,busy=m.sp>100,hurt=z.hp<z.maxHp*.4;
   // on the move, you are hunted, not sized up: the one behind keeps coming while the others get round you
   if((lone||lead)&&busy||m.loop&&lone)return out.m>1?out:null;
   // still some way off: it walks up, it does not charge
   if(d>PACK_CFG.ring+45&&(lone||lead)){out.m=Math.max(out.m,fast?1:PACK_CFG.walkUp);return out}
-  const go=()=>{z.pkGo=now+PACK_CFG.rush;z.pkWide=0;z.pkIn=0;z.pkRing=0;packHeard(z,'snarl',.95);out.m=fast?1:PACK_CFG.rushMul;return out};
+  const go=()=>{z.pkGo=now+PACK_CFG.rush;z.pkWide=0;z.pkIn=0;z.pkRing=0;packHeard(z);out.m=fast?1:PACK_CFG.rushMul;return out};
   if(lone||lead){
     // it stops short and works its way round you, looking for your side. In a group, the one in front holds you there until the others are in place
     if(!z.pkRing){z.pkRing=now;z.pkWait=lone?PACK_CFG.wait[iq]*(.75+Math.random()*.5)*(hurt&&iq>1?1.5:1):3.4;z.pkSide=z.pkSide||(Math.random()<.5?-1:1);z.pkStep=0}
@@ -70,7 +71,7 @@ function packMove(z,t,d,base){if(d>PACK_CFG.range||z.crawler||z.grabbing)return 
     // you come at it before its friends are round: it gives ground and draws you on
     if(!lone&&!ready&&el<PACK_CFG.bait){if(d<PACK_CFG.ring-12){const a=Math.atan2(z.y-t.y,z.x-t.x)+z.pkSide*.25,x=z.x+Math.cos(a)*44,y=z.y+Math.sin(a)*44;if(passZ(x/TS|0,y/TS|0)&&los(z.x,z.y,x,y)){z.pkHold=now;out.x=x;out.y=y;out.m=1.05;out.role='round';return out}}}
     else if(el>.35&&(d<PACK_CFG.tooNear||packGap(t,z))||ready&&el>.35||el>z.pkWait){if(!lone)packNow.get(t).go=now;return go()}
-    if(now>z.pkStep){z.pkStep=now+.85;packHeard(z,'zstep',.6)}
+    if(now>z.pkStep){z.pkStep=now+.85;packHeard(z)}
     const p=packRound(z,t,d,hurt&&iq>1?PACK_CFG.ring+30:PACK_CFG.ring,z.pkSide*(lone?sk.turn:.16));
     if(!p){z.pkSide*=-1;z.pkFlip=(z.pkFlip||0)+1;if(z.pkFlip>2){z.pkFlip=0;return go()}out.m=.4;return out}
     out.x=p.x;out.y=p.y;out.m=lone?PACK_CFG.roundMul:.5;out.role='round';return out}
@@ -80,7 +81,7 @@ function packMove(z,t,d,base){if(d>PACK_CFG.range||z.crawler||z.grabbing)return 
     left=angDiff(want,a);
   if(z.pkIn||Math.abs(left)<.3){if(!z.pkIn)z.pkIn=now;if(packGap(t,z)||d<PACK_CFG.tooNear||now-z.pkIn>.7||now-(g.word||-9)<1.2)return go();out.role='round';const p=packRound(z,t,d,PACK_CFG.ring,0);if(p){out.x=p.x;out.y=p.y;out.m=.6}return out}
   if(el>sk.delay+sk.give)return go();
-  if(!z.pkSaid){z.pkSaid=1;packHeard(z,'snarl',.8)}if(now>(z.pkStep||0)){z.pkStep=now+.7;packHeard(z,'zstep',.6)}
+  if(!z.pkSaid){z.pkSaid=1;packHeard(z)}if(now>(z.pkStep||0)){z.pkStep=now+.7;packHeard(z)}
   const p=packRound(z,t,d,clamp(d,PACK_CFG.wideR,190),clamp(left,-.7,.7));
   if(!p){z.pkSide*=-1;if(++z.pkFlip>2){z.pkFlip=0;return go()}return out}
   out.x=p.x;out.y=p.y;out.m=Math.max(out.m,g.back||m.sp>100?PACK_CFG.backMul:PACK_CFG.wideMul);out.role='wide';return out}

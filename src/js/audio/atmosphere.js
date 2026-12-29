@@ -8,7 +8,7 @@ function sndTidy(){const t=performance.now();for(const k in SND)if(SND[k].b&&!LA
 // one sound, once. at/len pick a piece of it; dull makes it sound like it is behind a wall
 const SHOTS=[];
 function shot(k,o={}){if(CAPT_FOR[k]&&(o.x==null||Math.hypot(o.x-P.x,o.y-P.y)<(o.range||600)*.85))capt(k,CAPT_FOR[k],o.x);const b=sndBuf(k);if(!b||!AC||MUTED)return false;const t=AC.currentTime,s=AC.createBufferSource(),g=AC.createGain(),p=AC.createStereoPanner();let vol=o.v??.5,pan=0;if(o.x!=null){const d=Math.hypot(o.x-P.x,o.y-P.y);vol*=Math.pow(clamp(1-d/(o.range||600),0,1),1.2);pan=clamp((o.x-P.x)/420,-1,1)*.8}if(vol<.004)return true;
-  s.buffer=b;s.playbackRate.value=o.rate||1;let last=s;if(o.dull){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=o.dull;s.connect(f);last=f}last.connect(g);p.pan.value=pan;g.connect(p);p.connect(AMBB);const at=o.at||0,len=Math.min(o.len||99,b.duration-at)/(o.rate||1);
+  s.buffer=b;s.playbackRate.value=o.rate||1;let last=s;if(o.dull){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=o.dull;s.connect(f);last=f}last.connect(g);p.pan.value=pan;g.connect(p);p.connect(o.near?SFXB:AMBB);const at=o.at||0,len=Math.min(o.len||99,b.duration-at)/(o.rate||1);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.setValueAtTime(vol,t+Math.max(.02,len-.12));g.gain.linearRampToValueAtTime(0,t+len);s.start(t,at);s.stop(t+len+.05);const r={s,g,k};SHOTS.push(r);s.onended=()=>{const i=SHOTS.indexOf(r);if(i>=0)SHOTS.splice(i,1)};return true}
 // a sound that keeps going. Ask for a loudness every time round; it starts, fades and stops by itself
 const LAY={},DULL={wind:420};   // DULL: cut everything above this, so it moans and does not hiss

@@ -30,6 +30,7 @@ world/night-house.js
 render/ground.js
 audio/audio.js
 audio/atmosphere.js
+audio/combat-cues.js
 core/pathfinding.js
 world/solid-furniture.js
 npcs/npc-combat.js

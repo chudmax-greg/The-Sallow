@@ -28,13 +28,7 @@ function infAtkDef(z,kind){
   if(kind==='heavy'&&z.weapon&&infArmOk(z))d.reach+=6;
   return d;
 }
-function infTelegraphSound(z,kind){
-  if(kind==='heavy'){sfx('snarl',.55,z.x,z.y);sfx('zstep',.7,z.x,z.y)}
-  else if(kind==='grab')sfx('snarl',1.05,z.x,z.y);
-  else if(kind==='lunge'){sfx('snarl',1.15,z.x,z.y);sfx('zstep',.9,z.x,z.y)}
-  else if(kind==='armed_machete'||kind==='armed_pipe')sfx('snarl',.75,z.x,z.y);
-  else sfx('snarl',.85,z.x,z.y);
-}
+function infTelegraphSound(z,kind){cueWindup(z,kind)}
 function infAttackBlocked(z,t){
   let active=0,others=0,recent=false;
   for(const o of Z){
@@ -100,7 +94,7 @@ function infResolveAttack(z,t,cfg,kind){
     sfx('whoosh',1,z.x,z.y);return;
   }
   const hit=infAttackContact(z,t,cfg);
-  sfx(kind==='heavy'?'swingH':'swing',kind==='grab'?.7:1,z.x,z.y);
+  sfx(kind==='heavy'?'swingH':'swing',kind==='grab'?.7:1,z.x,z.y);if(kind!=='grab')cue('blow',z,{rate:kind==='heavy'?.8:1});
   if(!hit){if(isP)fl2(z,'WHIFF','#958c7c')}
   else if(isP){
     if(kind==='grab'){
