@@ -93,7 +93,7 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
         if(z.style==='lunger'&&(z.lungeCd||0)>now&&d<100){const a0=Math.atan2(z.y-P.y,z.x-P.x)+Math.sin(now*.9+z.id)*.9;tx=P.x+Math.cos(a0)*92;ty=P.y+Math.sin(a0)*92;if(!los(z.x,z.y,tx,ty)){tx=P.x;ty=P.y}}
         if(z.kind==='runner'){const a0=Math.atan2(P.y-z.y,P.x-z.x),w=Math.sin(now*2.1+z.id*1.9)*INF_CFG.runnerWeave;tx+=Math.cos(a0+Math.PI/2)*w;ty+=Math.sin(a0+Math.PI/2)*w;if(!los(z.x,z.y,tx,ty)){tx=P.x;ty=P.y}}
       }
-      const pv=114*nightV*spd*prof.chase*recMul,pk=packMove(z,P,d,pv),pm=pk?pk.m:1;
+      const pv=114*nightV*spd*prof.chase*recMul*(z.kind==='runner'?PACE.runner:PACE.move),pk=packMove(z,P,d,pv),pm=pk?pk.m:1;
       if(pk&&pk.role!=='press'){tx=pk.x;ty=pk.y}
       z.open=0;if((!pk||pk.role==='press')&&(d>z.r+P.r+12||!wayClear(z.x,z.y,P.x,P.y,2))&&goAround(z,P.x,P.y,pv*pm,dt));else{z.path=[];if(pk&&pk.role!=='press')packSteer(z,P,tx,ty,pv*pm,dt);else if(d>z.r+P.r+12)steer(z,tx,ty,pv*pm,dt)}
     }else{z.repath-=dt;if(z.repath<=0){z.repath=.5+Math.random()*.2;if(!z.open)z.path=findPath(z.x,z.y,z.lk.x,z.lk.y)||[]}

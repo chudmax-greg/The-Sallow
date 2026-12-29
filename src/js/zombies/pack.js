@@ -1,6 +1,8 @@
 // ---------- the dead work together: one presses, the rest go wide, one cuts across a circle. Same rules whether they hunt the player or anyone else ----------
 // Running away in a straight line always works on anything that isn't a runner: no burst, no cutting off, no extra speed
-const PACK_CFG={range:340,wideR:105,wideMul:1.2,pressDist:60,pairArc:.7,bait:2.4,backMul:1.38,roleHold:1.1,burstMul:1.5,burstDur:.8,burstCd:3.6,backAngle:1.9,behindPrep:1.25,sampleGap:.12,sampleSpan:2.6,ring:98,tooNear:66,walkUp:.82,roundMul:1,rush:1.9,rushMul:1.22,wait:{1:1.1,2:2.2,3:3.4},
+// pace: how fast a fight runs. 1 is what it was; lower is slower. prep is how long they take to swing, gap how long until the same one tries again
+const PACE={move:.86,runner:.92,prep:1.18,gap:1.35};
+const PACK_CFG={range:340,wideR:105,wideMul:1.2,pressDist:60,pairArc:.7,bait:2.4,backMul:1.38,roleHold:1.1,burstMul:1.4,burstDur:.8,burstCd:3.6,backAngle:1.9,behindPrep:1.25,sampleGap:.12,sampleSpan:2.6,ring:98,tooNear:66,walkUp:.82,roundMul:1,rush:1.9,rushMul:1.12,wait:{1:1.1,2:2.2,3:3.4},
   // by z.iq: how far round it goes, how long it dithers first, how long it keeps trying before it just comes at you
   skill:{1:{turn:.3,arc:1.15,delay:.9,give:4},2:{turn:.45,arc:1.8,delay:.4,give:4.6},3:{turn:.6,arc:2.4,delay:.1,give:5}}};
 const packTrail=new WeakMap(),packNow=new WeakMap();

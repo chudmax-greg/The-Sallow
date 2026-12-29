@@ -1,6 +1,6 @@
 // ---------- Melee Combat Pass 4: infected attack behaviours, telegraphs and group timing ----------
 const INF_CFG={
-  startGap:.14,maxActive:3,activeGroupStep:1,hesitateMin:.04,hesitateMax:.1,
+  startGap:.45,maxActive:2,activeGroupStep:1,hesitateMin:.04,hesitateMax:.1,
   reactionRecover:.28,headTurnMul:.5,lungeCd:3.4,flankRadius:82,flankTime:1.2,runnerWeave:32,
   profiles:{
     standard:{prep:1,rec:1,gap:1,turn:6,chase:1,hesitate:1},
@@ -24,7 +24,7 @@ const infArmOk=z=>!(z.armT>now)&&!z.armBroken&&!(z.zx&&z.zx.oneArm)&&!z.crawler;
 const MOVE_ATK=.7;
 function infAtkDef(z,kind){
   kind=kind||'swipe';const base=INF_CFG.attacks[kind]||INF_CFG.attacks.swipe,p=infProfile(z);
-  const d={...base,kind,prep:base.prep*p.prep*(1-.12*(1-daylight())),rec:base.rec*p.rec,gap:base.gap*p.gap,turn:p.turn,chase:p.chase};
+  const d={...base,kind,prep:base.prep*p.prep*PACE.prep*(1-.12*(1-daylight())),rec:base.rec*p.rec,gap:base.gap*p.gap*PACE.gap,turn:p.turn,chase:p.chase};
   if(kind==='heavy'&&z.weapon&&infArmOk(z))d.reach+=6;
   return d;
 }
