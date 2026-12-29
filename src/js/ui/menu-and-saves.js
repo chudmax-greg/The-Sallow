@@ -78,7 +78,7 @@ function applySave(s){
   if(P.hunger==null||!Number.isFinite(P.hunger))P.hunger=.12;if(P.thirst==null||!Number.isFinite(P.thirst))P.thirst=.15;if(P.cold==null||!Number.isFinite(P.cold))P.cold=0;if(P.sick==null||!Number.isFinite(P.sick))P.sick=0;if(P.dirty==null||!Number.isFinite(P.dirty))P.dirty=0;if(!Number.isFinite(P.st))P.st=STAM_CFG.max;else P.st=clamp(P.st,0,STAM_CFG.max);if(typeof P.tired!=='boolean')P.tired=P.st<=0;
   if(legacySafe){const left=invAdd(legacySafe.k,legacySafe.n||1,legacySafe.dur);if(left>0)items.push({x:P.x+R(-10,10),y:P.y+10,kind:legacySafe.k,n:left,dur:legacySafe.dur})}
   if(!s.P||s.P.water==null)invAdd('water',2);
-  P.grabs=[];P.action=null;P.dodge=null;P._sil=null;P.atk=null;P.combatState='Idle';P.blocking=false;P.shoveT=0;P.guard=0;P.blockT=0;P.blockHitA=0;P.cd=0;P.moving=false;P.grabMsgT=0;P.weakMsgT=0;P.moanT=0;P.shoveCd=0;P.swing=0;P.stDelay=0;
+  P.grabs=[];P.grabImm=0;P.action=null;P.dodge=null;P._sil=null;P.atk=null;P.combatState='Idle';P.blocking=false;P.shoveT=0;P.guard=0;P.blockT=0;P.blockHitA=0;P.cd=0;P.moving=false;P.grabMsgT=0;P.weakMsgT=0;P.moanT=0;P.shoveCd=0;P.swing=0;P.stDelay=0;
   P.lvl=null;if(s.lvlS>=0&&STAIRS[s.lvlS])P.lvl=STAIRS[s.lvlS].lvl||null;
   P.lx=P.x;P.ly=P.y;
   stash=s.stash|0;day=s.day|0;clock=s.clock;BANK_BAL=s.bank|0;
