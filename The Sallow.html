@@ -3435,9 +3435,9 @@ function makeDormant(z){if(!z)return;z.dormant=true;z.state='dormant';z.atk=0;z.
 const activeZ=()=>{let n=0;for(const z of Z)if(!z.dormant)n++;return n};
 // ---------- the dead work together: one presses, the rest go wide, one cuts across a circle. Same rules whether they hunt the player or anyone else ----------
 // Running away in a straight line always works on anything that isn't a runner: no burst, no cutting off, no extra speed
-const PACK_CFG={range:340,near:150,wideR:105,wideMul:1.2,pressDist:26,roleHold:1.1,burstMul:1.5,burstDur:.8,burstCd:3.6,backAngle:1.9,behindPrep:1.25,sampleGap:.12,sampleSpan:2.6,
+const PACK_CFG={range:340,wideR:105,wideMul:1.2,pressDist:26,roleHold:1.1,burstMul:1.5,burstDur:.8,burstCd:3.6,backAngle:1.9,behindPrep:1.25,sampleGap:.12,sampleSpan:2.6,ring:98,tooNear:66,walkUp:.82,roundMul:1,rush:1.9,rushMul:1.22,wait:{1:1.1,2:2.2,3:3.4},
   // by z.iq: how far round it goes, how long it dithers first, how long it keeps trying before it just comes at you
-  skill:{1:{arc:1.15,delay:.9,give:2.8},2:{arc:1.8,delay:.4,give:3.4},3:{arc:2.4,delay:.1,give:4}}};
+  skill:{1:{turn:.3,arc:1.15,delay:.9,give:2.8},2:{turn:.45,arc:1.8,delay:.4,give:3.4},3:{turn:.6,arc:2.4,delay:.1,give:4}}};
 const packTrail=new WeakMap(),packNow=new WeakMap();
 // how somebody has been moving lately: going round in a loop, getting clean away, or neither
 function packMotion(t){let m=packTrail.get(t);if(!m){m={s:[],at:-1,w:0,vx:0,vy:0,loop:false,away:false,sp:0};packTrail.set(t,m)}
@@ -3457,7 +3457,7 @@ function packMotion(t){let m=packTrail.get(t);if(!m){m={s:[],at:-1,w:0,vx:0,vy:0
 function packAhead(t,m,T){let a=Math.atan2(m.vy,m.vx),x=t.x,y=t.y;const n=8,h=T/n;for(let i=0;i<n;i++){a+=m.w*h;x+=Math.cos(a)*m.sp*h;y+=Math.sin(a)*m.sp*h}return{x,y}}
 // who does what, worked out once a frame for each person being hunted
 function packGroup(t){let g=packNow.get(t);if(g&&g.at===now)return g;
-  const m=packMotion(t),old=g||{};g={at:now,m,press:null,cut:null,n:0,away:false};packNow.set(t,g);
+  const m=packMotion(t),old=g||{};g={at:now,m,press:null,cut:null,n:0,away:false,go:old.go,word:old.go||-9,set:0};packNow.set(t,g);
   const L=[];let cx=0,cy=0;
   for(const z of Z){if(z.tgt!==t||z.state!=='chase'||z.dormant||z.grabbing||z.crawler||z.downT>0||now-z.lastSeen>1.2)continue;const d=Math.hypot(z.x-t.x,z.y-t.y);if(d>PACK_CFG.range)continue;L.push({z,d,a:Math.atan2(z.y-t.y,z.x-t.x)});cx+=z.x;cy+=z.y}
   g.n=L.length;if(!g.n)return g;cx/=g.n;cy/=g.n;
@@ -3465,36 +3465,60 @@ function packGroup(t){let g=packNow.get(t);if(g&&g.at===now)return g;
   L.sort((a,b)=>a.d-b.d);let p=L[0];const was=L.find(o=>o.z===old.press);if(was&&was.d<p.d+PACK_CFG.pressDist)p=was;g.press=p.z;g.pa=p.a;
   // the others split left and right of the one pressing, each to the side it is already nearer
   let left=0,right=0;for(const o of L){if(o===p)continue;const z=o.z,side=angDiff(o.a,p.a);
-    if(z.pkFor!==t||!z.pkSide||now-(z.pkAt||-9)>6){z.pkFor=t;z.pkSide=Math.abs(side)>.25?Math.sign(side):left<=right?-1:1;if(z.pkSide<0&&left>right+1)z.pkSide=1;else if(z.pkSide>0&&right>left+1)z.pkSide=-1;z.pkAt=now;z.pkGo=0;z.pkSaid=0}
+    if(z.pkFor!==t||!z.pkSide||now-(z.pkAt||-9)>6){z.pkFor=t;z.pkSide=Math.abs(side)>.25?Math.sign(side):left<=right?-1:1;if(z.pkSide<0&&left>right+1)z.pkSide=1;else if(z.pkSide>0&&right>left+1)z.pkSide=-1;z.pkAt=now;z.pkSaid=0;z.pkFlip=0}
+    if(z.pkIn)g.set++;
     z.pkSide<0?left++:right++}
   // running in a loop: whoever can get to a point on it first goes there and waits. In a bigger group a second one takes a spot farther round
   if(m.loop&&!g.away&&g.n>1){const C=[];for(const o of L)if(o!==p){let T=.25;for(;T<2.8;T+=.15){const q=packAhead(t,m,T);if(Math.hypot(q.x-o.z.x,q.y-o.z.y)<T*114*o.z.spd*PACK_CFG.wideMul)break}C.push([T+(o.z.iq===1?.35:0)-(o.z===old.cut?.3:0),o.z,T])}
     C.sort((a,b)=>a[0]-b[0]);g.cut=C[0][1];g.cutT=Math.min(2.6,C[0][2]+.1);if(C.length>2){g.cut2=C[1][1];g.cut2T=Math.min(3.2,Math.max(C[1][2],g.cutT+.7))}}
   return g}
+// something in what you are doing that it can use: a swing you have started, a reload, a stumble, your back
+function packGap(t,z){if(t!==P)return true;return playerOpen()||!!(P.atk&&P.atk.stage>=3)||!!(P.action&&P.action.kind==='reload')||P.stag>now||P.tired&&P.st<12||Math.abs(angDiff(Math.atan2(z.y-P.y,z.x-P.x),P.aim))>PACK_CFG.backAngle}
+// you hear it move, and hearing it is enough to see it for a moment, even behind you
+function packHeard(z,snd,v){z.heardT=now;sfx(snd,v,z.x,z.y)}
+// round the person at arm's length and a half, to the side it has picked. null when there is no room to do it here
+function packRound(z,t,d,r0,step){const a=Math.atan2(z.y-t.y,z.x-t.x);for(const r of [r0,r0*.72]){const b=a+step,x=t.x+Math.cos(b)*r,y=t.y+Math.sin(b)*r;if(passZ(x/TS|0,y/TS|0)&&los(z.x,z.y,x,y)&&los(x,y,t.x,t.y))return{x,y}}return null}
 // where this one should head, and how fast. null: carry on straight in as before
 function packMove(z,t,d,base){if(d>PACK_CFG.range||z.crawler||z.grabbing)return null;
-  const g=packGroup(t),m=g.m,sk=PACK_CFG.skill[z.iq||2]||PACK_CFG.skill[2],out={x:t.x,y:t.y,m:1,role:'press'};
-  if(g.away){z.pkBurst=0;z.pkWide=0;return null}
-  // a short burst when you run in circles or hang about with your back to it
-  const face=t===P?P.aim:Math.atan2(m.vy,m.vx),back=(t===P||m.sp>20)&&Math.abs(angDiff(Math.atan2(z.y-t.y,z.x-t.x),face))>PACK_CFG.backAngle;
-  if(z.kind!=='runner'){
-    if((m.loop||(back&&d<PACK_CFG.near))&&d>z.r+20&&now>(z.pkBurstCd||0)){z.pkBurst=now+PACK_CFG.burstDur;z.pkBurstCd=now+PACK_CFG.burstDur+PACK_CFG.burstCd*(z.iq===1?1.5:z.iq===3?.8:1);sfx('snarl',.9,z.x,z.y)}
+  const g=packGroup(t),m=g.m,iq=z.iq||2,sk=PACK_CFG.skill[iq]||PACK_CFG.skill[2],out={x:t.x,y:t.y,m:1,role:'press'};
+  if(g.away){z.pkBurst=0;z.pkWide=0;z.pkIn=0;return null}
+  if(z.pkT!==t){z.pkT=t;z.pkWide=0;z.pkGo=0;z.pkIn=0;z.pkRing=0;z.pkSaid=0}
+  const fast=z.kind==='runner',rush=(z.pkGo||0)>now;
+  // the burst is only for a group closing on somebody who is running it round in circles
+  if(!fast&&g.n>1){if(m.loop&&d>z.r+20&&now>(z.pkBurstCd||0)){z.pkBurst=now+PACK_CFG.burstDur;z.pkBurstCd=now+PACK_CFG.burstDur+PACK_CFG.burstCd*(iq===1?1.5:iq===3?.8:1);packHeard(z,'snarl',.9)}
     if((z.pkBurst||0)>now)out.m=z.kind==='shambler'?1.3:PACK_CFG.burstMul}
-  if(g.cut===z||g.cut2===z){const q=packAhead(t,m,g.cut===z?g.cutT:g.cut2T);if(los(z.x,z.y,q.x,q.y)){out.x=q.x;out.y=q.y;out.m=Math.max(out.m,PACK_CFG.wideMul);out.role='cut';if(z.pkSaid!==2){z.pkSaid=2;sfx('snarl',.8,z.x,z.y)}return out}}
-  if(g.press===z||g.n<2){z.pkWide=0;return out.m>1?out:null}
-  if((z.pkGo||0)>now)return out.m>1?out:null;
-  // going wide: round the side at a distance, then in
+  if(g.cut===z||g.cut2===z){const q=packAhead(t,m,g.cut===z?g.cutT:g.cut2T);if(los(z.x,z.y,q.x,q.y)){out.x=q.x;out.y=q.y;out.m=Math.max(out.m,PACK_CFG.wideMul);out.role='cut';if(z.pkSaid!==2){z.pkSaid=2;packHeard(z,'snarl',.8)}return out}}
+  if(rush){if(!fast)out.m=Math.max(out.m,PACK_CFG.rushMul);return out}
+  const lone=g.n<2,lead=g.press===z,busy=m.sp>100,hurt=z.hp<z.maxHp*.4;
+  // on the move, you are hunted, not sized up: the one behind keeps coming while the others get round you
+  if((lone||lead)&&busy||m.loop&&lone)return out.m>1?out:null;
+  // still some way off: it walks up, it does not charge
+  if(d>PACK_CFG.ring+45&&(lone||lead)){out.m=Math.max(out.m,fast?1:PACK_CFG.walkUp);return out}
+  const go=()=>{z.pkGo=now+PACK_CFG.rush;z.pkWide=0;z.pkIn=0;z.pkRing=0;packHeard(z,'snarl',.95);out.m=fast?1:PACK_CFG.rushMul;return out};
+  if(lone||lead){
+    // it stops short and works its way round you, looking for your side. In a group, the one in front holds you there until the others are in place
+    if(!z.pkRing){z.pkRing=now;z.pkWait=lone?PACK_CFG.wait[iq]*(.75+Math.random()*.5)*(hurt&&iq>1?1.5:1):3.4;z.pkSide=z.pkSide||(Math.random()<.5?-1:1);z.pkStep=0}
+    const el=now-z.pkRing,ready=!lone&&g.set>0;
+    if(el>.35&&(d<PACK_CFG.tooNear||packGap(t,z))||ready&&el>.35||el>z.pkWait){if(!lone)packNow.get(t).go=now;return go()}
+    if(now>z.pkStep){z.pkStep=now+.85;packHeard(z,'zstep',.6)}
+    const p=packRound(z,t,d,hurt&&iq>1?PACK_CFG.ring+30:PACK_CFG.ring,z.pkSide*(lone?sk.turn:.16));
+    if(!p){z.pkSide*=-1;z.pkFlip=(z.pkFlip||0)+1;if(z.pkFlip>2){z.pkFlip=0;return go()}out.m=.4;return out}
+    out.x=p.x;out.y=p.y;out.m=lone?PACK_CFG.roundMul:.5;out.role='round';return out}
+  // going wide: it hangs back, then round the side at a distance, then waits for the word
   z.pkWide=z.pkWide||now;const el=now-z.pkWide;if(el<sk.delay){out.m*=.45;return out}   // hangs back a moment while it makes up its mind: this is what you see before it peels off
   const a=Math.atan2(z.y-t.y,z.x-t.x),want=g.pa+z.pkSide*sk.arc,left=angDiff(want,a);
-  if(Math.abs(left)<.3||el>sk.delay+sk.give){z.pkGo=now+2.6;z.pkWide=0;return out.m>1?out:null}
-  if(!z.pkSaid){z.pkSaid=1;sfx('snarl',.7,z.x,z.y)}
-  const r=clamp(d,PACK_CFG.wideR,190),b=a+clamp(left,-.7,.7),x=t.x+Math.cos(b)*r,y=t.y+Math.sin(b)*r;
-  if(!los(z.x,z.y,x,y)||!passZ(x/TS|0,y/TS|0)){z.pkSide*=-1;z.pkGo=now+1;z.pkWide=0;return out.m>1?out:null}
-  out.x=x;out.y=y;out.m=Math.max(out.m,PACK_CFG.wideMul);out.role='wide';return out}
+  if(z.pkIn||Math.abs(left)<.3){if(!z.pkIn)z.pkIn=now;if(packGap(t,z)||d<PACK_CFG.tooNear||now-z.pkIn>.7||now-(g.word||-9)<1.2)return go();out.role='round';const p=packRound(z,t,d,PACK_CFG.ring,0);if(p){out.x=p.x;out.y=p.y;out.m=.6}return out}
+  if(el>sk.delay+sk.give)return go();
+  if(!z.pkSaid){z.pkSaid=1;packHeard(z,'snarl',.8)}if(now>(z.pkStep||0)){z.pkStep=now+.7;packHeard(z,'zstep',.6)}
+  const p=packRound(z,t,d,clamp(d,PACK_CFG.wideR,190),clamp(left,-.7,.7));
+  if(!p){z.pkSide*=-1;if(++z.pkFlip>2){z.pkFlip=0;return go()}return out}
+  out.x=p.x;out.y=p.y;out.m=Math.max(out.m,PACK_CFG.wideMul);out.role='wide';return out}
 // going sideways, it keeps its eyes on whoever it is after. (Looking where it walks, it lost sight of them and gave up)
 function packSteer(z,t,x,y,speed,dt){const a=Math.atan2(y-z.y,x-z.x),e=Math.atan2(t.y-z.y,t.x-z.x),f=e+clamp(angDiff(a,e),-.9,.9);z.dir+=angDiff(f,z.dir)*Math.min(1,dt*9);moveCircle(z,Math.cos(a)*speed*dt,Math.sin(a)*speed*dt,true)}
 // no point swinging at someone who will be gone before the blow lands: it keeps its feet moving instead
 function packWorth(z,t,d){if(d<z.r+(t.r||12)+8)return true;const m=packMotion(t);if(m.sp<90)return true;const q=packAhead(t,m,.5),a=Math.atan2(q.y-z.y,q.x-z.x),e=Math.hypot(q.x-z.x,q.y-z.y);return e-38<z.r+(t.r||12)+20}
+// a lunge is part of going in, not a way to skip the wait
+const packMayLunge=(z,t)=>(z.pkGo||0)>now||packMotion(t).sp>100||z.pkT!==t
 // ---------- grabs ----------
 P.grabs=[];P.fuel=100;P.lampOn=true;
 function startGrab(z){if(P.dead||z.grabbing||!Z.includes(z)||CHEAT.god)return;cancelMeleeAttack();P.blocking=false;sfx('grab');z.grabbing=true;z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.lunge=null;z.recT=0;z.gnaw=.6;z.grabT=0;z.bit=false;z.ga=Math.atan2(z.y-P.y,z.x-P.x);z.bites=Math.random()<.25;P.grabs.push(z);P.dodge=null;P.dirty=Math.min(1,(P.dirty||0)+.14);P.sick=Math.min(1.2,(P.sick||0)+.025);
@@ -3568,16 +3592,16 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
   const spd=z.spd*(z.crawler?.32:1)*(z.limp?.55:1)*(z.slowT>now?.45:1)*(z.legT>now?.55:1)*(tAt(z.x/TS|0,z.y/TS|0)===T.CROP?.75:1);
   if(z.state==='chase'){
     const prof=infProfile(z),nightV=1+.18*(1-daylight()),recMul=z.recT>0?Math.max(.55,1-.25*(z.recDur>0?z.recT/z.recDur:1)):1;
-    const lunger=z.kind==='runner'||z.style==='lunger',stalkWait=z.style==='stalker'&&!playerOpen()&&Math.abs(angDiff(Math.atan2(z.y-P.y,z.x-P.x),P.aim))<1.4&&d<140&&((z.stalkT=(z.stalkT||0)+dt)<(z.patience||(z.patience=3+Math.random()*3)));   // it waits, but not forever
-    if(lunger&&sees&&d>55&&d<130&&(z.lungeCd||0)<now&&z.atkCd<=0&&!P.dead){if(infBeginAttack(z,P,'lunge'))return}
-    if(d<z.r+P.r+(stalkWait?14:wayClear(z.x,z.y,P.x,P.y,2)&&los(z.x,z.y,P.x,P.y)?40:18)&&z.atkCd<=0&&!P.dead&&!(stalkWait&&d>z.r+P.r+8)&&packWorth(z,P,d)){if(infBeginAttack(z,P))return}
+    const lunger=z.kind==='runner'||z.style==='lunger',stalkWait=z.style==='stalker'&&z.pkT!==P&&!playerOpen()&&Math.abs(angDiff(Math.atan2(z.y-P.y,z.x-P.x),P.aim))<1.4&&d<140&&((z.stalkT=(z.stalkT||0)+dt)<(z.patience||(z.patience=3+Math.random()*3)));   // it waits, but not forever
+    if(lunger&&sees&&d>55&&d<130&&(z.lungeCd||0)<now&&z.atkCd<=0&&!P.dead&&packMayLunge(z,P)){if(infBeginAttack(z,P,'lunge'))return}
+    if(d<z.r+P.r+(stalkWait?14:wayClear(z.x,z.y,P.x,P.y,2)&&los(z.x,z.y,P.x,P.y)?40:18)&&z.atkCd<=0&&!P.dead&&!(stalkWait&&d>z.r+P.r+8)&&packWorth(z,P,d)){if(infBeginAttack(z,P)){z.pkRing=0;return}}
     if(sees){
       const lead=d<240?clamp(d/230,0,.55)*(z.kind==='runner'?1:[0,.25,.75,1][z.iq||2]):0;
       let tx=P.x+(P.vx||0)*lead,ty=P.y+(P.vy||0)*lead;if(lead&&!los(z.x,z.y,tx,ty)){tx=P.x;ty=P.y}
       const opening=!!((P.atk&&P.atk.stage>=3)||(P.action&&P.action.kind==='reload'))||playerOpen();
       if(z.style==='stalker'&&stalkWait&&d<130){const pa=Math.atan2(z.y-P.y,z.x-P.x)+((z.id&1)?.55:-.55)*dt*2;tx=P.x+Math.cos(pa)*78;ty=P.y+Math.sin(pa)*78;if(!los(z.x,z.y,tx,ty)){tx=z.x;ty=z.y}}
       if(z.profile==='intelligent'){
-        const pa=Math.atan2(z.y-P.y,z.x-P.x),facing=Math.abs(angDiff(pa,P.aim))<.85,wantsFlank=!opening&&facing&&d>55&&d<150;
+        const pa=Math.atan2(z.y-P.y,z.x-P.x),facing=Math.abs(angDiff(pa,P.aim))<.85,wantsFlank=z.pkT!==P&&!opening&&facing&&d>55&&d<150;
         if(opening)z.flankT=0;else if(wantsFlank)z.flankT=(z.flankT||0)+dt;else if(d>=150)z.flankT=0;
         if(wantsFlank&&z.flankT<INF_CFG.flankTime){
           const side=(z.id&1)?1:-1,a=pa+side*1.05;
@@ -6703,12 +6727,12 @@ const keptInfo=()=>[...KEEP.values()].map(K=>{const n=Z.filter(z=>z.held===K.id)
 const TOWN_POSTS=[
   // ---- outside. There is always a knot of them in front of the bank. The backs of the shops and the green are the ways round
   ['main',[226,1486,243,1489],[[.45,'aaa'],[.35,'aaaa'],[.2,'aaaas']]],
-  ['green',[205,1497,258,1513],[[.35,''],[.35,'s'],[.3,'a']]],
-  ['gas',[146,1485,160,1489],[[.45,''],[.35,'s'],[.2,'a']]],
-  ['elmw',[190,1425,222,1427],[[.4,''],[.6,'a']]],
-  ['elme',[262,1425,300,1427],[[.45,''],[.35,'a'],[.2,'aa']]],
-  ['graves',[282,1484,298,1489],[[.5,''],[.3,'a'],[.2,'ss']]],
-  ['lanes',[190,1384,280,1392],[[.5,''],[.3,'a'],[.2,'s']]],
+  ['green',[205,1497,258,1513],[[.5,''],[.2,'aa'],[.3,'aaa']]],
+  ['gas',[146,1485,160,1489],[[.55,''],[.3,'aa'],[.15,'aas']]],
+  ['elmw',[190,1425,222,1427],[[.5,''],[.2,'aa'],[.3,'aaa']]],
+  ['elme',[262,1425,300,1427],[[.5,''],[.3,'aa'],[.2,'aaa']]],
+  ['graves',[282,1484,298,1489],[[.55,''],[.25,'aa'],[.2,'ass']]],
+  ['lanes',[190,1384,280,1392],[[.6,''],[.2,'aa'],[.2,'aaa']]],
   // ---- shops. The storeroom is worth the trouble, so that is where they are
   ['gas in','gas101','U',[[.45,''],[.3,'s'],[.25,'a']]],
   ['smithy','smithy102','O',[[.4,''],[.35,'a'],[.25,'s']]],
@@ -6723,22 +6747,22 @@ const TOWN_POSTS=[
   ['church','church109','N',[[.3,''],[.4,'sss'],[.3,'ssss']]],
   ['school','school110','R',[[.45,''],[.35,'a'],[.2,'ss']]],
   // ---- houses. Upstairs is not a sure thing any more
-  ['h111','pyramid111b','A',[[.6,''],[.4,'s']]],['h112','shotgun112b','k',[[.65,''],[.35,'a']]],['h113','tenant113b','l',[[.7,''],[.3,'s']]],['h114','foursquare114b','B',[[.55,''],[.25,'a'],[.2,'s']]],
-  ['h121','queen121','h',[[.55,''],[.45,'s']]],['h121u','queen121','D',[[.6,''],[.4,'a']]],['h122','pyramid122','B',[[.65,''],[.35,'s']]],['h123','gablefront123','k',[[.6,''],[.4,'s']]],
-  ['h124','bungalow124','A',[[.65,''],[.35,'a']]],['h125','foursquare125','l',[[.35,''],[.3,'s'],[.35,'aa']]],['h126','shotgun126','A',[[.65,''],[.35,'s']]],['h127','tenant127m','A',[[.7,''],[.3,'a']]],['h128','ell128','B',[[.5,''],[.25,'a'],[.25,'s']]],
-  ['h131','gablefront131b','C',[[.6,''],[.4,'s']]],['h132','pyramid132b','k',[[.65,''],[.35,'a']]],['h133','foursquare133b','A',[[.6,''],[.25,'s'],[.15,'aa']]],['h134','shotgun134b','A',[[.6,''],[.4,'s']]],['h135','bungalow135b','d',[[.65,''],[.35,'a']]],
-  ['h136','pyramid136b','A',[[.65,''],[.35,'s']]],['h137','tenant137b','b',[[.7,''],[.3,'s']]],['h138','pyramid138mb','l',[[.6,''],[.4,'a']]],
-  ['f141','ell141m','k',[[.5,''],[.3,'a'],[.2,'s']]],['f142','barn142','Y',[[.45,''],[.35,'ss'],[.2,'a']]],['f143','tenant143','k',[[.65,''],[.35,'s']]],['f144','barn144','Y',[[.5,''],[.3,'a'],[.2,'ss']]],['f145','cabin145','p',[[.6,''],[.4,'a']]]];
+  ['h111','pyramid111b','A',[[.6,''],[.4,'s']]],['h112','shotgun112b','k',[[.85,''],[.15,'a']]],['h113','tenant113b','l',[[.7,''],[.3,'s']]],['h114','foursquare114b','B',[[.55,''],[.25,'a'],[.2,'s']]],
+  ['h121','queen121','h',[[.55,''],[.45,'s']]],['h121u','queen121','D',[[.8,''],[.2,'a']]],['h122','pyramid122','B',[[.85,''],[.15,'s']]],['h123','gablefront123','k',[[.8,''],[.2,'s']]],
+  ['h124','bungalow124','A',[[.85,''],[.15,'a']]],['h125','foursquare125','l',[[.35,''],[.3,'s'],[.35,'aa']]],['h126','shotgun126','A',[[.85,''],[.15,'s']]],['h127','tenant127m','A',[[.7,''],[.3,'a']]],['h128','ell128','B',[[.5,''],[.25,'a'],[.25,'s']]],
+  ['h131','gablefront131b','C',[[.8,''],[.2,'s']]],['h132','pyramid132b','k',[[.85,''],[.15,'a']]],['h133','foursquare133b','A',[[.6,''],[.25,'s'],[.15,'aa']]],['h134','shotgun134b','A',[[.8,''],[.2,'s']]],['h135','bungalow135b','d',[[.85,''],[.15,'a']]],
+  ['h136','pyramid136b','A',[[.85,''],[.15,'s']]],['h137','tenant137b','b',[[.7,''],[.3,'s']]],['h138','pyramid138mb','l',[[.8,''],[.2,'a']]],
+  ['f141','ell141m','k',[[.7,''],[.15,'a'],[.15,'s']]],['f142','barn142','Y',[[.45,''],[.35,'ss'],[.2,'a']]],['f143','tenant143','k',[[.65,''],[.35,'s']]],['f144','barn144','Y',[[.5,''],[.3,'a'],[.2,'ss']]],['f145','cabin145','p',[[.8,''],[.2,'a']]]];
 // ---- the lost side of Warwick. Quiet by the wall, where the watch and the scavengers thin them out, and worse the further in. At least one good street to walk in by every time
 {const o=(x0,y0,x1,y1)=>[NW.x+x0,NW.y+y0,NW.x+x1,NW.y+y1];TOWN_POSTS.push(
   ['nw main',o(170,67,208,72),[[.35,'aaa'],[.4,'aaaa'],[.25,'aaaas']]],
-  ['nw north',o(160,30,208,34),[[.35,''],[.4,'a'],[.25,'aa']]],['nw south',o(160,100,208,104),[[.4,''],[.4,'a'],[.2,'as']]],
-  ['nw cross',o(171,38,175,62),[[.5,''],[.5,'a']]],['nw backs',o(178,38,210,45),[[.35,''],[.35,'s'],[.3,'as']]],
+  ['nw north',o(160,30,208,34),[[.5,''],[.3,'aa'],[.2,'aaa']]],['nw south',o(160,100,208,104),[[.55,''],[.3,'aa'],[.15,'aas']]],
+  ['nw cross',o(171,38,175,62),[[.75,''],[.25,'aa']]],['nw backs',o(178,38,210,45),[[.35,''],[.35,'s'],[.3,'as']]],
   ['nw elev',o(131,113,145,125),[[.2,'ss'],[.4,'as'],[.4,'aas']]],
   ['nw hotel','hotel251','E',[[.5,''],[.5,'s']]],['nw hotel up','hotel251','h',[[.4,''],[.35,'s'],[.25,'a']]],['nw pool','pool252','Z',[[.45,''],[.35,'s'],[.2,'a']]],
-  ['nw drug','drug253','K',[[.5,''],[.5,'s']]],['nw cafe','cafe254','E',[[.4,''],[.3,'a'],[.3,'s']]],['nw dry','drygoods255','K',[[.3,''],[.35,'s'],[.35,'a']]],['nw dry up','drygoods255','D',[[.55,''],[.45,'s']]],
+  ['nw drug','drug253','K',[[.7,''],[.3,'s']]],['nw cafe','cafe254','E',[[.4,''],[.3,'a'],[.3,'s']]],['nw dry','drygoods255','K',[[.3,''],[.35,'s'],[.35,'a']]],['nw dry up','drygoods255','D',[[.55,''],[.45,'s']]],
   ['nw shotgun','shotgun242','A',[[.65,''],[.35,'s']]],['nw queen','queen243m','d',[[.4,''],[.35,'s'],[.25,'a']]],['nw queen up','queen243m','h',[[.35,''],[.35,'a'],[.3,'ss']]],
-  ['nw four','foursquare244','d',[[.3,''],[.35,'a'],[.35,'s']]],['nw four up','foursquare244','A',[[.5,''],[.5,'s']]],
+  ['nw four','foursquare244','d',[[.3,''],[.35,'a'],[.35,'s']]],['nw four up','foursquare244','A',[[.7,''],[.3,'s']]],
   ['nw t263','tenant263','A',[[.6,''],[.4,'s']]],['nw g264','gablefront264m','a',[[.45,''],[.3,'a'],[.25,'s']]],['nw g264 up','gablefront264m','B',[[.6,''],[.4,'s']]],
   ['nw depot','depot271','K',[[.35,''],[.35,'ss'],[.3,'a']]],['nw t272','tenant272m','A',[[.55,''],[.45,'a']]])}
 // the towns laid out this way. A post belongs to the first one whose box it is in
@@ -6753,16 +6777,16 @@ for(const H of HOUSES)if(H.town){H.b.town=1;if(H.wing)H.wing.town=1;if(H.u)TOWN_
 const postTown=(x,y)=>!!laidAt(x,y);
 function postWho(p){const k=townKill[p.id];let r=hh(p.n+3,57+(k?k.gen||0:0),P.lootSeed);for(const [c,w] of p.mix){if((r-=c)<0)return w}return''}
 // somewhere sensible to put one: not in a doorway, not on the stairs, not on top of another
-function postSpot(p,asleep){let best=null;for(let t=0;t<60;t++){const k=pick(p.tiles);if(FURNT[k]&2)continue;const s=navPt(k%MW,k/MW|0);best=best||s;
+function postSpot(p,asleep,by){let best=null;const L=by?p.tiles.filter(k=>Math.hypot(k%MW*TS+16-by.x,(k/MW|0)*TS+16-by.y)<115):null;for(let t=0;t<60;t++){const k=pick(L&&L.length>3?L:p.tiles);if(FURNT[k]&2)continue;const s=navPt(k%MW,k/MW|0);best=best||s;
     if(Z.some(z=>Math.hypot(z.x-s.x,z.y-s.y)<34)||asleep&&t<45&&(STAIRS.some(q=>Math.hypot(q.x-s.x,q.y-s.y)<90)||[0,1,-1,MW,-MW,2,-2,2*MW,-2*MW].some(d=>map[k+d]===T.DOOR)))continue;return s}return best}
 function townDead(g){for(const p of TOWN_DEAD.values()){const d=Math.hypot(p.x-g.x,p.y-g.y),K=townKill[p.id];
     if(!p.on&&d<1100){p.on=1;      
-      const who=postWho(p)+'a'.repeat(K?K.add||0:0),want=who.length-(K?K.n:0)-Z.reduce((n,z)=>n+(z.post===p.id),0);
-      for(let i=0;i<want;i++){const s=who[i]==='s',at=p.tiles.length&&postSpot(p,s);if(!at)break;const z=newZombie(at.x,at.y);z.post=p.id;if(p.up!=null)z.up=p.up;z.idle=R(0,3);if(s)makeDormant(z);if(i===0)grassPost(p);if(!p.H)cameIn(z.x,z.y)}}
+      const who=postWho(p)+'a'.repeat(K?K.add||0:0),want=who.length-(K?K.n:0)-Z.reduce((n,z)=>n+(z.post===p.id),0);let ld=null;   // the ones awake outside keep together
+      for(let i=0;i<want;i++){const s=who[i]==='s',at=p.tiles.length&&postSpot(p,s,!p.H&&!s?ld:null);if(!at)break;const z=newZombie(at.x,at.y);z.post=p.id;if(!s&&Array.isArray(TOWN_POSTS[p.n][1])){if(ld)z.mob=ld.id;else ld=z}if(p.up!=null)z.up=p.up;z.idle=R(0,3);if(s)makeDormant(z);if(i===0)grassPost(p);if(!p.H)cameIn(z.x,z.y)}}
     else if(p.on&&d>1900){p.on=0;for(let i=Z.length-1;i>=0;i--){const z=Z[i];if(z.post===p.id&&!z.grabbing&&Math.hypot(z.x-g.x,z.y-g.y)>1500)Z.splice(i,1)}}}}
 const postKill=z=>{if(!z.post)return;const k=townKill[z.post]||(townKill[z.post]={n:0,gen:0});k.n++;k.day=day};
 // left alone, they keep to where they were. One that has been drawn off walks back
-function postMind(z){const p=TOWN_DEAD.get(z.post);if(!p||!p.tiles.length)return false;for(let t=0;t<6;t++){const k=pick(p.tiles),x=k%MW,y=k/MW|0;if(FURNT[k]&2||Math.hypot(x*TS-z.x,y*TS-z.y)>420&&t<4)continue;const s=navPt(x,y),w=findPath(z.x,z.y,s.x,s.y);if(w&&w.length){z.path=w;return true}}return false}
+function postMind(z){const p=TOWN_DEAD.get(z.post);if(!p||!p.tiles.length)return false;const ld=z.mob?Z.find(o=>o.id===z.mob&&Math.hypot(o.x-z.x,o.y-z.y)<700):null,near=ld?p.tiles.filter(k=>Math.hypot(k%MW*TS+16-ld.x,(k/MW|0)*TS+16-ld.y)<100):null,A=near&&near.length>3?near:p.tiles;for(let t=0;t<6;t++){const k=pick(A),x=k%MW,y=k/MW|0;if(FURNT[k]&2||Math.hypot(x*TS-z.x,y*TS-z.y)>420&&t<4)continue;const s=navPt(x,y),w=findPath(z.x,z.y,s.x,s.y);if(w&&w.length){z.path=w;return true}}return false}
 const saveTownDead=()=>JSON.parse(JSON.stringify(townKill));
 function loadTownDead(o){for(const k in townKill)delete townKill[k];Object.assign(townKill,o||{});for(const p of TOWN_DEAD.values())p.on=0;fallenReset()}
 // ---------- the dead move about ----------

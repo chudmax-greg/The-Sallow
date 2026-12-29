@@ -71,16 +71,16 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
   const spd=z.spd*(z.crawler?.32:1)*(z.limp?.55:1)*(z.slowT>now?.45:1)*(z.legT>now?.55:1)*(tAt(z.x/TS|0,z.y/TS|0)===T.CROP?.75:1);
   if(z.state==='chase'){
     const prof=infProfile(z),nightV=1+.18*(1-daylight()),recMul=z.recT>0?Math.max(.55,1-.25*(z.recDur>0?z.recT/z.recDur:1)):1;
-    const lunger=z.kind==='runner'||z.style==='lunger',stalkWait=z.style==='stalker'&&!playerOpen()&&Math.abs(angDiff(Math.atan2(z.y-P.y,z.x-P.x),P.aim))<1.4&&d<140&&((z.stalkT=(z.stalkT||0)+dt)<(z.patience||(z.patience=3+Math.random()*3)));   // it waits, but not forever
-    if(lunger&&sees&&d>55&&d<130&&(z.lungeCd||0)<now&&z.atkCd<=0&&!P.dead){if(infBeginAttack(z,P,'lunge'))return}
-    if(d<z.r+P.r+(stalkWait?14:wayClear(z.x,z.y,P.x,P.y,2)&&los(z.x,z.y,P.x,P.y)?40:18)&&z.atkCd<=0&&!P.dead&&!(stalkWait&&d>z.r+P.r+8)&&packWorth(z,P,d)){if(infBeginAttack(z,P))return}
+    const lunger=z.kind==='runner'||z.style==='lunger',stalkWait=z.style==='stalker'&&z.pkT!==P&&!playerOpen()&&Math.abs(angDiff(Math.atan2(z.y-P.y,z.x-P.x),P.aim))<1.4&&d<140&&((z.stalkT=(z.stalkT||0)+dt)<(z.patience||(z.patience=3+Math.random()*3)));   // it waits, but not forever
+    if(lunger&&sees&&d>55&&d<130&&(z.lungeCd||0)<now&&z.atkCd<=0&&!P.dead&&packMayLunge(z,P)){if(infBeginAttack(z,P,'lunge'))return}
+    if(d<z.r+P.r+(stalkWait?14:wayClear(z.x,z.y,P.x,P.y,2)&&los(z.x,z.y,P.x,P.y)?40:18)&&z.atkCd<=0&&!P.dead&&!(stalkWait&&d>z.r+P.r+8)&&packWorth(z,P,d)){if(infBeginAttack(z,P)){z.pkRing=0;return}}
     if(sees){
       const lead=d<240?clamp(d/230,0,.55)*(z.kind==='runner'?1:[0,.25,.75,1][z.iq||2]):0;
       let tx=P.x+(P.vx||0)*lead,ty=P.y+(P.vy||0)*lead;if(lead&&!los(z.x,z.y,tx,ty)){tx=P.x;ty=P.y}
       const opening=!!((P.atk&&P.atk.stage>=3)||(P.action&&P.action.kind==='reload'))||playerOpen();
       if(z.style==='stalker'&&stalkWait&&d<130){const pa=Math.atan2(z.y-P.y,z.x-P.x)+((z.id&1)?.55:-.55)*dt*2;tx=P.x+Math.cos(pa)*78;ty=P.y+Math.sin(pa)*78;if(!los(z.x,z.y,tx,ty)){tx=z.x;ty=z.y}}
       if(z.profile==='intelligent'){
-        const pa=Math.atan2(z.y-P.y,z.x-P.x),facing=Math.abs(angDiff(pa,P.aim))<.85,wantsFlank=!opening&&facing&&d>55&&d<150;
+        const pa=Math.atan2(z.y-P.y,z.x-P.x),facing=Math.abs(angDiff(pa,P.aim))<.85,wantsFlank=z.pkT!==P&&!opening&&facing&&d>55&&d<150;
         if(opening)z.flankT=0;else if(wantsFlank)z.flankT=(z.flankT||0)+dt;else if(d>=150)z.flankT=0;
         if(wantsFlank&&z.flankT<INF_CFG.flankTime){
           const side=(z.id&1)?1:-1,a=pa+side*1.05;
