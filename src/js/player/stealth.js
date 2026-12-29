@@ -28,8 +28,9 @@ function playerNoise(rad){PNOISE=Math.max(PNOISE,clamp(rad/260,0,.9))}
 
 function zAwareOfP(z,geo,d,range){const dt=clamp(now-(z.awT??now),0,.25);z.awT=now;
   if(z.state==='chase'&&z.tgt===P&&now-z.lastSeen<1.5){z.aw=1;return geo}   // already hunting you: plain sight
+  if(z.state==='chase'&&z.tgt===P)z.aw=Math.min(z.aw||0,.3);   // out of sight a moment: coming round the corner, it has to pick you out again
   if(geo){const smart=STEALTH_CFG.smart[z.profile]||1,near=clamp(1.2-d/range,.2,1);
-    z.aw=Math.min(1,(z.aw||0)+dt*STEALTH_CFG.rate*PVIS*near*smart*(d<STEALTH_CFG.touch?3:1))}
+    z.aw=Math.min(1,(z.aw||0)+dt*STEALTH_CFG.rate*PVIS*near*smart*(z.hunt?SEARCH_CFG.sharp:1)*(d<STEALTH_CFG.touch?3:1));if(z.hunt&&d<SEARCH_CFG.bump)z.aw=Math.min(1,z.aw+dt*1.6)}   // one that is looking for you and all but treads on you will find you
   else z.aw=Math.max(0,(z.aw||0)-dt*STEALTH_CFG.forget);
   if(z.aw>=1)return true;
   if(geo&&z.aw>STEALTH_CFG.suspect&&!z.dormant)zSuspect(z,P.x,P.y);

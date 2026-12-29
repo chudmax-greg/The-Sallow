@@ -64,7 +64,7 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
   const dx=P.x-z.x,dy=P.y-z.y,d=Math.hypot(dx,dy);
   let sees=false;
   if(z.tgt===P&&z.state!=='flee'){sees=zSees(z,P);
-    if(sees){if(z.state!=='chase'){z.state='chase';z.mark=1.3;alertNear(z)}z.lastSeen=now;z.lk={x:P.x,y:P.y};
+    if(sees){if(z.state!=='chase'){z.state='chase';z.mark=1.3;alertNear(z)}z.lastSeen=now;z.lk={x:P.x,y:P.y};z.hunt=null;huntSeen(z,P);
       if(z.lucid&&now>z.shoutT){z.shoutT=now+R(7,12);floatAt(z.x,z.y-96,`"${pick(LUCID_LINES)}"`,'#e8dcc4',2.8);sfx('shout',1,z.x,z.y)}}}
   if(z.state==='chase'&&!z.fled&&z.lucid&&z.hp<z.maxHp*.3){z.fled=true;if(Math.random()<.5){z.state='flee';z.flee=2.5}}
   if(z.atk>0){
@@ -101,12 +101,13 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
       z.open=0;if((!pk||pk.role==='press')&&(d>z.r+P.r+12||!wayClear(z.x,z.y,P.x,P.y,2))&&goAround(z,P.x,P.y,pv*pm,dt));else{z.path=[];if(pk&&pk.role!=='press')packSteer(z,P,tx,ty,pv*pm,dt);else if(d>z.r+P.r+12)steer(z,tx,ty,pv*pm,dt)}
     }else{z.repath-=dt;if(z.repath<=0){z.repath=.5+Math.random()*.2;if(!z.open)z.path=findPath(z.x,z.y,z.lk.x,z.lk.y)||[]}
       const moving=followPath(z,108*nightV*spd*prof.chase*recMul,dt);
+      if(now-z.lastSeen>.7&&!z.open&&Math.hypot(z.lk.x-z.x,z.lk.y-z.y)<24&&searchStart(z))return;
       if(now-z.lastSeen>(z.profile==='intelligent'?5:z.kind==='runner'?4:z.profile==='shambler'||z.kind==='shambler'?2.5:3.5)&&(!moving||Math.hypot(z.lk.x-z.x,z.lk.y-z.y)<24)){z.state='investigate';z.target={...z.lk};z.path=[];z.lookT=0;z.triedPath=false;z.tgt=null;z.prey=null}}
   }else if(z.state==='flee'){z.flee-=dt;steer(z,z.x-dx,z.y-dy,110*spd,dt);if(z.flee<=0){z.state='chase';z.tgt=P;z.prey=null;z.lastSeen=now-1;z.lk={x:P.x,y:P.y}}}
   else if(z.state==='investigate'&&z.hearAt>now){z.dir+=angDiff(Math.atan2(z.target.y-z.y,z.target.x-z.x),z.dir)*Math.min(1,dt*5)}
   else if(z.state==='investigate'){
-    if(!followPath(z,62*spd,dt)){if(z.target&&Math.hypot(z.target.x-z.x,z.target.y-z.y)>40&&z.lookT===0&&!z.triedPath){z.triedPath=true;z.path=findPath(z.x,z.y,z.target.x,z.target.y)||[]}
-      else{z.lookT+=dt;z.dir+=Math.sin(now*2+z.id)*dt*2;if(z.lookT>(z.target&&!BREACH.on&&SAFE[idx(clamp(z.target.x/TS|0,0,MW-1),clamp(z.target.y/TS|0,0,MH-1))]?18:z.loud>now-60?26:6)){z.state='wander';z.idle=R(1,3);z.triedPath=false}}}
+    if(!followPath(z,(z.hunt?SEARCH_CFG.speed:62)*spd,dt)){if(z.target&&Math.hypot(z.target.x-z.x,z.target.y-z.y)>40&&z.lookT===0&&!z.triedPath){z.triedPath=true;z.path=findPath(z.x,z.y,z.target.x,z.target.y)||[]}
+      else{z.lookT+=dt;z.dir+=Math.sin(now*2+z.id)*dt*2;if(z.hunt){if(!huntNext(z)){z.state='wander';z.idle=R(1,3);z.triedPath=false}}else if(z.lookT>(z.target&&!BREACH.on&&SAFE[idx(clamp(z.target.x/TS|0,0,MW-1),clamp(z.target.y/TS|0,0,MH-1))]?18:z.loud>now-60?26:6)){z.state='wander';z.idle=R(1,3);z.triedPath=false}}}
   }else if(z.pack&&PACKS.includes(z.pack)){const pk=z.pack,tx=pk.x+z.po.x,ty=pk.y+z.po.y,pd=Math.hypot(tx-z.x,ty-z.y);
     if(pd<12){z.dir+=angDiff(Math.atan2(pk.ty-pk.y,pk.tx-pk.x),z.dir)*Math.min(1,dt*2)}
     else if(pd<170&&los(z.x,z.y,tx,ty)){z.path=[];steer(z,tx,ty,Math.min(52,24+pd*.4)*spd,dt)}

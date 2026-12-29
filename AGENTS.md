@@ -16,6 +16,7 @@
 - Drawing must not loop over `containers`, `buildings`, `STRUCTS`, `cars` or `STAIRS`. Use the `near...` functions in `render/near.js`.
 - Path-finding covers at most 250 tiles in any direction from the start.
 - Group movement of the dead (flanking, cutting off a circle, bursts) is in `zombies/pack.js` and runs the same way for the player and for NPCs. Running away in a straight line must always work on anything that is not a runner.
+- Losing the dead is `zombies/search.js`. They may only use what they saw and heard, never where the player really is. A lit lantern gets you found; creeping off crouched in the dark usually works.
 - `daylight()` is 0 at night and 1 at midday. `render.js` uses it for the light.
 - Never set `P.hp` to 100 or cap it at 100. Wounds lower the ceiling: use `hpCap()`.
 - `SCARCE` in `economy/trade.js` lists goods people hoard (food and water). Shops and the market hold back stock and discounts on them.
