@@ -42,6 +42,7 @@ npcs/town-attacks.js
 core/physics.js
 zombies/zombies.js
 zombies/attacks.js
+zombies/pack.js
 zombies/behavior.js
 zombies/county-dead.js
 player/damage-and-death.js

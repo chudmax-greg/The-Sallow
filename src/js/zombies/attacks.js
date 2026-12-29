@@ -85,6 +85,7 @@ function infBeginAttack(z,t,kind){
   const cfg=infAtkDef(z,kind);
   z.tgt=t;z.prey=t===P?null:t;z.atkTarget=t;
   z.atk=z.atk0=cfg.prep*(z.quickNext?.55:z.style==='stalker'&&t===P&&playerOpen()?.7:1);z.quickNext=false;z.atkK=kind;z.atkD=cfg;z.atkA=Math.atan2(t.y-z.y,t.x-z.x);
+  if(t===P&&Math.abs(angDiff(z.atkA,P.aim))<Math.PI-PACK_CFG.backAngle){z.atk*=PACK_CFG.behindPrep;z.atk0=z.atk}   // from behind you it takes a little longer, so the snarl gives you time to turn
   z._atkStart=now;z.stalkT=0;z.patience=3+Math.random()*3;z.recT=0;z.recDur=0;z.flankT=0;
   if(kind==='lunge')z.lungeCd=now+INF_CFG.lungeCd;
   infTelegraphSound(z,kind);
