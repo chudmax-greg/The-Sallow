@@ -1,7 +1,7 @@
 # The Sallow.exe
 
 A small Windows program with the whole game inside it. It serves the game to Edge or Chrome
-at http://127.0.0.1:47932/ (the same address every time, so saves stay put), opens it in a
+at http://127.0.0.1:47941/ (the same address every time, so saves stay put), opens it in a
 window of its own, and quits about 25 seconds after that window closes.
 
 To rebuild it after `node build.js` (needs Go 1.21 or newer):

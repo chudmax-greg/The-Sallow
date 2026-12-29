@@ -17,10 +17,10 @@ function cellPop(ci){if(cellPopC[ci]>=0)return cellPopC[ci];const x=(ci%CCW+.5)*
   p+=cellMore[ci];for(const s of SETTLEMENTS)if(livingAt(s.name).length&&Math.abs(s.cx/TS-x)<26+s.rx/TS*.1&&Math.abs(s.cy/TS-y)<26+s.ry/TS*.1)p=0;
   return cellPopC[ci]=p*(1.12+.4*d)}
 function wakeCell(ci,g,first){cellOn[ci]=1;const own=Z.reduce((n,z)=>n+(z.cell===ci),0),want=cellPop(ci)>0?cellPop(ci)*(1.4-.4*daylight())-cellKill[ci]-own:0;
-  // the same number of dead as ever, but mostly in bunches: twos and threes near Warwick, three to five far out. About a third still come one at a time
-  const far=dangerAt((ci%CCW+.5)*CELL,((ci/CCW|0)+.5)*CELL),mob=Math.random()<.35?1:far<.45?R(2,3):R(3,5);let lead=null,n=mob*(Math.floor(want/mob)+(Math.random()<want/mob-Math.floor(want/mob)?1:0)),got=0;
+  // the same number of dead as ever, but mostly in pairs, with some threes, and fours far out. One in ten is on its own
+  const far=dangerAt((ci%CCW+.5)*CELL,((ci/CCW|0)+.5)*CELL),q=Math.random(),mob=q<.1?1:q<.75?2:far<.45||q<.9?3:4,doze=Math.random()<.18;let lead=null,n=mob*(Math.floor(want/mob)+(Math.random()<want/mob-Math.floor(want/mob)?1:0)),got=0;
   const x0=ci%CCW*CELL,y0=(ci/CCW|0)*CELL;let gx=-1,gy=0;for(let t=0;n>0&&t<240&&Z.length<130;t++){let x=x0+(Math.random()*CELL|0),y=y0+(Math.random()*CELL|0);if(gx>=0&&(mob>1?got%mob>0:Math.random()<.62)){x=gx+R(-3,3);y=gy+R(-3,3)}if(!zSpotOk(x,y)||Math.hypot(x*TS-g.x,y*TS-g.y)<(first?470:640))continue;
-    const z=newZombie(x*TS+16,y*TS+16);z.cell=ci;n--;if(mob>1){if(got%mob===0){lead=z;gx=x;gy=y}else z.mob=lead.id;got++}else{gx=x;gy=y}grassCame(z,g);if(Math.random()<(map[idx(x,y)]===T.FLOOR?.55:.22))makeDormant(z)}}
+    const z=newZombie(x*TS+16,y*TS+16);z.cell=ci;n--;if(mob>1){if(got%mob===0){lead=z;gx=x;gy=y}else z.mob=lead.id;got++}else{gx=x;gy=y}grassCame(z,g);if(mob>1?doze:Math.random()<(map[idx(x,y)]===T.FLOOR?.55:.22))makeDormant(z)}}
 function countyKill(z){keptKill(z);postKill(z);if(z.cell!=null){cellKill[z.cell]++;const E=tgEnds.get(z.cell);if(E){const i=E.findIndex(e=>e.used);if(i>=0)E.splice(i,1)}}if(z.up!=null&&buildings[z.up])buildings[z.up].zDead=day}
 // upper floors: some of them have somebody still inside. Once cleared, another only gets up there if the house was left open and there is one about
 function upOpen(u){const b=u.base,ci=(b.y/CELL|0)*CCW+(b.x/CELL|0);if(!(b.doors||[]).some(d=>doorOpen[idx(d.x,d.y)])||!(cellPop(ci)>0)||cellHas(ci)<.5)return false;cellKill[ci]++;return true}
