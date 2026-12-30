@@ -15,6 +15,7 @@ function itemIcon(k){if(ICONS[k])return ICONS[k];const c=document.createElement(
   else if(k==='oil'){f(6,6,14,18,'#0b0908');f(7,8,12,15,'#7a2a1c');f(7,8,12,2,'#a84a30');f(7,13,12,4,'#c8b890');f(9,14,8,2,'#3a2a1c');f(16,3,3,5,'#0b0908');f(17,4,1,4,'#8a8a86');f(8,8,1,15,'#9a4028')}
   else if(k==='powder'){f(6,7,14,16,'#0b0908');f(7,9,12,13,'#5a5048');f(7,9,12,2,'#8a8078');f(7,20,12,2,'#3a3430');f(9,13,8,4,'#c8b890');f(10,14,6,2,'#2a2420');f(8,5,10,4,'#0b0908');f(9,6,8,2,'#7a7068')}
   else if(k==='booze'){f(9,3,8,4,'#0b0908');f(10,4,6,2,'#8a6a3a');f(6,6,14,18,'#0b0908');f(7,7,12,16,'#5a3a1c');f(7,7,12,2,'#8a5a2a');f(9,12,8,8,'#c8b890');f(10,13,6,6,'#7a2018');f(12,14,2,4,'#e8dcc0');f(7,8,1,13,'#7a5a30')}
+  else if(isCloth(k)){const {g:t,c:q,G}=clothOf(k);drawClothIcon(g,G.icon,colourOf(t,q)[2])}
   else if(k.startsWith('f_')){const t=k.slice(2),W0='#0b0908',wd='#6a4a2e',wl='#8a6a44';   // furniture: a small likeness of the piece
     if(t==='Chair'){f(8,3,10,11,W0);f(9,4,8,9,wd);f(6,13,14,4,W0);f(7,14,12,2,wl);f(7,16,2,8,W0);f(17,16,2,8,W0)}
     else if(t==='Armchair'){f(4,5,18,18,W0);f(5,6,16,8,'#7a3a30');f(5,14,16,5,'#5a2620');f(4,10,4,9,'#8a443a');f(18,10,4,9,'#8a443a');f(6,19,3,4,W0);f(17,19,3,4,W0)}

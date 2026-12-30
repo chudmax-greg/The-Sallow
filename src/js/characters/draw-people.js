@@ -18,7 +18,7 @@ function folkSheet(id){if(FKS.sheets.has(id))return FKS.sheets.get(id);const A=i
   const u=g.getImageData(0,0,w,h).data,d=new Int32Array(w*h);for(let i=0,j=0;i<d.length;i++,j+=4)d[i]=u[j+3]>127?u[j]<<16|u[j+1]<<8|u[j+2]:-1;const s={id,m:A.m,o:A.o,w,d};FKS.sheets.set(id,s);
   folkBoot();if(FKS.wk)FKS.wk.postMessage({sheet:s});return s}
 const folkReady=id=>!!(folkSheet('heads')&&folkSheet('legs')&&folkSheet('fists')&&folkSheet(id));
-function folkDone(k,r){const q=FKS.wait.get(k);FKS.wait.delete(k);if(!q)return;if(!r){FKS.cells.set(k,0);return}
+function folkDone(k,r){if(k.startsWith('HERO|')){heroMade(k,r);return}const q=FKS.wait.get(k);FKS.wait.delete(k);if(!q)return;if(!r){FKS.cells.set(k,0);return}
   const c=document.createElement('canvas');c.width=r.w;c.height=r.h;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.b),r.w,r.h),0,0);
   if(FKS.cells.size>=FOLK_CFG.keep){let n=300;for(const o of FKS.cells.keys()){FKS.cells.delete(o);if(--n<=0)break}}FKS.cells.set(k,{c,ox:r.ox,oy:r.oy,w:r.w,h:r.h,e:r.e})}
 function folkPump(){if(FKS.wk){while(FKS.busy<FOLK_CFG.flight*FKS.wk.n&&FKS.q0.length+FKS.q.length){const k=FKS.q0.length?FKS.q0.shift():FKS.q.shift(),q=FKS.wait.get(k);if(!q)continue;FKS.busy++;FKS.wk.postMessage({k,q})}}

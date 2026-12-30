@@ -27,6 +27,7 @@ world/town-plans.js
 world/new-warwick.js
 world/road-bends.js
 world/night-house.js
+render/door-paths.js
 render/ground.js
 audio/audio.js
 audio/atmosphere.js
@@ -75,6 +76,7 @@ player/survival.js
 npcs/settlements.js
 items/chest.js
 items/furniture.js
+items/clothes.js
 ui/cheats.js
 ui/icons.js
 ui/journal.js

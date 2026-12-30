@@ -128,7 +128,7 @@ function npcShop(){const shops=G.filter(n=>SHOPS[n.role]&&(n.act==='work'||n.act
   const cheap=MARKET.list.filter(l=>l.k===it.k&&l.price<=npcLimit(b,it.k)).reduce((m,l)=>Math.min(m,l.price),1e9);
   if(price>npcLimit(b,it.k)*1.7)return;  // too dear even for a sure thing
   if(cheap<=price&&Math.random()<.5)return;  // half the folk check the board first and skip a dearer shelf
-  if(!npcPay(b,price))return;b.spent=(b.spent||0)+price;b.buyCd=R(3,8)*HOUR;it.n--;s.cash=(s.cash||0)+price;s.soldK=s.soldK||{};s.soldK[it.k]=(s.soldK[it.k]||0)+1;
+  if(!npcPay(b,price))return;b.spent=(b.spent||0)+price;b.buyCd=R(3,8)*HOUR;it.n--;s.cash=(s.cash||0)+price;s.soldK=s.soldK||{};s.soldK[soldKey(it.k)]=(s.soldK[soldKey(it.k)]||0)+1;
   if(it.k==='food'){b.hunger=0;b.inv=b.inv||{};b.inv.food=(b.inv.food||0)+1}
   else if(it.k==='bandages')b.hp=Math.min(b.maxHp,b.hp+20);
-  else{b.inv=b.inv||{};b.inv[it.k]=(b.inv[it.k]||0)+1}}
+  else if(!isCloth(it.k)){b.inv=b.inv||{};b.inv[it.k]=(b.inv[it.k]||0)+1}}

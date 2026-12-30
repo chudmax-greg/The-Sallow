@@ -13,7 +13,7 @@ const mktBought=(k,q)=>{MARKET.bought[k]=(MARKET.bought[k]||0)+q};
 const mktAsk=k=>Math.max(1,Math.round((VALUE[k]||1)*(SCARCE[k]?.9:.7)*mktPrice(k)));   // what a seller asks: under the shops
 const mktOffer=k=>Math.max(1,Math.round((VALUE[k]||1)*.85*mktPrice(k))); // a fair price to put on a player's goods
 function listItem(seller,k,n){if(n<1||!VALUE[k])return;MARKET.list.push({id:MARKET.id++,seller,k,n,price:mktAsk(k),d:day})}
-function npcWants(n,k){if(k==='food')return (n.hunger||0)>.2||Math.random()<.25;if(k==='bandages')return n.hp<n.maxHp*.85||npcOpen(n);if(k==='fever')return !!n.fev;if(k==='water')return (n.thirst||0)>.5&&Math.random()<.4;if(k==='rounds'||k==='rifle'||k==='shells')return !!n.gun;
+function npcWants(n,k){if(isCloth(k))return Math.random()<.015;if(k==='food')return (n.hunger||0)>.2||Math.random()<.25;if(k==='bandages')return n.hp<n.maxHp*.85||npcOpen(n);if(k==='fever')return !!n.fev;if(k==='water')return (n.thirst||0)>.5&&Math.random()<.4;if(k==='rounds'||k==='rifle'||k==='shells')return !!n.gun;
   if(k==='repairkit')return !!(n.gun&&(n.gunCond||100)<70);
   if(k==='oil')return Math.random()<.4;if(k==='scrap')return n.role==='tinker'||n.role==='farmer';return Math.random()<.2}
 // what a townsperson will pay for one unit: need sets the ceiling, and anything dearer is left on the board

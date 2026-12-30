@@ -1,8 +1,8 @@
 // ---------- doors you could not otherwise see ----------
 // A roof hides any door on the back or the side of a building. When you are near one, on its own side, the roof is cut away over it, and only over it.
-const DOOR_SEEN={near:125,far:200,side:14,up:12,down:6};
+const DOOR_SEEN={near:190,far:330,side:14,up:12,down:6};
 function hiddenDoors(){const o=[];if(P.dead||P.lvl)return o;const pb=bAt(P.x,P.y);if(pb>=0)return o;
-  nearBld(P.x-900,P.y-900,P.x+300,P.y+300,b=>{if(b.upper||b.roofOf)return;for(const d of b.doors||[]){const x=d.x*TS+16,y=d.y*TS+16,q=Math.hypot(P.x-x,P.y-y);if(q>DOOR_SEEN.far)continue;
+  nearBld(P.x-1000,P.y-1000,P.x+400,P.y+400,b=>{if(b.upper||b.roofOf)return;for(const d of b.doors||[]){const x=d.x*TS+16,y=d.y*TS+16,q=Math.hypot(P.x-x,P.y-y);if(q>DOOR_SEEN.far)continue;
       if(d.side===0?P.y>y+8:d.side===2?P.x>x+8:d.side===3?P.x<x-8:P.y<y-8)continue;
       o.push({b,d,own:d.side!==1,x:d.x*TS-DOOR_SEEN.side,y:d.y*TS-64-WEX-DOOR_SEEN.up,w:TS+DOOR_SEEN.side*2,h:TS+64+WEX+DOOR_SEEN.up+DOOR_SEEN.down,a:clamp((q-DOOR_SEEN.near)/(DOOR_SEEN.far-DOOR_SEEN.near),0,1)})}});return o}
 // draw a roof at strength al, thinner where it lies over one of those doors

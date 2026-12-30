@@ -18,7 +18,8 @@ function grassBlock(bx,by){const key=by*4096+bx;let e=GBLK.get(key);if(e)return 
     if(t===T.CROP){e.c[r].push({x:x*TS+16,y:y*TS+30,v:(x*7+y*13)%6});continue}if(t===T.DIRT){if(hh(x,y,91)<.2){const q=roadAt(x,y),al=q?(q.h?x:y)*TS+16:0,ac=q?rutLine(q.W,al,hh(x,y,92)<.5?-1:1)-q.off:0;if(q?q.off===TS||q.W<=TS*2:!byHouse(x,y))e.p.push({x:q&&!q.h?x*TS+ac:x*TS+16,y:q&&q.h?y*TS+ac:y*TS+16,v:q?(q.h?0:1):2,k:hh(x,y,93)*3|0,low:hh(x,y,94)})}continue}
     if(t!==T.GROUND||TALL[idx(x,y)])continue;
     const h=k=>hh(x,y,60+k),g=vnoise(x,y,5),bare=bareAt(x*TS+16,y*TS+16),n=bare>.5?0:g>.45?1+(h(0)*2.5|0):(h(0)<.2?1:0);for(let k=0;k<n;k++)e.g[r].push({x:x*TS+4+(h(1+k)*25|0),y:y*TS+6+(h(5+k)*25|0),v:h(9+k)*6|0});
-    if(g>.42&&h(13)<.06)e.b[r].push({x:x*TS+16,y:y*TS+24,v:h(14)*BUSHES.length|0})}
+    const dp=pathTile(x,y),clear=(X,Y)=>dp&&wornAt(dp,X,Y)>.15;if(dp){const l=e.g[r];for(let k=l.length-1;k>=0&&l[k].x>=x*TS;k--)if(clear(l[k].x,l[k].y))l.splice(k,1)}
+    if(g>.42&&h(13)<.06&&!dp)e.b[r].push({x:x*TS+16,y:y*TS+24,v:h(14)*BUSHES.length|0})}
   if(GBLK.size>60)for(const k of [...GBLK.keys()].slice(0,24))GBLK.delete(k);GBLK.set(key,e);return e}
 function paintChunk(ci,budgetMs){
   const ch=FCH[ci];if(ch.g&&!ch.job)return;const dl=performance.now()+(budgetMs==null?1e9:budgetMs);PAINTING=true;
@@ -35,7 +36,7 @@ function paintChunk(ci,budgetMs){
     for(;J.tx<txEnd;J.tx++){
       if(performance.now()>dl){const rows=Math.min(chh,Math.max(0,J.ty*32-cy0));if(rows>0)g.putImageData(img,0,0,0,0,cw,rows);PAINTING=false;ch.used=frameNo;return}
       const ty=J.ty,tx=J.tx;const t=map[idx(tx,ty)],base=COB[idx(tx,ty)]?T.ROAD:(t===T.DOOR||t===T.WALL)&&(buildings[bIdx[idx(tx,ty)]]||{}).house?T.FLOOR:t===T.WALL&&bIdx[idx(tx,ty)]>=0?(ty>=MH_W&&!(map[idx(tx,ty+1)]===T.FLOOR&&map[idx(tx,ty-1)]===T.FLOOR)?T.VOID:T.FLOOR):floorBase(t);
-    const rowOff=Math.floor(hh(tx,ty,4)*64),road=base===T.DIRT?roadAt(tx,ty):null;
+    const rowOff=Math.floor(hh(tx,ty,4)*64),road=base===T.DIRT?roadAt(tx,ty):null,dp=base===T.GROUND?pathTile(tx,ty):null;
     for(let py=ty*32;py<ty*32+32;py++)for(let px=tx*32;px<tx*32+32;px++){const o=((py-cy0)*cw+(px-cx0))*4,h1=ph(px,py);let r,g2,b;
       if(base===T.GROUND){const gm=clamp((n1(px,py)*.65+n2(px,py)*.35-.36)*3.4,0,1),m=.8+.3*n3(px,py)+(h1-.5)*.14;
         r=80+(73-80)*gm;g2=69+(69-69)*gm;b=52+(41-52)*gm;
@@ -43,6 +44,7 @@ function paintChunk(ci,budgetMs){
         {const ba=clamp((.415-n1(px,py)*.65-n2(px,py)*.35)*11,0,1);if(ba>0){let ck=false;if(ba>.7&&n2(px,py)>.5){const gx=Math.floor(px/13),gy=Math.floor(py/11);let d1=1e9,d2=1e9;for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){const dx=(gx+u+ph(gx+u,gy+v+7e4))*13-px,dy=((gy+v+ph(gx+u+7e4,gy+v))*11-py)*1.25,q=Math.sqrt(dx*dx+dy*dy);if(q<d1){d2=d1;d1=q}else if(q<d2)d2=q}ck=d2-d1<.9&&h1>.18}   // dried mud, split into plates
         r+=((ck?56:86)-r)*ba;g2+=((ck?46:71)-g2)*ba;b+=((ck?35:52)-b)*ba}}
         if(h1>.996){r=110;g2=104;b=92}
+        if(dp){const w=wornAt(dp,px,py);if(w>0){const c=.86+.24*n3(px,py),k=w<.5?w*1.5:.92,q=w<.5?.62:1;r+=(126*c*q-r)*k;g2+=(103*c*q-g2)*k;b+=(75*c*q-b)*k;if(w>.6&&h1<.03){r=92;g2=74;b=54}}}
         r*=m;g2*=m;b*=m}
       else if(base===T.ROAD&&COB[idx(tx,ty)]){const m=.86+.18*n2(px,py)+(h1-.5)*.12,cr=py/5|0,off=(cr%2)*4,cs=(px+off)>>3,cu=(px+off)&7,cv=py-cr*5,st=hh(cs,cr,6);if(cu===0||cv===0){r=40;g2=37;b=33}else{const e=cu===1||cv===1?1.12:cu===7||cv===4?.82:1;r=(78+st*30)*m*e;g2=(74+st*26)*m*e;b=(66+st*20)*m*e}}
       else if(base===T.ROAD){const m=.86+.22*n2(px,py)+(h1-.5)*.16,wear=clamp((n1(px,py)-.55)*3,0,1);r=(62+16*wear)*m;g2=(60+15*wear)*m;b=(57+13*wear)*m;if(h1<.025){r=92;g2=88;b=82}}
@@ -68,7 +70,7 @@ function paintChunk(ci,budgetMs){
   for(;J.dty<J.dyEnd;){
     for(;J.dtx<J.dxEnd;J.dtx++){
       if(performance.now()>dl){PAINTING=false;ch.used=frameNo;return}
-      decalTile(J.dtx,J.dty);
+      decalTile(J.dtx,J.dty);doorThings(J.dtx,J.dty);
     }
     J.dtx=cx0>>5;J.dty++;
   }
@@ -78,7 +80,7 @@ function paintChunk(ci,budgetMs){
 function decalTile(x,y){const i=idx(x,y),t=map[i],px=x*32,py=y*32,s=shade[i],P2=(x2,y2,w,h,c)=>fr(x2,y2,w,h,c);
     const base=COB[i]?T.ROAD:t===T.DOOR&&(buildings[bIdx[i]]||{}).house?T.FLOOR:floorBase(t);
     if(t===T.FLOOR&&artOf(buildings[bIdx[i]],x,y))return;
-    if(base===T.GROUND){const g=vnoise(x,y,5);if(bareAt(px+16,py+16)>.5){if(Math.random()<.3)for(let k=0;k<R(1,4);k++)P2(px+R(1,29),py+R(1,29),R(1,3),1,fpick(['#6a5a42','#3e3326','#7a6a50']));return}
+    if(base===T.GROUND){const g=vnoise(x,y,5),dp=pathTile(x,y);if(bareAt(px+16,py+16)>.5||dp&&wornAt(dp,px+16,py+16)>.2){if(Math.random()<.3)for(let k=0;k<R(1,4);k++)P2(px+R(1,29),py+R(1,29),R(1,3),1,fpick(['#6a5a42','#3e3326','#7a6a50']));return}
       for(let k=0;k<(g>.5?16:6);k++){const gx=px+R(0,31),gy=py+R(2,31),hgt=R(2,5);P2(gx,gy-hgt,1,hgt,fpick(['#695f3d','#45402a','#786c47','#5c5535']));if(Math.random()<.3)P2(gx+1,gy-hgt+1,1,hgt-1,'#504a30')}
       if(g>.62&&s>.85)for(let k=0;k<R(3,6);k++){const fx=px+R(2,29),fy=py+R(2,29),fc2=fpick(['#8f8460','#6f6446','#7d7050','#5e5440']);P2(fx,fy,2,2,fc2);P2(fx,fy+2,1,2,'#45402a')}
       if(Math.random()<.12)for(let k=0;k<R(1,3);k++)P2(px+R(1,29),py+R(1,29),2,1,fpick(['#6a4a2a','#7a5a2a','#5a3a20','#8a6a30']));

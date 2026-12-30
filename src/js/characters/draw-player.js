@@ -28,7 +28,7 @@ function heroUnscar(im){const c=document.createElement('canvas');c.width=im.natu
   const d=g.getImageData(0,0,c.width,c.height),u=new Uint32Array(d.data.buffer),s=(255<<24|(HERO_SCAR&255)<<16|(HERO_SCAR>>8&255)<<8|HERO_SCAR>>16)>>>0;
   for(let i=u.length-1;i>=0;i--)if(u[i]===s)u[i]=u[i+1]||u[i-1];g.putImageData(d,0,0);return c}
 // new colours picked: throw away the dyed copies, they are made again from the pictures already loaded
-function heroRecolor(){const k=JSON.stringify([heroColors(LOOK),LOOK.hair,LOOK.facial,LOOK.head,LOOK.face,LOOK.sex,LOOK.build,LOOK.age,LOOK.eyes,LOOK.eyewear,LOOK.marks]);if(k===HERO.dye)return;HERO.dye=k;HERO.img={};HERO.heads=[];HERO.lut=null;HERO.cells.clear();HERO.last=null}
+function heroRecolor(){const k=JSON.stringify([heroColors(LOOK),LOOK.hair,LOOK.facial,LOOK.head,LOOK.face,LOOK.sex,LOOK.build,LOOK.age,LOOK.eyes,LOOK.eyewear,LOOK.marks,LOOK.wear]);if(k===HERO.dye)return;HERO.fit=null;HERO.collar=[];HERO.warm=null;HERO.gen=(HERO.gen|0)+1;HERO.dye=k;HERO.img={};HERO.heads=[];HERO.lut=null;HERO.cells.clear();HERO.last=null}
 function heroImg(id){let h=HERO.img[id];if(h)return h;const A=id==='heads'?HERO_HEADS:HERO_ART[id];if(!A)return null;let r=HERO.raw[id];if(!r){r=HERO.raw[id]=new Image();r.src='data:image/png;base64,'+A.p}
   if(!r.complete||!r.naturalWidth)return null;return HERO.img[id]={im:heroDye(id==='heads'?heroUnscar(r):r,heroColors(LOOK)),ok:true}}
 const heroReady=id=>{const h=heroImg(id);return !!(h&&h.ok)};
@@ -82,11 +82,31 @@ function heroPut(g,id,key,dx,dy){const A=HERO_ART[id],m=A.m[key],im=HERO.img[id]
   draw(m);if(m.length>6){g.drawImage(heroHead(+key[0]),m[6]+dx,m[7]+dy);if(m.length>8)draw(A.o[m[8]])}}
 // one finished frame: up = the pose above the belt (null = just carrying the weapon), leg = 0 standing or 1 to 8 walking
 function heroCell(id,d,up,leg,frame,dx,dy){const key=id+d+(up||'')+'|'+leg+'|'+frame+'|'+dx+'|'+dy;let c=HERO.cells.get(key);if(c)return c;
+  if(!plainDressed(LOOK)&&folkReady(id)&&HERO_ART[id].m[d+(up||(leg?'w'+(leg-1):'i'+frame))]){const q=heroJob(id,d,up,leg,frame,dx,dy);if(q)return heroKeep(key,FOLK.pack(FOLK.cell(q,FKS.sheets)))}
   c=document.createElement('canvas');c.width=HERO_CFG.cw;c.height=HERO_CFG.ch;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
   const form=heroForm();if(form&&folkReady(id))heroShaped(g,form,id,d,up,leg,frame,dx,dy);
   else if(!up)heroPut(g,id,d+(leg?'w'+(leg-1):'i'+frame),0,0);
   else{heroPut(g,'legs',d+''+leg,0,0);heroPut(g,id,d+up,dx,dy+(leg?HERO_BOB[leg-1]:0))}
   if(HERO.cells.size>600)HERO.cells.clear();HERO.cells.set(key,c);return c}
+// ---- anything but shirt and braces: the same frame, dressed by the tailor the townspeople use (dress-people.js), with his own head on it
+function heroFit(){if(HERO.fit)return HERO.fit;const L=LOOK,b=baseOf(L),o=overOf(L),bc=baseHex(L),shirt=GARMENTS[b].c&&b!=='overalls'?bc:wearOf(L,'shirt')[2];
+  const f=FOLK.fitOf({...L,seed:0,age:'adult',marks:[],skin:1,top:o||b,topC:o?overHex(L):b==='overalls'||GARMENTS[b].c?bc:shirt,shirtC:shirt,bottom:'pants',bottomC:wearOf(L,'trousers')[2],boots:wearOf(L,'boots')[2],scarf:null,gloves:'none',bandolier:false,plates:0,pack:0,eyewear:'none'});
+  if(o&&b==='overalls')f.low=bc;if(o&&b==='dress'){if(f.skirt)f.low=bc;else{f.skirt=bc;f.low='dark';f.hem=92;f.belt='brown'}}
+  const S=heroColors(L).skin;return HERO.fit={f,lut:S?[...heroLut({skin:S})]:[],collar:b==='tank'&&!o?S||'#b98f70':f.collar}}
+// his head as numbers, with the neck of whatever he has on
+function heroCollar(d){if(HERO.collar[d])return HERO.collar[d];const c=heroHead(d);if(!HERO.heads[d])return null;const F=heroFit(),w=HERO_CFG.cw,h=HERO_CFG.ch,u=new Uint32Array(c.getContext('2d').getImageData(0,0,w,h).data.buffer),o=new Int32Array(w*h),sh=heroLut({shirt:wearOf(LOOK,'shirt')[2]}),was=new Map(),B=[16,8,0].map(q=>parseInt(F.collar.slice(1),16)>>q&255);
+  for(const v of [...HERO_PARTS.shirt,...HERO_COLLAR]){const l=clamp(lumOf(v)/HERO_MID.shirt,.45,1.2),n=B.reduce((r,b,i)=>r|clamp(Math.round(b*l),0,235)<<[16,8,0][i],0);was.set(v,n);if(sh.has(v))was.set(sh.get(v),n)}
+  for(let i=0;i<o.length;i++){const v=u[i];o[i]=v>>>24>127?(v&255)<<16|v&0xff00|v>>16&255:-1;if(i>=49*w&&was.has(o[i]))o[i]=was.get(o[i])}return HERO.collar[d]=o}
+const heroJob=(id,d,up,leg,fr,dx,dy)=>{const F=heroFit(),hd=heroCollar(d);return hd&&{own:1,f:F.f,lut:F.lut,hd,id,d,up,leg,fr,dx,dy}};
+function heroKeep(key,r){const c=document.createElement('canvas');c.width=HERO_CFG.cw;c.height=HERO_CFG.ch;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.b),r.w,r.h),r.ox,r.oy);if(HERO.cells.size>1300)HERO.cells.clear();HERO.cells.set(key,c);return c}
+// a frame takes some thousandths of a second to dress, so the ones he is about to need are made ahead in the background, nearest the way he is facing first
+function heroWarm(id,d0){if(!FKS.wk||plainDressed(LOOK))return;if(HERO.warm!==id){HERO.warm=id;const q=HERO.ahead=[],f=HERO_ART[id].f,D=[0,1,7,2,6,3,5,4].map(k=>(d0+k)%8);
+    for(const d of D){for(let l=1;l<9;l++)q.push([id,d,null,l,0,0,0]);for(let i=0;i<4;i++)q.push([id,d,null,0,i,0,0])}
+    const S=HERO_POSE[f];for(const d of D){const v=HERO_SIDE[d],a=d===0||d===1||d===7||d===4,L=S?[[S[0],0],[S[1],0],[S[2],v],[S[3],v]]:f==='sweep'?[['aq',0],[a?'mw':'mu',v],[a&&d!==4?'mm':'mw',v],[a?'me':'mt',0]]:f==='pistol'?[['aimr',0]]:f==='long'?[['aims',0]]:[['tb',0],['tbr',0]];
+      for(const l of [0,1,2,3,4,5,6,7,8])for(const [up,dx] of L)q.push([id,d,up,l,0,dx,0])}}
+  while(HERO.ahead.length&&(HERO.out|0)<4){const [i,d,up,leg,fr,dx,dy]=HERO.ahead.shift(),key=i+d+(up||'')+'|'+leg+'|'+fr+'|'+dx+'|'+dy;if(HERO.cells.has(key)||!HERO_ART[i].m[d+(up||(leg?'w'+(leg-1):'i'+fr))])continue;const q=heroJob(i,d,up,leg,fr,dx,dy);if(!q){HERO.ahead.push([i,d,up,leg,fr,dx,dy]);return}
+    HERO.out=(HERO.out|0)+1;FKS.busy++;FKS.wk.postMessage({k:'HERO|'+HERO.gen+'|'+key,q})}}
+function heroMade(k,r){HERO.out=Math.max(0,(HERO.out|0)-1);const g=k.split('|')[1],key=k.slice(6+g.length);if(+g===HERO.gen&&r&&!HERO.cells.has(key))heroKeep(key,r)}
 // which pose the weapon arm is in right now, from the same state the fight itself runs on
 function heroUpper(w,d){const f=HERO_ART[w.id].f,at=P.atk&&P.atk.weaponId===w.id?P.atk:null,v=HERO_SIDE[d],out=(up,dx=0,dy=0)=>({up,dx,dy});
   if(f==='pistol'||f==='long'){const on=!!P.aiming;if(on&&!HERO.wasAiming)HERO.aimAt=now;HERO.wasAiming=on;if(HERO.aimAt>now)HERO.aimAt=-9;if(HERO.fireAt>now)HERO.fireAt=-9;
@@ -105,7 +125,7 @@ function heroUpper(w,d){const f=HERO_ART[w.id].f,at=P.atk&&P.atk.weaponId===w.id
 // the frame to draw now, or null while the pictures are still loading (or for a weapon that has none)
 function heroFrame(){heroRecolor();for(const w of W)if(w.owned)heroImg(w.id);
   const held=curW(),id=handsEmpty()||!held?'fists':held.id;if(!HERO_ART[id])return null;if(!heroReady('heads')||!heroReady('legs')||!heroReady('fists')||!heroReady(id)||!folkReady(id))return HERO.last;
-  const d=dir8(P.aim);let leg=0;if(P.moving){const back=(P.vx||0)*Math.cos(P.aim)+(P.vy||0)*Math.sin(P.aim)<-20,k=Math.floor(P.walk/HERO_CFG.step)%8;leg=1+(back?7-k:k)}
+  const d=dir8(P.aim);heroWarm(id,d);let leg=0;if(P.moving){const back=(P.vx||0)*Math.cos(P.aim)+(P.vy||0)*Math.sin(P.aim)<-20,k=Math.floor(P.walk/HERO_CFG.step)%8;leg=1+(back?7-k:k)}
   const u=id==='fists'&&(handsEmpty()||!held)?null:heroUpper(held,d);
   return HERO.last=u?heroCell(id,d,u.up,leg,0,u.dx,u.dy):heroCell(id,d,null,leg,Math.floor(now/.45)%4,0,0)}
 function drawHero(c,x,y){const X=x-HERO_CFG.fx,Y=y-HERO_CFG.fy,w=HERO_CFG.cw,h=HERO_CFG.ch;litDraw(c,X,Y,w,h,P.x,P.y,true);P._sil=[c,X,Y,now,P.y,w,h];

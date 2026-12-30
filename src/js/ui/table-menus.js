@@ -39,7 +39,7 @@ function tcInfo(ref){const [t,a]=ref.split(':'),i=+a;
   if(t==='inv'){const s=INV.slots[i];if(!s)return s;const f=thingInfo(s.k,s.dur),w=buyerLine(s.k);return{...f,h:[f.h,w].filter(Boolean).join('<br>'),b:packActs(s)}}
   if(t==='eq'){const w=W[i];if(!w.owned||w.id==='fists')return{n:i===0?'Bare hands':i===1?'No long gun':'No pistol'};const k=w.type==='bow'?'bow':w.type==='gun'?gunIdOf(w):w.id;
     const f=thingInfo(k,w.type==='gun'?gunState(w):w.dur);if(w.type==='bow')f.x=`${P.arrows} arrow${P.arrows===1?'':'s'}`;return{...f,n:w.name,b:[['Put in pack','unequip']]}}
-  if(t==='wear')return{n:wornNow()[i][1]};
+  if(t==='wear')return{n:wornNow()[i][1],b:i===1&&overOf(LOOK)?[['Take off','doff']]:[]};
   if(t==='cin'||t==='cpk'){const s=CHEST&&(t==='cin'?chestSlots(CHEST.home):INV.slots)[i];return s&&thingInfo(s.k,s.dur)}
   if(t==='buy'){const r=TRADE&&TRADE.buy&&TRADE.buy[i];if(!r)return null;const no=P.cash<r.price;return{...thingInfo(r.k,r.dur),by:no?'You can\'t afford this.':'',b:no?[]:[['Buy one','b'],...(r.have>1&&P.cash>=r.price*2?[['Buy all','B']]:[])]}}
   if(t==='sell'){const r=TRADE&&TRADE.sell&&TRADE.sell[i];if(!r)return null;const n=TRADE.n,no=r.have<1?'You have none.':npcMoney(n)<r.price?`${n.first} can't afford this.`:'';return{...thingInfo(r.k,r.dur),x:r.need?`Wants ${r.max}`:thingInfo(r.k,r.dur).x,by:no,b:no?[]:[['Sell one','s'],...(r.have>1&&r.max>1&&npcMoney(n)>=r.price*2?[['Sell all','S']]:[])]}}
@@ -49,7 +49,7 @@ function tcInfo(ref){const [t,a]=ref.split(':'),i=+a;
   return null}
 function lostLine(o){const l=lostById(o.lostId);return l&&!l.out&&!(o.taker)?`${escH(l.name)} took this and has not come back.`:''}
 function tcAct(ref,act){const [t,a]=ref.split(':'),i=+a;
-  if(t==='inv')packAct(act,i);else if(t==='eq')packAct(act,'e'+i);
+  if(t==='inv')packAct(act,i);else if(t==='wear')packAct(act,-1);else if(t==='eq')packAct(act,'e'+i);
   else if(t==='buy'||t==='sell'){if(TRADE)tradeAct(act,i)}}
 function tcPrimary(){if(!TC.ref)return false;const i=tcEl(TC.ref)&&tcInfo(TC.ref);if(!i||!i.b||!i.b.length)return false;if(i.form&&!TC.pin){tcShow(TC.ref,true);return true}tcAct(TC.ref,i.b[0][1]);return true}
 document.addEventListener('mouseover',e=>{if(TC.pin)return;const el=e.target.closest&&e.target.closest('[data-ct]');if(el){if(TC.ref!==el.dataset.ct||tCard.hidden)tcShow(el.dataset.ct,false)}else if(TC.ref&&!tCard.contains(e.target))tcClear()});

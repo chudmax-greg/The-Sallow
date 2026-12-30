@@ -2,7 +2,7 @@
 P.cash=0;let BANK_BAL=0,lostCash=0,TRADE=null;const trEl=document.getElementById('trade');
 const VALUE={cutters:26,rounds:2,rifle:3,shells:3,arrows:1,flares:8,scrap:1,bandages:6,oil:5,powder:2,food:30,water:8,pork:36,bread:8,veg:12,grain:4,flour:10,repairkit:14,fever:16,booze:8,drugs:12,cigs:16,cigar:48};
 const GUN_V={good:70,epic:180,legendary:450},MEL_V={improvised:2,common:6,uncommon:14,rare:35,legendary:110};
-function valueOf(k,dur){if(k==='bow')return 40;if(GUNS[k]){const g=GUNS[k],st=dur||{};return Math.max(5,Math.round((GUN_V[g.tier]||60)*(.4+.6*((st.cond!=null?st.cond:g.cond)/100))*(1+modScore(st.mods))))}
+function valueOf(k,dur){if(k==='bow')return 40;if(isCloth(k))return VALUE[k]*clothTide(clothOf(k).g);if(GUNS[k]){const g=GUNS[k],st=dur||{};return Math.max(5,Math.round((GUN_V[g.tier]||60)*(.4+.6*((st.cond!=null?st.cond:g.cond)/100))*(1+modScore(st.mods))))}
   if(MELEE[k]){const m=MELEE[k],f=dur!=null&&isFinite(m.dur)&&m.dur?dur/m.dur:1;return Math.max(1,Math.round((MEL_V[MTIER[k]]||5)*(.35+.65*f)))}return VALUE[k]||1}
 // nobody has much to spare of these: shops keep a few, and people hold on to their own
 const SCARCE={food:1,water:1,pork:1,bread:1,veg:1};
@@ -24,7 +24,7 @@ const CASH_AT={'POOL HALL':[.35,2,12],BANK:[.6,10,40],'GENERAL STORE':[.35,2,14]
 const shopOpen=n=>!!SHOPS[n.role]&&(n.act==='work'||n.act==='stall');
 const meleeOf=t=>{const all=Object.keys(MTIER).filter(k=>MTIER[k]===t&&MELEE[k]&&WS[k]);return all[Math.random()*all.length|0]};
 const tradeDay=()=>day-(clock<6?1:0);
-function stockUp(n){const sh=SHOPS[n.role];n.stock=[...supEntries(n)];n.late=false;if(!sh)return;n.late=n.role==='trader'&&Math.random()<.25;
+function stockUp(n){const sh=SHOPS[n.role];n.stock=[...(n.role==='clothier'?clothRack(n):[]),...supEntries(n)];n.late=false;if(!sh)return;n.late=n.role==='trader'&&Math.random()<.25;
   for(const k in sh.sells){const [a,b]=sh.sells[k];if(SUP.on&&SUP_KEYS.has(k))continue;if(k==='cigs'||k==='cigar'||k.startsWith('f_')){const q=k==='cigar'?(Math.random()<.35?1:0):k==='cigs'?(Math.random()<.6?Math.max(1,R(a,b)):0):R(a,b);if(q>0)n.stock.push({k,n:q});continue}   // smokes are a rare find on a shelf; furniture is made to order
     const q=k==='fever'?(n.role==='fenwickTrader'?R(a,b):Math.random()<.45?1:0):SCARCE[k]?Math.max(1,Math.round(R(a,b)*(n.role==='homeFarmer'||n.role==='produce'||n.role==='butcher'?.4:k==='water'?.42:.25)*(n.late?.5:1))):Math.max(k==='rifle'?1:4,Math.floor(R(a,b)*(n.late?.5:1)));n.stock.push({k,n:q})}
   for(let i=0,m=sh.guns?R(0,sh.guns):0;i<m;i++){const id=pick(GUN_TIER_LIST(Math.random()<.85?'good':'epic'));n.stock.push({k:id,n:1,dur:freshGunState({id})})}
@@ -61,7 +61,7 @@ function sellRows(n){const rows=[];if(n.role==='banker')return rows;
 // shop prices carry a higher mark, but they move with what the shop has sold and how much stock is on the shelf
 function shopPrice(n,k,dur){const sh=SHOPS[n.role];if(SUP.on&&SUP_KEYS.has(k))return Math.max(1,Math.round(supPrice(k)*(sh?sh.mark:1.25)*1.15));   /* chain goods: priced off what's on hand */
   const greed=n.soul?1+(n.soul.greed-.5)*.28:1;if(!sh)return Math.max(1,Math.round(valueOf(k,dur)*1.25*greed));
-  const sold=(n.soldK&&n.soldK[k])||0,have=(n.stock||[]).filter(s=>s.k===k).reduce((a,s)=>a+s.n,0);
+  const sold=(n.soldK&&n.soldK[soldKey(k)])||0,have=(n.stock||[]).filter(s=>soldKey(s.k)===soldKey(k)).reduce((a,s)=>a+s.n,0);
   const f=clamp(1+.08*sold-.04*have,1,2.8)*greed;return Math.max(1,Math.round(valueOf(k,dur)*sh.mark*f))}
 function buyRows(n){const list=[...((shopOpen(n)?n.stock:n.wares)||[]),...(n.found||[]),...(n.spare||[])];return list.filter(s=>s.n>0).map(s=>({src:s,k:s.k,dur:s.dur,have:s.n,price:Math.max(1,Math.round(shopOpen(n)&&!(n.found||[]).includes(s)&&!(n.spare||[]).includes(s)?shopPrice(n,s.k,s.dur)*(n.late&&ITEMS[s.k]?1.3:1):valueOf(s.k,s.dur)*1.25))}))}
 function openTrade(n){if(!n.settlement&&n.role!=='doctor'&&inOutpost(n)&&openBite()){popup(n.name,`"${pick(['Don\'t come any closer. Not with that.','Get that seen to. I\'m not dealing with you like that.','Is that a bite? Stay on that side of the room.'])}"`);return}{const l=lostById(n.lostId);if(l){meetLost(n,l);return}}refreshTrade(n);const work=n.act==='work'||n.act==='stall';
@@ -81,12 +81,12 @@ function renderTrade(){const T0=TRADE,n=T0.n,open=shopOpen(n),$=id=>document.get
 function tradeAct(a,i){const T0=TRADE,n=T0.n;if(!T0)return;
   if(a==='d'||a==='w'){const amt=i||1e9;if(a==='d'){const m=Math.min(P.cash,amt);P.cash-=m;BANK_BAL+=m;T0.note=`Deposited $${m}.`}else{const m=Math.min(BANK_BAL,amt);BANK_BAL-=m;P.cash+=m;T0.note=`Withdrew $${m}.`}sfx('coins');renderTrade();return}
   if(a==='s'||a==='S'){const r=T0.sell[i];if(!r)return;let cnt=a==='S'?Math.min(r.have,r.max,Math.floor(npcMoney(n)/r.price)):1;if(cnt<1||r.have<1){T0.note=npcMoney(n)<r.price?`${n.first} can't afford it.`:'You don\'t have any.';renderTrade();return}
-    if(r.slot!=null){INV.slots[r.slot]=null;invDirty=1;(n.stock=n.stock||[]).push({k:r.k,n:1,dur:r.dur})}else invRemove(r.k,cnt);
+    if(r.slot!=null){INV.slots[r.slot]=null;invDirty=1;(n.stock=n.stock||[]).push({k:r.k,n:1,dur:r.dur})}else{invRemove(r.k,cnt);if(isCloth(r.k))(n.stock=n.stock||[]).push({k:r.k,n:cnt})}
     P.cash+=r.price*cnt;npcPay(n,r.price*cnt);if(!r.need)learnBuyer(r.k,n);if(n.role==='doctor'&&r.k==='fever'){const w=(n.wares=n.wares||[]).find(x=>x.k==='fever');if(w)w.n+=cnt;else n.wares.push({k:'fever',n:cnt})}if(r.need)r.need.q-=cnt;if(SUP.on){if(n.role==='miller'&&r.k==='grain')SUP.coop.grain+=cnt;else if(n.role==='baker'&&r.k==='flour')SUP.bakery.flour+=cnt;else if(n.role==='baker'&&r.k==='grain')SUP.coop.grain+=cnt}   /* what you sell into the chain stays in it */
     T0.note=`Sold ${cnt>1?cnt+' × ':''}${nameOf(r.k,r.dur).toLowerCase()} for $${r.price*cnt}.`}
   else{const r=T0.buy[i];if(!r)return;let cnt=a==='B'?Math.min(r.have,Math.floor(P.cash/r.price)):1;if(cnt<1){T0.note='You can\'t afford it.';renderTrade();return}
     const left=isG(r.k)||isW(r.k)?invAdd(r.k,1,r.dur):invAdd(r.k,cnt);const got=cnt-left;if(got<1){T0.note='Your pack is full.';renderTrade();return}
-    P.cash-=r.price*got;supSale(n,r.price*got);r.src.n-=got;n.soldK=n.soldK||{};n.soldK[r.k]=(n.soldK[r.k]||0)+got;T0.note=`Bought ${got>1?got+' × ':''}${nameOf(r.k,r.dur).toLowerCase()} for $${r.price*got}.`+(left?' The rest won\'t fit.':'')}
+    P.cash-=r.price*got;supSale(n,r.price*got);r.src.n-=got;n.soldK=n.soldK||{};n.soldK[soldKey(r.k)]=(n.soldK[soldKey(r.k)]||0)+got;T0.note=`Bought ${got>1?got+' × ':''}${nameOf(r.k,r.dur).toLowerCase()} for $${r.price*got}.`+(left?' The rest won\'t fit.':'')}
   if(n.lastTradeDay!==day){n.lastTradeDay=day;n.opinion=clamp((n.opinion||0)+1,-100,100);remember(n,'trade','Player traded fairly with me.')}sfx('coins');renderTrade()}
 trEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.desk&&TRADE){const n=TRADE.n;closeTrade();openCivic(b.dataset.desk,n);return}if(b.dataset.keep&&TRADE){const k=b.dataset.keep;closeTrade();if(k==='job')payJob(JOB.active);else handIn(P.keep[+k]);return}if(b.dataset.tell&&TRADE){tellKin(TRADE.n,+b.dataset.tell);return}if(b.dataset.fol&&TRADE){const n=TRADE.n,l=lostById(n.following);closeTrade();if(!l)return;if(b.dataset.fol==='1')l.wait=l.wait?0:1;else popup(n.name,`Leave ${n.first} out here?`,[['Stay with them'],['Leave them',()=>leaveLost(n,l)]]);return}if(b.dataset.help&&TRADE){TRADE.note=helpNPC(TRADE.n,b.dataset.help);renderTrade();return}if(b.dataset.news&&TRADE){TRADE.note=askNews(TRADE.n);renderTrade();return}if(b.dataset.owe&&TRADE){TRADE.note=payOwed(TRADE.n);sfx('coins');renderTrade();return}if(b.dataset.doc&&TRADE){TRADE.note=docTreat(TRADE.n);sfx('coins');renderTrade();return}if(TRADE&&b.dataset.a)tradeAct(b.dataset.a,+b.dataset.r)});
 // every townsperson carries a pack: food, a bandage or two, and whatever their trade leaves them

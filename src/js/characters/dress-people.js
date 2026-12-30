@@ -320,9 +320,11 @@ function cell(q,S){EYES=[];if(q.f.zed)return zedCell(q,S);const flip=q.d>4,d=fli
   blit(a,A,m,dx,dy);let off=[m.length>6?m[6]+dx:0,m.length>6?m[7]+dy:bob],ov=null;if(m.length>8){ov=fresh();blit(ov,A,A.o[m[8]],dx,dy)}
   const bk=q.d+'|'+q.leg;let lb=belts.get(bk);if(!lb){let l=fresh();blit(l,lg,lg.m[q.d+''+q.leg],0,0);if(flip)l=mirror(l);belts.set(bk,lb=belt(l))}
   if(flip){a=mirror(a);if(ov)ov=mirror(ov);off=[-off[0],off[1]]}
-  const f=flip!==!!q.f.flip?{...q.f,flip}:q.f,hk=q.fid+'|'+q.d+(q.dead?'x':'');let hd=q.nohead?fresh():heads.get(hk);
-  if(!hd){const HS=S.get('heads'),get=n=>{let l=layers.get(n);if(l===undefined){l=null;if(HS.m[n]){l=fresh();blit(l,HS,HS.m[n],0,0)}layers.set(n,l)}return l};hd=head(d,q.dead?{...f,shut:1}:f,get);if(heads.size>400)heads.clear();heads.set(hk,hd)}
+  const f=flip!==!!q.f.flip?{...q.f,flip}:q.f,hk=q.fid+'|'+q.d+(q.dead?'x':'');let hd=q.own?null:q.nohead?fresh():heads.get(hk);
+  if(q.own){hd=flip?mirror(q.hd):q.hd}
+  else if(!hd){const HS=S.get('heads'),get=n=>{let l=layers.get(n);if(l===undefined){l=null;if(HS.m[n]){l=fresh();blit(l,HS,HS.m[n],0,0)}layers.set(n,l)}return l};hd=head(d,q.dead?{...f,shut:1}:f,get);if(heads.size>400)heads.clear();heads.set(hk,hd)}
   let r=dress(a,d,off,f,hd,q.nohead?null:ov,lb,q.id!=='fists'||!!q.up);if(flip)r=mirror(r);
+  if(q.lut&&q.lut.length){const m=new Map(q.lut);for(let i=0;i<N;i++){const v=m.get(r[i]);if(v!==undefined)r[i]=v}}
   for(let k=0;k<(q.sink||0);k++){const y=SINK[k%SINK.length];r.copyWithin(W,0,y*W);r.fill(-1,0,W)}
   return r}
 // the numbers become a picture's bytes: most fit a smaller one, a long gun held out needs the whole cell
