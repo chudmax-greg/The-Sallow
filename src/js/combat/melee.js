@@ -94,7 +94,7 @@ function resolveMeleeContact(atk){
   if(!atk||atk.resolved)return;atk.resolved=true;const w=atk.weapon;if(!w||meleeBroken(w))return;
   const x=P.x,y=P.y,wear=meleeWear(w);let hit=false;
   for(const z of [...Z]){if(!Z.includes(z)||atk.hitZ.has(z))continue;if(!meleeContact(x,y,atk.aim,atk.reach,atk.arc,z.x,z.y,z.r))continue;if(!los(x,y,z.x,z.y))continue;atk.hitZ.add(z);meleeHit(z,w,Math.atan2(z.y-y,z.x-x),atk.weak,{px:x,py:y,aim:atk.aim,chg:atk.chg,quick:atk.quick});hit=true}
-  for(const o of [...OUTLAWS]){if(o.dead||atk.hitOutlaws.has(o))continue;const oy=o.y-24;if(!meleeContact(x,y,atk.aim,atk.reach,atk.arc,o.x,oy,13))continue;if(!los(x,y,o.x,oy))continue;atk.hitOutlaws.add(o);hitOutlaw(o,w.dmg*wear.dmg*(atk.weak?.5:1),Math.atan2(oy-y,o.x-x));hit=true}
+  for(const o of [...OUTLAWS]){if(o.dead||atk.hitOutlaws.has(o))continue;const oy=o.y-24;if(!meleeContact(x,y,atk.aim,atk.reach,atk.arc,o.x,oy,13))continue;if(!los(x,y,o.x,oy))continue;atk.hitOutlaws.add(o);flesh(w.id,o.x,o.y,Math.min(1,atk.chg||0),(atk.chg||0)>.6);hitOutlaw(o,w.dmg*wear.dmg*(atk.weak?.5:1),Math.atan2(oy-y,o.x-x));hit=true}
   if(hit){applyWeaponWear(w,'infected');if(atk.chg>.5&&Math.random()<.5&&!meleeBroken(w))applyWeaponWear(w,'infected')}
   else{const env=meleeEnvContact(x,y,atk.aim,atk.reach,atk.arc);if(env){atk.envHit=env;applyEnvImpact(w,atk,env)}
     else if(atk.chg>=CHARGE_CFG.whiffAt||(atk.heavyW&&!atk.quick)){P.stumble=now+CHARGE_CFG.whiffTime;atk.durs[4]+=CHARGE_CFG.whiffRec;sfx(surfOf(P.x,P.y),.9);sfx('zstep',.5);shake=Math.max(shake,2)}}

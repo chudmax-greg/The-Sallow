@@ -35,13 +35,9 @@ const BROKEN_TAG='<em style="font-style:normal;color:#ff8a70;font-weight:700;fon
 function meleeImpactFeedback(w,z,hp0,dmg,crit,chg){chg=chg||0;
   const m=impactProfile(w),mat=weaponMaterial(w),metal=mat==='metal',wood=mat==='wood',heavy=m.weight>=4||['sledge','maul','posthole'].includes(w.id),kill=dmg>=hp0;
   let sh=heavy?6:mat==='blade'?2:3,stop=crit?.07:heavy?.06:.045;
-  if(m.impact==='pierce'||w.id==='knife'||w.id==='razor'||w.id==='icepick'){sfx('slash',.85,z.x,z.y);if(heavy)sfx('hit',.5,z.x,z.y)}
-  else if(m.impact==='cut'||mat==='blade'){sfx('slash',1,z.x,z.y);if(m.weight>=2.5||w.dmg>=30){sfx('thunk',.45,z.x,z.y);stop=Math.max(stop,.05)}}
-  else if(heavy){sfx('hit',1,z.x,z.y);sfx('crunch',.5,z.x,z.y);sfx('bash',.5,z.x,z.y);stop=Math.max(stop,.07)}
-  else if(metal){sfx('hit',.95,z.x,z.y);sfx('clink',.45,z.x,z.y);sh=3}
-  else{sfx('hit',.85,z.x,z.y);sfx('thunk',.4,z.x,z.y);sh=2.5}
-  if(crit||kill)sfx('crunch',kill?.9:.75,z.x,z.y);
-  stop=Math.max(stop,.035+(m.weight||1.5)*.008)+chg*.06;sh+=chg*4+(m.weight||1.5)*.4;if(chg>.6){sfx('thud',.9,z.x,z.y);sfx('crunch',.6,z.x,z.y)}
+  if(heavy)stop=Math.max(stop,.07);else if((m.impact==='cut'||mat==='blade')&&(m.weight>=2.5||w.dmg>=30))stop=Math.max(stop,.05);else if(metal)sh=3;
+  flesh(w.id,z.x,z.y,Math.min(1,chg+(heavy?.3:0)),crit||kill||chg>.6);   // see audio/combat-cues.js
+  stop=Math.max(stop,.035+(m.weight||1.5)*.008)+chg*.06;sh+=chg*4+(m.weight||1.5)*.4;if(chg>.6)sfx('thud',.6,z.x,z.y)
   z.flashT=now+.08;hitStop=Math.max(hitStop,Math.min(.15,stop));shake=Math.max(shake,kill?Math.max(sh,4.5):sh);
   const pc=heavy?6:crit||kill?4:2;for(let i=0;i<pc;i++){const a=Math.atan2(z.y-P.y,z.x-P.x)+(Math.random()-.5)*1.3,sp=R(25,90);parts.push({x:z.x+R(-4,4),y:z.y-R(10,28),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-20,l:R(.18,.35),c:metal&&Math.random()<.5?'#f0c27a':wood?'#b09060':'#8a8578',glow:metal&&Math.random()<.35?1:0})}
 }

@@ -94,18 +94,18 @@ function infResolveAttack(z,t,cfg,kind){
     sfx('whoosh',1,z.x,z.y);return;
   }
   const hit=infAttackContact(z,t,cfg);
-  sfx(kind==='heavy'?'swingH':'swing',kind==='grab'?.7:1,z.x,z.y);if(kind!=='grab')cue('blow',z,{rate:kind==='heavy'?.8:1});
+  sfx(kind==='heavy'?'swingH':'swing',kind==='grab'?.7:1,z.x,z.y);
   if(!hit){if(isP)fl2(z,'WHIFF','#958c7c')}
   else if(isP){
     if(kind==='grab'){
       if(P.iframe>0)floatAt(P.x,P.y-84,'DODGED','#d8cfbd');else startGrab(z);
     }else{
       const a=Math.atan2(t.y-z.y,t.x-z.x),base=infBaseDamage(z,cfg,kind);
-      HITBY=z.weapon&&infArmOk(z)&&(kind==='heavy'||kind.startsWith('armed'))?'armed_'+z.weapon:kind;hurtPlayer(zDmg(z,base)*(kind==='heavy'||kind.startsWith('armed')?1.35:1),a,false,cfg.impact);HITBY=null;
+      HITBY=z.weapon&&infArmOk(z)&&(kind==='heavy'||kind.startsWith('armed'))?'armed_'+z.weapon:kind;FLESHBY=deadHits(z,kind);hurtPlayer(zDmg(z,base)*(kind==='heavy'||kind.startsWith('armed')?1.35:1),a,false,cfg.impact);HITBY=null;FLESHBY=null;
       if(cfg.heavy){shake=Math.max(shake,z.kind==='brute'?8:7);hitStop=Math.max(hitStop,.05)}
     }
   }else if(kind!=='grab'){
-    const dmg=zDmg(z,infBaseDamage(z,cfg,kind)),a=Math.atan2(t.y-z.y,t.x-z.x);
+    const dmg=zDmg(z,infBaseDamage(z,cfg,kind)),a=Math.atan2(t.y-z.y,t.x-z.x);flesh(deadHits(z,kind),t.x,t.y,kind==='heavy'?1:.3,kind==='heavy');
     if(OUTLAWS.includes(t))hitOutlaw(t,dmg,a,z);else if(HUNTERS.includes(t))hurtHunter(t,dmg,a);else if(VAGRANTS.includes(t))hurtVagrant(t,dmg,a);else if(ARRIVE.list.includes(t))hurtArrival(t,dmg,a);else{HITBY=z.weapon&&infArmOk(z)?'armed_'+z.weapon:kind;hurtNPC(t,dmg,a,true);HITBY=null}
   }
   z.lastK=kind;z.atkK=null;z.atkD=null;z.atkTarget=null;

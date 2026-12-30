@@ -91,7 +91,7 @@ function heartTick(dt){let c=0,near=1e9;for(const z of Z){if(z.dormant||z.state!
 const surfOf=(x,y)=>{const t=tAt(x/TS|0,y/TS|0);return t===T.FLOOR||t===T.DOOR?'step_wood':t===T.ROAD||t===T.CAR?'step_road':t===T.DIRT||t===T.FIELD?'step_dirt':t===T.CROP?'step_crop':t===T.RAIL?'step_gravel':isTall(x,y)?'step_crop':'step_grass'};
 let lastHourT=null;
 function audioTick(dt){if(!AC||MUTED)return;
-  heartTick(dt);cueLoad();
+  heartTick(dt);cueLoad();fightGroan();
   const indoor=bIdx[idx(clamp(P.x/TS|0,0,MW-1),clamp(P.y/TS|0,0,MH-1))]>=0;
   atmoTick(dt);
   const dF=Math.hypot(FIRE.x-P.x,FIRE.y-P.y);if(dF<450&&!P.lvl&&Math.random()<dt*7)sfx('crackle',1,FIRE.x,FIRE.y);
@@ -101,7 +101,7 @@ function audioTick(dt){if(!AC||MUTED)return;
   if(Math.random()<dt*.22){const c=Z.filter(z=>!z.dormant&&z.state!=='chase'&&z.state!=='shadow'&&Math.abs(z.x-P.x)<950&&Math.abs(z.y-P.y)<950);if(c.length)sfx('moan',rnd(.6,1),...(z=>[z.x,z.y])(c[Math.random()*c.length|0]))}
   // footsteps: yours, the dead's (a dragging shuffle), townsfolk
   if(!P.dead){const m=Math.hypot(P.x-(P._sx??P.x),P.y-(P._sy??P.y));P._sx=P.x;P._sy=P.y;P._sw=(P._sw||0)+m;const run=m>dt*190;if(P._sw>(run?40:30)){P._sw=0;{const sf=surfOf(P.x,P.y);sfx(sf,run?.55:.32);if(sf==='step_wood')boardCreak(P.x,P.y,0)}}}
-  let zs=0;for(const z of Z){if(z.dormant||Math.abs(z.x-P.x)>300||Math.abs(z.y-P.y)>300)continue;const m=Math.hypot(z.x-(z._sx??z.x),z.y-(z._sy??z.y));z._sx=z.x;z._sy=z.y;z._sw=(z._sw||0)+m;if(cueStep(z))continue;if(z._sw>44&&zs<4){z._sw=0;zs++;sfx('zstep',.8,z.x,z.y);if(surfOf(z.x,z.y)==='step_wood')boardCreak(z.x,z.y,1)}}
+  let zs=0;for(const z of Z){if(z.dormant||Math.abs(z.x-P.x)>300||Math.abs(z.y-P.y)>300)continue;const m=Math.hypot(z.x-(z._sx??z.x),z.y-(z._sy??z.y));z._sx=z.x;z._sy=z.y;z._sw=(z._sw||0)+m;if(footDown(z)&&zs<4){zs++;if(inRush(z))cue('rush',z);else sfx('zstep',.8,z.x,z.y);if(surfOf(z.x,z.y)==='step_wood')boardCreak(z.x,z.y,1)}}
   for(const n of G){if(Math.abs(n.x-P.x)>260||Math.abs(n.y-P.y)>260)continue;const m=Math.hypot(n.x-(n._sx??n.x),n.y-(n._sy??n.y));n._sx=n.x;n._sy=n.y;n._sw=(n._sw||0)+m;if(n._sw>32){n._sw=0;sfx(surfOf(n.x,n.y),.3,n.x,n.y);if(!n.settlement&&surfOf(n.x,n.y)==='step_wood')boardCreak(n.x,n.y,1)}}
   if(P.action&&P.action.kind==='search'){P._rt=(P._rt||0)-dt;if(P._rt<=0){P._rt=rnd(.14,.26);sfx('rummage',.8)}}
   // the church bell tolls at six, noon and six

@@ -17,7 +17,7 @@
 - Path-finding covers at most 250 tiles in any direction from the start.
 - Group movement of the dead (flanking, cutting off a circle, bursts) is in `zombies/pack.js` and runs the same way for the player and for NPCs. Running away in a straight line must always work on anything that is not a runner.
 - Losing the dead is `zombies/search.js`. They may only use what they saw and heard, never where the player really is. A lit lantern gets you found; creeping off crouched in the dark usually works.
-- Combat sounds are `audio/combat-cues.js`, one sound per meaning. Do not reuse them for anything else. They are made by `tools/sound/combat_cues.py`; never add downloaded sounds.
+- Combat sounds are `audio/combat-cues.js`: warnings mean one thing each, landings are picked by weapon from `FLESH` and never repeat. A new melee weapon needs a line there. Steps play on the drawn footfall. Sounds are made by `tools/sound/combat_1.py` to `_4.py` (they were run in a scratch folder: fix the paths first); never add downloaded sounds.
 - `daylight()` is 0 at night and 1 at midday. `render.js` uses it for the light.
 - Never set `P.hp` to 100 or cap it at 100. Wounds lower the ceiling: use `hpCap()`.
 - `SCARCE` in `economy/trade.js` lists goods people hoard (food and water). Shops and the market hold back stock and discounts on them.
