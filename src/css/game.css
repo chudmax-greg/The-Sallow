@@ -108,7 +108,7 @@ button:hover{background:#221d19;border-color:#fff}button:focus-visible{outline:2
 .mmFoot{display:flex;justify-content:flex-end;margin-top:16px}
 @media (prefers-reduced-motion:reduce){.mmGlow{opacity:.86}.mmFlame{opacity:.8}}
 /* ---------- county map ---------- */
-.hudbtn{position:fixed;right:14px;top:14px;z-index:4;min-height:36px;padding:0 12px;border:1px solid #6b6355;background:rgba(6,5,5,.9);color:#d8cfbd;font:600 14px "Pixelify Sans",monospace;cursor:pointer;box-shadow:inset 0 0 0 3px #14110f;letter-spacing:.02em}
+.hudbtn{position:fixed;right:14px;top:14px;z-index:4;min-height:28px;padding:0 10px;border:1px solid rgba(107,99,85,.45);background:rgba(6,5,5,.72);color:#d8cfbd;font:600 13px "Pixelify Sans",monospace;cursor:pointer;letter-spacing:.02em}
 .hudbtn:hover{background:#221d19;border-color:#c9bfa9}
 .hudbtn kbd{font:inherit;color:#958c7c;margin-left:5px}
 .hudbtn[hidden]{display:none}

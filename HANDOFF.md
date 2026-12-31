@@ -242,3 +242,11 @@ Mayor Abram Quill; banker Harlan Whitcomb; grocer Merrit Shaw and clerk Lorna Fi
 4. Give him `The Sallow.exe` by itself.
 5. Commit and push to `main` on GitHub.
 6. Add a section to `ART_HANDOFF.md` describing the batch.
+
+---
+
+## Look test (30 December 2026, branch `look-test`)
+
+A test of one street, not merged anywhere. Settings are in `LOOK2` at the top of `render/post.js`.
+- **Everywhere:** glow around flame light (`bloomInit`/`bloomRun`), warm lantern and lamp color (`render.js`), soft edges on what you can't see (`vision.js`) and on lantern light (`softLamp`), less grain, people readable in shade, smaller boxes (`drawSmallHUD`, windows 640x560 and up).
+- **Hollow Creek only:** new street ground (`inLook`, `groundKind`, `rough`, `lookPixel` in `ground.js`): ragged edges, missing bricks, a curb. Paint only: the map and saves are unchanged. To use it elsewhere, widen `inLook`.

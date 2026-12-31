@@ -1,4 +1,9 @@
 // ---------- render ----------
+// your own lantern's reach, drawn small and stretched so the edge it leaves on the dark is soft
+const LAMPC=document.createElement('canvas'),LAMPG=LAMPC.getContext('2d');
+function softLamp(poly,px,py,R0,a){const q=4,n=Math.ceil(R0*2/q)+8,ox=px-R0-16,oy=py-R0-16;if(LAMPC.width!==n+8){LAMPC.width=LAMPC.height=n+8}const g=LAMPG;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,n+8,n+8);g.setTransform(1/q,0,0,1/q,-ox/q,-oy/q);
+  g.save();g.beginPath();for(let k=0;k<poly.length;k+=2){const X=poly[k]-cx,Y=poly[k+1]-cy;k?g.lineTo(X,Y):g.moveTo(X,Y)}g.closePath();const f=g.createRadialGradient(px,py,0,px,py,R0);f.addColorStop(0,`rgba(0,0,0,${a})`);f.addColorStop(.5,`rgba(0,0,0,${a*.78})`);f.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=f;g.fill();g.restore();
+  lx.save();lx.imageSmoothingEnabled=true;lx.drawImage(LAMPC,ox,oy,(n+8)*q,(n+8)*q);lx.restore()}
 let vX=0,vY=0;   // the world spot at the top left of the window
 function render(){zoomTick();sprBudget=performance.now()+4;buildLights();
   const vw=LW,vh=LH,mx=(LW-ZW)/2,my=(LH-ZH)/2,ww=MW*TS,wh=(P.lvl?MH:MH_W)*TS;
@@ -84,14 +89,19 @@ function render(){zoomTick();sprBudget=performance.now()+4;buildLights();
   const DL=daylight()*wxLight(),inDoors=pB>=0||!!P.lvl,FK=LTN.k();SUN_C=FK>DL?'150,176,214':'190,140,72';lampsTick();lx.globalCompositeOperation='source-over';lx.clearRect(0,0,LW,LH);lx.fillStyle=`rgba(${4+14*DL|0},${6+16*DL|0},${12+18*DL|0},${(.97-(inDoors?.5-SHADE.room:.75)*DL)*(1-FK*(inDoors?.22:.93))})`;lx.fillRect(0,0,LW,LH);lx.globalCompositeOperation='destination-out';
   const flick=Math.sin(now*7)*5+Math.random()*4,lowF=P.fuel<15?.55+.45*P.fuel/15-(Math.random()<.06?.2:0):1,LR=P.lampOn?(236+flick)*lowF:78;let poly=null;
   const cut=(x,y,rr,a,soft=.55)=>{const g=lx.createRadialGradient(x,y,0,x,y,rr);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(soft,`rgba(0,0,0,${a*.78})`);g.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=g;lx.fillRect(x-rr,y-rr,rr*2,rr*2)};
-  if(!P.dead){const [px,py]=scr(P.x,P.y-12);poly=visPoly(P.x,P.y-12,LR);lx.save();lx.beginPath();for(let k=0;k<poly.length;k+=2){const X=poly[k]-cx,Y=poly[k+1]-cy;k?lx.lineTo(X,Y):lx.moveTo(X,Y)}lx.closePath();lx.clip();cut(px,py,LR,P.lampOn?1:.62,.5);lx.restore();cut(px,py,34,.85,.6)}
+  if(!P.dead){const [px,py]=scr(P.x,P.y-12);poly=visPoly(P.x,P.y-12,LR);softLamp(poly,px,py,LR,P.lampOn?1:.62);cut(px,py,34,.85,.6)}
   const others=nearLights(roofRects);for(const [wx,wy,rr,a,pl] of others){const [x,y]=scr(wx,wy);lx.save();clipLight(lx,pl);offRoofs(lx,pl);cut(x,y,rr,a);lx.restore()}   // render/lamplight.js: every flame stops at walls
   for(const q of roofRects){const [x,y,w,h]=roofBox(q);lx.fillStyle='rgba(0,0,0,.13)';lx.fillRect(x,y,w,h)}   // enough sky on the shingles to tell a roof from the dark
   windowLight(0);
   roomDaylight(Math.max(DL,FK),0);
   // vignette and film grain ride along in the light mask instead of costing their own full-screen passes
-  lx.globalCompositeOperation='destination-out';lx.globalAlpha=.9;lx.drawImage(fogCv,0,0);lx.globalAlpha=1;lx.globalCompositeOperation='source-over';lx.globalAlpha=1-(.6-SHADE.vig)*DL;lx.drawImage(vigC,mx,my,ZW,ZH);lx.globalAlpha=1;if(!grainPat2)grainPat2=lx.createPattern(noiseC,'repeat');lx.save();lx.globalAlpha=.06;lx.translate(R(0,95),R(0,95));lx.fillStyle=grainPat2;lx.fillRect(-96,-96,LW+192,LH+192);lx.restore();
+  lx.globalCompositeOperation='destination-out';lx.globalAlpha=.9;lx.drawImage(fogCv,0,0);lx.globalAlpha=1;lx.globalCompositeOperation='source-over';lx.globalAlpha=1-(.6-SHADE.vig)*DL;lx.drawImage(vigC,mx,my,ZW,ZH);lx.globalAlpha=1;if(!grainPat2)grainPat2=lx.createPattern(noiseC,'repeat');lx.save();lx.globalAlpha=.025;lx.translate(R(0,95),R(0,95));lx.fillStyle=grainPat2;lx.fillRect(-96,-96,LW+192,LH+192);lx.restore();
   if(!CHEAT.bright)lc.drawImage(lightC,0,0);if(!(pB>=0||P.lvl)){drawFogWash(lc,LW,LH);drawRain(lc,LW,LH);flashWash(FK)}   /* rain falls over everything outdoors, after the light */
+  // flame colors what it falls on instead of only uncovering it
+  {const dye=(x,y,rr,a)=>{const g=lc.createRadialGradient(x,y,0,x,y,rr);g.addColorStop(0,`rgba(255,170,86,${a})`);g.addColorStop(.45,`rgba(232,136,62,${a*.8})`);g.addColorStop(1,'rgba(150,60,20,0)');lc.fillStyle=g;lc.fillRect(x-rr,y-rr,rr*2,rr*2)},trace=(p)=>{lc.beginPath();for(let k=0;k<p.length;k+=2){const X=p[k]-cx,Y=p[k+1]-cy;k?lc.lineTo(X,Y):lc.moveTo(X,Y)}lc.closePath();lc.clip()},NK=1-.9*DL;
+    lc.save();lc.globalCompositeOperation='overlay';
+    if(poly&&P.lampOn){const [px,py]=scr(P.x,P.y-12);lc.save();trace(poly);dye(px,py,LR,LOOK2.lampWarm*NK);lc.restore()}
+    for(const [wx,wy,rr,a,pl] of others){const [x,y]=scr(wx,wy);lc.save();clipLight(lc,pl);offRoofs(lc,pl);dye(x,y,rr,LOOK2.flameWarm*a*NK);lc.restore()}lc.restore()}
   lc.save();lc.globalCompositeOperation='lighter';
   roomDaylight(Math.max(DL,FK),1);windowLight(1);
   const glow=(x,y,rr,c)=>{const g=lc.createRadialGradient(x,y,0,x,y,rr);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');lc.fillStyle=g;lc.fillRect(x-rr,y-rr,rr*2,rr*2)};

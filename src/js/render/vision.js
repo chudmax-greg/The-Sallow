@@ -18,13 +18,13 @@ function drawZombieV(z){const d=Math.hypot(z.x-P.x,z.y-P.y),clear=seesClear(z.x,
   const [X,Y]=scr(s.wx,s.wy);lc.save();lc.globalAlpha=.8*(1-age/T);lc.filter='grayscale(.7) brightness(.55)';lc.drawImage(s.img,X+s.dx,Y+s.dy,s.w,s.h);lc.restore()}
 function drawIfSeen(e,f){if(seesClear(e.x,e.y))f()}
 // the shade over everything you can't see from where you stand
-function drawOcclusion(cx,cy){if(!VPOLY)return;if(OCC_C.width!==LW||OCC_C.height!==LH){OCC_C.width=LW;OCC_C.height=LH}
+function drawOcclusion(cx,cy){if(!VPOLY)return;const q=LOOK2.soft,ow=Math.ceil(LW/q),oh=Math.ceil(LH/q);if(OCC_C.width!==ow||OCC_C.height!==oh){OCC_C.width=ow;OCC_C.height=oh}OCC.setTransform(1/q,0,0,1/q,0,0);   // drawn small and stretched, so its edges come out soft
   const DL=daylight(),a=SHADE.occ*(.7+.3*DL);
   OCC.globalCompositeOperation='source-over';OCC.clearRect(0,0,LW,LH);OCC.fillStyle=`rgba(8,8,12,${a.toFixed(3)})`;OCC.fillRect(0,0,LW,LH);
   OCC.globalCompositeOperation='destination-out';OCC.beginPath();const ox=P.x-cx,oy=P.y-12-cy;
   for(let k=0;k<VPOLY.length;k+=2){let X=VPOLY[k]-cx,Y=VPOLY[k+1]-cy;const dx=X-ox,dy=Y-oy,L=Math.hypot(dx,dy)||1;X+=dx/L*26;Y+=dy/L*26;k?OCC.lineTo(X,Y):OCC.moveTo(X,Y)}
   OCC.closePath();OCC.fillStyle='#000';OCC.fill();
   if(VPOLY.front)for(const b of VPOLY.front.keys()){const y0=b.y*TS-104-b.up-150-cy,y1=(b.y+b.h)*TS-cy;OCC.fillRect(b.x*TS-18-cx,y0,b.w*TS+36,y1-y0)}   // every tall front you can see is lit whole, up to its ridge, not as a fan
-  lc.save();lc.setTransform(RS,0,0,RS,0,0);lc.drawImage(OCC_C,0,0);lc.restore()}
+  lc.save();lc.setTransform(RS,0,0,RS,0,0);lc.imageSmoothingEnabled=true;lc.imageSmoothingQuality='high';lc.drawImage(OCC_C,0,0,OCC_C.width*q,OCC_C.height*q);lc.restore()}
 // how frightened the picture should look, 0..1
 const fearLevel=()=>CHEAT.nofear||P.dead?0:clamp(Math.max(DGR.lv*1.1-.12,HB.lv*.9-.1),0,1);

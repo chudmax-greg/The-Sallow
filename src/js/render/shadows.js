@@ -7,7 +7,7 @@
 const SHADES={Off:{sun:0,occ:.5,room:0,toe:0,vig:0},Darker:{sun:.45,occ:.62,room:.07,toe:.25,vig:.1},Deep:{sun:.64,occ:.78,room:.16,toe:.5,vig:.25},Black:{sun:.8,occ:.92,room:.26,toe:.8,vig:.4}};
 let shadeName='Deep';const SHADE={...SHADES.Deep};
 function setShade(n){shadeName=n;Object.assign(SHADE,SHADES[n])}
-const SH_THINGS=.75;   // people and weeds in the shade go this much of the way dark, so you can still just make them out
+const SH_THINGS=.55;   // people and weeds in the shade go this much of the way dark, so you can still just make them out
 const SHC=document.createElement('canvas'),sg=SHC.getContext('2d');let shCam=[0,0],shAny=null,shK=0;
 // lay a standing picture down on the ground: sx, sy = how far the shadow runs for every pixel of height
 function layDown(im,x,y,w,h,fy,sx,sy){sg.setTransform(1,0,-sx,-sy,sx*fy,fy*(1+sy));sg.drawImage(im,x,y,w,h);sg.setTransform(1,0,0,1,0,0)}
