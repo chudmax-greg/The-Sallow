@@ -2,9 +2,14 @@
 // Running away in a straight line always works on anything that isn't a runner: no burst, no cutting off, no extra speed
 // pace: how fast a fight runs. 1 is what it was; lower is slower. prep is how long they take to swing, gap how long until the same one tries again
 const PACE={move:.86,runner:.92,prep:1.18,gap:1.35};
-const PACK_CFG={range:340,wideR:105,wideMul:1.2,pressDist:60,pairArc:.7,bait:2.4,backMul:1.38,roleHold:1.1,burstMul:1.4,burstDur:.8,burstCd:3.6,backAngle:1.9,behindPrep:1.25,sampleGap:.12,sampleSpan:2.6,ring:98,tooNear:66,walkUp:.82,roundMul:1,rush:1.9,rushMul:1.12,wait:{1:1.1,2:2.2,3:3.4},
+// flank: how hard they work for an angle on you (1 is the tuned default; lower softens every flanking number at once)
+const PACK_CFG={flank:1,resetMax:2,range:340,wideR:105,wideMul:1.3,pressDist:60,pairArc:.7,bait:2.4,backMul:1.38,roleHold:1.1,burstMul:1.4,burstDur:.8,burstCd:3.6,backAngle:1.9,behindPrep:1.25,sampleGap:.12,sampleSpan:2.6,ring:98,tooNear:66,walkUp:.82,roundMul:1,rush:1.9,rushMul:1.12,wait:{1:1.4,2:2.6,3:3.6},
   // by z.iq: how far round it goes, how long it dithers first, how long it keeps trying before it just comes at you
-  skill:{1:{turn:.3,arc:1.15,delay:.9,give:4},2:{turn:.45,arc:1.8,delay:.4,give:4.6},3:{turn:.6,arc:2.4,delay:.1,give:5}}};
+  skill:{1:{turn:.45,arc:1.55,delay:.6,give:6},2:{turn:.65,arc:2.2,delay:.25,give:7},3:{turn:.85,arc:2.7,delay:.05,give:8}}};
+// which way somebody is looking: the player's aim, a townsperson's facing. The flank is worked out from this, not from where the others stand
+// is another one already out of your sight, at your side or your back? Then this one being looked at is the moment to go, not to back off
+function packCovered(z,t,fa){for(const o of Z){if(o===z||o.tgt!==t||o.state!=='chase'||o.dormant||o.grabbing||o.downT>0)continue;if(Math.hypot(o.x-t.x,o.y-t.y)>PACK_CFG.ring+70)continue;if(Math.abs(angDiff(Math.atan2(o.y-t.y,o.x-t.x),fa))>1.6)return true}return false}
+const packFace=t=>t===P?P.aim:t.aim!=null?t.aim:t.dir!=null?t.dir:null;
 const packTrail=new WeakMap(),packNow=new WeakMap();
 // how somebody has been moving lately: going round in a loop, getting clean away, or neither
 function packMotion(t){let m=packTrail.get(t);if(!m){m={s:[],at:-1,w:0,vx:0,vy:0,loop:false,away:false,sp:0};packTrail.set(t,m)}
@@ -51,7 +56,7 @@ function packMove(z,t,d,base){const o=packPlan(z,t,d,base);z.pkRole=o?o.role:nul
 function packPlan(z,t,d,base){if(d>PACK_CFG.range||z.crawler||z.grabbing)return null;
   const g=packGroup(t),m=g.m,iq=z.iq||2,sk=PACK_CFG.skill[iq]||PACK_CFG.skill[2],out={x:t.x,y:t.y,m:1,role:'press'};
   if(g.away){z.pkBurst=0;z.pkWide=0;z.pkIn=0;return null}
-  if(z.pkT!==t){z.pkT=t;z.pkWide=0;z.pkGo=0;z.pkIn=0;z.pkRing=0;z.pkSaid=0}
+  if(z.pkT!==t){z.pkT=t;z.pkWide=0;z.pkGo=0;z.pkIn=0;z.pkRing=0;z.pkSaid=0;z.pkReset=0}
   const fast=z.kind==='runner',rush=(z.pkGo||0)>now;
   // the burst is only for a group closing on somebody who is running it round in circles
   if(!fast&&g.n>1){if(m.loop&&d>z.r+20&&now>(z.pkBurstCd||0)){z.pkBurst=now+PACK_CFG.burstDur;z.pkBurstCd=now+PACK_CFG.burstDur+PACK_CFG.burstCd*(iq===1?1.5:iq===3?.8:1);packHeard(z)}
@@ -72,15 +77,23 @@ function packPlan(z,t,d,base){if(d>PACK_CFG.range||z.crawler||z.grabbing)return 
     if(!lone&&!ready&&el<PACK_CFG.bait){if(d<PACK_CFG.ring-12){const a=Math.atan2(z.y-t.y,z.x-t.x)+z.pkSide*.25,x=z.x+Math.cos(a)*44,y=z.y+Math.sin(a)*44;if(passZ(x/TS|0,y/TS|0)&&los(z.x,z.y,x,y)){z.pkHold=now;out.x=x;out.y=y;out.m=1.05;out.role='round';return out}}}
     else if(el>.35&&(d<PACK_CFG.tooNear||packGap(t,z))||ready&&el>.35||el>z.pkWait){if(!lone)packNow.get(t).go=now;return go()}
     if(now>z.pkStep){z.pkStep=now+.85;packHeard(z)}
-    const p=packRound(z,t,d,hurt&&iq>1?PACK_CFG.ring+30:PACK_CFG.ring,z.pkSide*(lone?sk.turn:.16));
+    // alone, it goes round the way that takes it out of your sight: away from where you are looking. Dead ahead, it keeps the way it was going
+    if(lone){const fa=packFace(t);if(fa!=null){const off=angDiff(Math.atan2(z.y-t.y,z.x-t.x),fa);if(Math.abs(off)>.15)z.pkSide=Math.sign(off)}}
+    const p=packRound(z,t,d,hurt&&iq>1?PACK_CFG.ring+30:PACK_CFG.ring,z.pkSide*(lone?sk.turn*PACK_CFG.flank:.16));
     if(!p){z.pkSide*=-1;z.pkFlip=(z.pkFlip||0)+1;if(z.pkFlip>2){z.pkFlip=0;return go()}out.m=.4;return out}
     out.x=p.x;out.y=p.y;out.m=lone?PACK_CFG.roundMul:.5;out.role='round';return out}
   // going wide: it hangs back, then round the side at a distance, then waits for the word
   z.pkWide=z.pkWide||now;const el=now-z.pkWide;if(el<sk.delay){out.m*=.45;return out}   // hangs back a moment while it makes up its mind: this is what you see before it peels off
-  const a=Math.atan2(z.y-t.y,z.x-t.x),want=g.pa+z.pkSide*Math.min(2.8,sk.arc+(g.n===2?PACK_CFG.pairArc:0)),   // one of a pair goes right round behind you
-    left=angDiff(want,a);
+  // it goes for your side or your back: measured from where you are looking, not from the one in front. One of a pair goes right round behind you
+  const a=Math.atan2(z.y-t.y,z.x-t.x),fa=packFace(t),front=fa!=null?fa:g.pa,arc=Math.min(2.9,sk.arc*PACK_CFG.flank+(g.n===2?PACK_CFG.pairArc:0)),far=s=>Math.abs(angDiff(front+s*arc,a));
+  if(now-(z.pkSideAt||-9)>1&&far(-z.pkSide)+.5<far(z.pkSide)){z.pkSide*=-1;z.pkSideAt=now}   // you turned: the other way round is quicker now
+  const want=front+z.pkSide*arc;let left=angDiff(want,a);
+  // it got there and you turned to face it: it does not stand and wait to be hit, it goes round again (a couple of times, then it just comes)
+  const cov=fa!=null&&packCovered(z,t,fa),faced=fa!=null&&Math.abs(angDiff(a,fa))<1.2;
+  if(cov&&faced&&d<PACK_CFG.ring+50)return go();   // the pincer: you turned to this one, so the other has your back
+  if(z.pkIn&&Math.abs(left)>.9&&d>PACK_CFG.tooNear&&!cov&&(z.pkReset||0)<PACK_CFG.resetMax){z.pkIn=0;z.pkReset=(z.pkReset||0)+1;z.pkWide=now-sk.delay;z.pkStep=0}
   if(z.pkIn||Math.abs(left)<.3){if(!z.pkIn)z.pkIn=now;if(packGap(t,z)||d<PACK_CFG.tooNear||now-z.pkIn>.7||now-(g.word||-9)<1.2)return go();out.role='round';const p=packRound(z,t,d,PACK_CFG.ring,0);if(p){out.x=p.x;out.y=p.y;out.m=.6}return out}
-  if(el>sk.delay+sk.give)return go();
+  if(now-z.pkWide>sk.delay+sk.give)return go();
   if(!z.pkSaid){z.pkSaid=1;packHeard(z)}if(now>(z.pkStep||0)){z.pkStep=now+.7;packHeard(z)}
   const p=packRound(z,t,d,clamp(d,PACK_CFG.wideR,190),clamp(left,-.7,.7));
   if(!p){z.pkSide*=-1;if(++z.pkFlip>2){z.pkFlip=0;return go()}return out}
