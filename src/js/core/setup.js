@@ -22,7 +22,7 @@ function zoomTick(){const t=performance.now(),dt=Math.min(.05,(t-VIEW.t)/1000);V
 addEventListener('resize',resize);resize();
 
 const TS=32,MW=3520,MH_W=1664,MH=MH_W+160,STRIP_Y0=MH_W+24,TOWN_W=120,TOWN_H=1570,GOAL=60;
-const T={GROUND:0,ROAD:1,FLOOR:2,WALL:3,DOOR:4,OUT:5,PAL:6,CAR:7,TREE:8,DIRT:9,FIELD:10,CROP:11,FENCE:12,RAIL:13,STRUCT:14,VOID:15};
+const T={GROUND:0,ROAD:1,FLOOR:2,WALL:3,DOOR:4,OUT:5,PAL:6,CAR:7,TREE:8,DIRT:9,FIELD:10,CROP:11,FENCE:12,RAIL:13,STRUCT:14,VOID:15,WATER:16,FORD:17,BRIDGE:18};
 const DX=[1,-1,0,0,1,1,-1,-1],DY=[0,0,1,-1,1,-1,1,-1];
 let seed=1977;
 function rng(){seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
@@ -41,13 +41,13 @@ function addCont(o){containers.push(o);CTILE.add(o.ty*MW+o.tx)}
 function addDeco(o){decos.push(o);DTILE.add(o.ty*MW+o.tx)}
 function nearCont(x,y){for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)if(CTILE.has((y+oy)*MW+(x+ox)))return true;return false}
 // Warwick: the walled settlement on the east end. SAFE marks every tile inside the palisade (and its gate mouths); zombies treat it as solid.
-const WX0=56,WY0=1580,WX1=146,WY1=1620,TWX0=WX0-12,TWY0=WY0-14,TWX1=WX1+22,TWY1=WY1,RAIL_Y=WY1+8,HWX=[900,1800,2700,3490],HWY=[320,900,1300,WY0-90],SAFE=new Uint8Array(MW*MH),COB=new Uint8Array(MW*MH),BROKEN=new Set(),WALL_REPAIRS=[],decos=[],PROPS=[],gardenRows=Array.from({length:MH},()=>[]);
+const WX0=56,WY0=1580,WX1=146,WY1=1620,TWX0=WX0-12,TWY0=WY0-14,TWX1=WX1+22,TWY1=WY1,RAIL_Y=WY1+8,HWX=[],HWY=[WY0-90],SAFE=new Uint8Array(MW*MH),COB=new Uint8Array(MW*MH),BROKEN=new Set(),WALL_REPAIRS=[],decos=[],PROPS=[],gardenRows=Array.from({length:MH},()=>[]);
 const STAIRS=[],UPZ=[],BREACH={on:false,pt:null,at:null,clearT:0,infest:0},FIRE={x:(WX0+31)*TS+16,y:(WY0+17)*TS+10},
   // where Warwick is. While the county is being made this is the old site, which everything was laid out around; world/new-warwick.js then moves it. Anything that runs in play reads TOWN, never WX0
   TOWN={x0:TWX0,y0:TWY0,x1:MW,y1:WY1,cx:WX0+26,cy:WY0},nearW=(x,y,w=0,h=0)=>x+w>=TOWN.x0-8&&x<=TOWN.x1+8&&y+h>=TOWN.y0-9&&y<=TOWN.y1+10;
 const tAt=(x,y)=>(x<0||y<0||x>=MW||y>=MH)?T.WALL:map[idx(x,y)];
 const wallish=t=>t===T.WALL||t===T.DOOR||t===T.PAL;
-function solidT(x,y,forZ,sight){const t=tAt(x,y);if(t===T.WALL||t===T.PAL||t===T.CAR||t===T.TREE||t===T.STRUCT||t===T.VOID)return true;if(t===T.FENCE)return !sight;if(t===T.DOOR&&!doorOpen[idx(x,y)])return true;return forZ&&(t===T.OUT||(SAFE[idx(x,y)]===1&&!BREACH.on))}
+function solidT(x,y,forZ,sight){const t=tAt(x,y);if(t===T.WALL||t===T.PAL||t===T.CAR||t===T.TREE||t===T.STRUCT||t===T.VOID)return true;if(t===T.FENCE||t===T.WATER)return !sight;if(t===T.DOOR&&!doorOpen[idx(x,y)])return true;return forZ&&(t===T.OUT||(SAFE[idx(x,y)]===1&&!BREACH.on))}
 const solidPt=(x,y)=>solidT(Math.floor(x/TS),Math.floor(y/TS),false,true);
-function passZ(x,y){if(x<0||y<0||x>=MW||y>=MH)return false;if(SAFE[idx(x,y)]&&!BREACH.on||FURNT[idx(x,y)]&2)return false;const t=map[idx(x,y)];return t===T.GROUND||t===T.ROAD||t===T.FLOOR||t===T.DOOR||t===T.DIRT||t===T.FIELD||t===T.CROP||t===T.RAIL}
+function passZ(x,y){if(x<0||y<0||x>=MW||y>=MH)return false;if(SAFE[idx(x,y)]&&!BREACH.on||FURNT[idx(x,y)]&2)return false;const t=map[idx(x,y)];return t===T.GROUND||t===T.ROAD||t===T.FLOOR||t===T.DOOR||t===T.DIRT||t===T.FIELD||t===T.CROP||t===T.RAIL||t===T.FORD||t===T.BRIDGE}
 

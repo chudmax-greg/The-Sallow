@@ -170,6 +170,15 @@ The Freebuff version became the real game on Dec 16. It includes the county map,
 
 ---
 
+### 5.9 Branch `word`, Dec 27: hurting people, and the new county
+- **Hurting people** (`npcs/hurt-people.js`): the player's swings (cursor on them, or already fighting), shots, arrows and bricks hit anyone in `G`. `n.pf` holds how they are dealing with you: fight, run or beg. Killed by the player, a person lies there looking like themselves for 3 to 7 hours (`z.fresh`, `z.riseHr`), then gets up. Anyone in Warwick with a trade or a post is replaced 2 to 4 days later (`HEIRS`, `addHeir`).
+- **Still to come:** who saw it (`peopleSaw` is the empty hook), word passing between people, and what they do about it. Death news is still instant.
+- **The county** (`world/the-land.js`, `world/the-county.js`): every place, road, the river and the railway are laid out by hand in `COUNTY`, `ROADS`, `RIVER` and `RAILWAY`. All buildings outside Warwick and Hollow Creek are placed by `town(...)` from `PLANS`. `MISS` lists anything that did not fit. The old generated towns in `world/towns.js` are no longer called.
+- **New tiles:** `T.WATER` (blocks walking, not sight or shots), `T.FORD` (slow going), `T.BRIDGE`. Roads and banks are painted from distance fields (`ROAD_D`, `RIV_D`), so nothing on a slant looks like stairs. `roadWay()` finds a way by road; the packs use it.
+- The test street is off (`SHOW.on` in `world/more-buildings.js`). Old saves will not load.
+
+---
+
 ## 6. People in Warwick you'll see in code
 
 Mayor Abram Quill; banker Harlan Whitcomb; grocer Merrit Shaw and clerk Lorna Finch; butcher Hollis Pike; barkeep Mae Dunaway; trader Otis Pruitt; carpenter Dale Ward; gunsmith Roman Kessler; doctor Lena Voss; preacher Brother Ezra Cole; printer Cordell Shaw; landlord Prudence Calloway; produce seller Opal Haskins; farmer Amos Haskins; Sgt. Wade Bristow and the watch; Josiah Finch (courier); Gus Tolliver (miller); Hilde Sauer (baker); Cyrus Doane (escort). Farm families: Roy and Della Haskell, Minnie and Gus Sorrel, Levi and Ona Pruett, Cal and Wick Ames, Nora and Pat Doyle.

@@ -95,13 +95,15 @@ function updFlares(dt){for(let i=FLARES.length-1;i>=0;i--){const f=FLARES[i];f.t
 function updProjectiles(dt){updFlares(dt);for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];
   if(p.k==='arrow'){const steps=4;let done=false;for(let s=0;s<steps&&!done;s++){p.x+=p.vx*dt/steps;p.y+=p.vy*dt/steps;
       if(solidPt(p.x,p.y)){if(Math.random()<.75)items.push({x:p.x-Math.cos(p.a)*10,y:p.y-Math.sin(p.a)*10,kind:'arrows',n:1});floatAt(p.x,p.y-24,'thk','#a89a80');sfx('thunk',.6,p.x,p.y);done=true;break}
-      for(const z of Z)if(Math.hypot(z.x-p.x,z.y-p.y)<z.r+3){z.arrows=(z.arrows||0)+(Math.random()<.65?1:0);sfx('arrowhit',1,z.x,z.y);hitZ(z,p.dmg,p.a,40);if(Z.includes(z))z.bleed=Math.min(24,(z.bleed||0)+3);done=true;break}}
+      for(const z of Z)if(Math.hypot(z.x-p.x,z.y-p.y)<z.r+3){z.arrows=(z.arrows||0)+(Math.random()<.65?1:0);sfx('arrowhit',1,z.x,z.y);hitZ(z,p.dmg,p.a,40);if(Z.includes(z))z.bleed=Math.min(24,(z.bleed||0)+3);done=true;break}
+      if(!done)for(const n of G)if(!n.dead&&Math.hypot(n.x-p.x,n.y-p.y)<(n.r||11)+3){sfx('arrowhit',1,n.x,n.y);hitPerson(n,p.dmg,p.a,6);done=true;break}}
     p.life-=dt;if(done||p.life<=0){if(!done&&Math.random()<.6)items.push({x:p.x,y:p.y,kind:'arrows',n:1});projectiles.splice(i,1)}}
   else if(p.k==='flare'){p.t+=dt;const u=Math.min(1,p.t/p.T);p.x=p.sx+(p.tx-p.sx)*u;p.y=p.sy+(p.ty-p.sy)*u;p.h=Math.sin(Math.PI*u)*Math.min(60,p.T*90);
     if(!p.hit)for(const z of Z)if(Math.hypot(z.x-p.x,z.y-p.y)<z.r+6&&p.h<44){p.hit=true;hitZ(z,15,Math.atan2(z.y-p.sy,z.x-p.sx),60);if(Z.includes(z)){z.bleed=Math.min(30,(z.bleed||0)+12);fl2(z,'BURNING','#f08a3a')}break}
     if(u>=1||solidPt(p.x,p.y)){FLARES.push({x:p.x,y:p.y,t:14,pull:0});makeNoise(p.x,p.y,260,true);projectiles.splice(i,1)}}
   else if(p.k==='brick'){p.t+=dt;const u=Math.min(1,p.t/p.T);p.x=p.sx+(p.tx-p.sx)*u;p.y=p.sy+(p.ty-p.sy)*u;p.h=Math.sin(Math.PI*u)*Math.min(70,p.T*120);
     if(!p.hit)for(const z of Z)if(Math.hypot(z.x-p.x,z.y-p.y)<z.r+6&&p.h<44){p.hit=true;hitZ(z,14,Math.atan2(z.y-p.sy,z.x-p.sx),80);if(Z.includes(z)){z.stun=Math.max(z.stun,.6);fl2(z,'STAGGERED','#d8cfbd')}break}
+    if(!p.hit)for(const n of G)if(!n.dead&&Math.hypot(n.x-p.x,n.y-p.y)<(n.r||11)+6&&p.h<44){p.hit=true;sfx('hit',.8,n.x,n.y);hitPerson(n,14,Math.atan2(n.y-p.sy,n.x-p.sx),10);break}
     if(u>=1){makeNoise(p.x,p.y,340,true);floatAt(p.x,p.y-20,'thunk','#cfc6b4');sfx('thunk',1.3,p.x,p.y);if(Math.random()<.5)items.push({x:p.x,y:p.y,kind:'brick'});projectiles.splice(i,1)}}}}
 
 let invDirty=1,invSel=null,invOpen=false;

@@ -4,7 +4,7 @@ let clock=7.5,pathBudget=2;const HOUR=75; // one town hour = 75 seconds on avera
 const DAY_HR=68,NIGHT_HR=(24*HOUR-13*DAY_HR)/11,hourLen=(c=clock)=>c>=6&&c<19?DAY_HR:NIGHT_HR,gameH=dt=>dt/hourLen();
 const within=(h,a,b)=>{a=(a+24)%24;b=(b+24)%24;return a<=b?h>=a&&h<b:h>=a||h<b};
 const fmtClock=h=>{const H=Math.floor(h),m=Math.floor((h-H)*6)*10;return `${(H%12)||12}:${String(m).padStart(2,'0')} ${H<12?'AM':'PM'}`};
-const passN=(x,y)=>{if(x<0||y<0||x>=MW||y>=MH||FURNT[idx(x,y)]&6)return false;const t=map[idx(x,y)];return t===T.GROUND||t===T.ROAD||t===T.FLOOR||t===T.DOOR||t===T.DIRT||t===T.FIELD||t===T.CROP||t===T.RAIL};
+const passN=(x,y)=>{if(x<0||y<0||x>=MW||y>=MH||FURNT[idx(x,y)]&6)return false;const t=map[idx(x,y)];return t===T.GROUND||t===T.ROAD||t===T.FLOOR||t===T.DOOR||t===T.DIRT||t===T.FIELD||t===T.CROP||t===T.RAIL||t===T.FORD||t===T.BRIDGE};
 const wwB=k=>buildings.filter(b=>b.ww&&b.kind===k);
 // a town building by its property name. One building can answer to two (the land office is a desk in the town hall)
 const townB=id=>buildings.find(b=>b.propId===id||b.props&&b.props.includes(id));
@@ -127,6 +127,7 @@ const WANDERS={defend:1,tavern:1,church:1,square:1,garden:1,graves:1,yard:1,stre
 function npcSnap(){for(const n of G){if(n.away||n.lostId||n.following)continue;n.act=n.plan(n,clock);n.goal=spotOf(n,n.act);n.x=n.lx=n.goal.x;n.y=n.ly=n.goal.y;n.path=[];n.needPath=false;n.idleT=R(2,12);if(n.guard)n.onPost=n.act==='post'}
   for(const n of G)if(n.guard&&n.act==='post')n.aim=n.post.face}
 function updNPC(n,dt){
+  if(n.pf&&pfStep(n,dt)){n.lx=n.x;n.ly=n.y;tickAil(n,dt);return}
   if(n.lostId){n.moving=0;if(nearYou(n.x,n.y,400))n.aim=Math.atan2(P.y-n.y,P.x-n.x);return}
   if(n.away){if(n.talkT>0){n.talkT-=dt;return}n.moving=Math.hypot(n.x-n.lx,n.y-n.ly)>.25;n.lx=n.x;n.ly=n.y;tickAil(n,dt);if(!n.dead)awayStep(n,dt);return}
   if(n.escort&&now<n.escort){n.moving=Math.hypot(n.x-n.lx,n.y-n.ly)>.25;n.lx=n.x;n.ly=n.y;if(!n.following)tickAil(n,dt);return}

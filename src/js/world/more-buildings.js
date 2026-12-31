@@ -1,7 +1,7 @@
 // ---------- setting a building from the catalog down on the map ----------
 // placeBuilding(plan name, x, y, {look, life, paint, trim, roofC, wall, mirror, seed, bars, bare}). life picks the furniture (LIVES in world/furnish.js), shops bring their own.
 // It returns the same kind of record as placeHouse, so barricades, kept rooms, loot, solid furniture and lighting treat them alike.
-const STRIP={x:48},STEEL=new Set();   // STEEL: doors that are vault doors
+const STRIP={x:48,y:MH-30},STEEL=new Set();   // STEEL: doors that are vault doors
 function placeBuilding(name,hx,hy,o){const P0=o.mirror?mirrorPlan(PLANS[name]):PLANS[name],P1=o.back?backPlan(P0):P0,E={},DR=[],sd=o.seed||1,W=P1.ground[0].length,HH=P1.ground.length,O={};const keep=seed;seed=(hx*7919+hy*104729)|0;
   const lay=(rows,ox,oy,b)=>{const bi=buildings.length;buildings.push(b);Object.assign(b,{plan:rows,px:ox,py:oy});rows.forEach((r,j)=>{for(let i=0;i<r.length;i++){const c=r[i],k=idx(ox+i,oy+j);if(c==='.')continue;map[k]=c==='#'?T.WALL:c==='+'?T.DOOR:T.FLOOR;bIdx[k]=bi;doorOpen[k]=0;if(c==='+')DR.push([ox+i,oy+j])}});return bi};
   for(let y=hy-3;y<hy+HH+5;y++)for(let x=hx-2;x<hx+W+2;x++){const k=idx(x,y);if(map[k]!==T.ROAD&&bIdx[k]<0)map[k]=T.GROUND}
@@ -11,7 +11,7 @@ function placeBuilding(name,hx,hy,o){const P0=o.mirror?mirrorPlan(PLANS[name]):P
   O.ground=[hx,hy,lay(P1.ground,hx,hy,b)];let u=null,wg=null;
   if(P1.wing){const w=P1.wing;wg={x:hx+w.x,y:hy+w.y,w:w.w,h:w.h,patches:[],doors:[fd],fdoor:fd,kind:'WING',st:1,up:0,house:1,roofOf:b,face:3,spec:{...out,porch:null,attic:0,...w.out},mat:2,roof:'gable',chim:false,rug:false,paint:out.paint,paper:b.paper,porchOut:w.out.porch?w.out.porch.out:0,frontWin:[]};buildings.push(wg);b.wingB=wg;E.wing=wg}
   for(const [x,y] of P1.steel||[])STEEL.add(idx(hx+x,hy+y));for(const [x,y] of P1.pumps||[]){const tx=hx+x,ty=hy+HH-1+y;pumps.push({x:tx*TS+16,y:ty*TS+14,ty});map[idx(tx,ty)]=T.DIRT;(E.pumps||(E.pumps=[])).push([tx,ty])}
-  if(P1.up){const w=P1.up[0].length,open=x=>{for(let j=MH-31;j<MH;j++)for(let i=x-1;i<=x+w;i++)if(map[idx(i,j)]!==T.VOID)return false;return true};while(!open(STRIP.x))STRIP.x++;u={x:STRIP.x,y:MH-30,w,h:P1.up.length,patches:[],doors:[],upper:1,base:b,level:2,kind:'UPPER',house:1,mat:2,roof:'flat',paper:b.paper,paint:b.paint,rug:false};STRIP.x+=w+5;O.up=[u.x,u.y,lay(P1.up,u.x,u.y,u)];UPZ.push(u);
+  if(P1.up){const w=P1.up[0].length,open=x=>{for(let j=STRIP.y-1;j<STRIP.y+30;j++)for(let i=x-1;i<=x+w;i++)if(map[idx(i,j)]!==T.VOID)return false;return true};while(STRIP.x+w+6>MW||!open(STRIP.x)){STRIP.x++;if(STRIP.x+w+6>MW){STRIP.x=48;STRIP.y-=32}}u={x:STRIP.x,y:STRIP.y,w,h:P1.up.length,patches:[],doors:[],upper:1,base:b,level:2,kind:'UPPER',house:1,mat:2,roof:'flat',paper:b.paper,paint:b.paint,rug:false};STRIP.x+=w+5;O.up=[u.x,u.y,lay(P1.up,u.x,u.y,u)];UPZ.push(u);
     const at=(f,p,dir,lvl,q)=>({x:(O[f][0]+p[0])*TS+16,y:(O[f][1]+p[1])*TS+16,tx:O[f][0]+p[0],ty:O[f][1]+p[1],dir,lvl,...q}),a=at('ground',P1.stairs.up,'up',null,{art:'StairUp'}),d=at('up',P1.stairs.top,'down',u,{label:'Go down',art:'CellarHole'});a.to=d;d.to=a;STAIRS.push(a,d)}
   const rooms=[...planRooms(P1.ground,'ground'),...(P1.up?planRooms(P1.up,'up'):[])],life0=P1.party?rooms.forEach(q=>{delete q.winW;delete q.winE}):0,life1=P1.sideWin&&rooms.forEach(q=>{const w=P1.sideWin[q.r];if(w){q.winW=w;q.winE=w;q.tall=1}}),life2=P1.hideWin&&rooms.forEach(q=>{if(q.r===P1.hideWin){delete q.winW;delete q.winE}}),life=P1.shop||P1.life||(name==='barn'||name==='school'?name:o.life||'family'),mapArt={ground:{},up:{}};E.art=[];
   for(const R0 of rooms){const id=`${name}_${sd}_${o.mirror?1:0}${o.back?'b':''}_${R0.f}_${R0.r}${R0.x}_${R0.y}`,rows=P1[R0.f],doors=[];rows.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]==='+'&&(x>=R0.x-1&&x<=R0.x+R0.w&&y>=R0.y&&y<R0.y+R0.h||y>=R0.y-1&&y<=R0.y+R0.h&&x>=R0.x&&x<R0.x+R0.w))doors.push([x,y]);else if(r[x]==='o'&&R0.r!=='o'&&(y===R0.y-1||y===R0.y+R0.h)&&x>=R0.x&&x<R0.x+R0.w)doors.push([x,y])});
@@ -37,12 +37,12 @@ function placeBuilding(name,hx,hy,o){const P0=o.mirror?mirrorPlan(PLANS[name]):P
     for(const [x,y] of at){if(left<=0)break;if([-1,0,1].some(d=>map[idx(x+d,y)]!==T.GROUND||map[idx(x+d,y+1)]!==T.GROUND)||P1.privy>1&&at.used===x)continue;addStruct(x,y,1,1,'outhouse');addCont({tx:x,ty:y+1,x:x*TS+16,y:(y+1)*TS+4,kind:'Outhouse',place:'OUTHOUSE',hidden:1,searched:false,outOf:E});at.used=x;left--}E.privy=(P1.privy||0)-left}
   if(P1.yard==='house'&&!o.bare){const x=o.mirror?hx+W+1:hx-3;for(const [a,c] of [[x,hy-1],[o.mirror?hx-3:hx+W+2,hy+6]])if(map[idx(a,c)]===T.GROUND)map[idx(a,c)]=T.TREE}
   for(const c of doors0(P1.ground)){const y=hy+c[1],x=hx+(c[0]===0?-1:c[0]===W-1?W:c[0]);if(c[1]===0){if(bIdx[idx(x,hy-1)]<0)map[idx(x,hy-1)]=T.DIRT}else if((c[0]===0||c[0]===W-1)&&bIdx[idx(x,y)]<0)map[idx(x,y)]=T.DIRT}
-  E.look=`${name}${sd}${o.mirror?'m':''}${o.back?'b':''}`;E.name=P1.name+(o.back?' (back view)':'');E.bars=[...(P1.bars||[]),...(o.bars||[])];E.plan={ground:P1.ground,up:P1.up,loot:P1.loot};E.b=b;E.u=u;E.c=null;E.doors=DR;E.at=O;E.town=o.town||0;seed=keep;HOUSES.push(E);return E}
+  b.trade=name;E.look=`${name}${sd}${o.mirror?'m':''}${o.back?'b':''}`;E.name=P1.name+(o.back?' (back view)':'');E.bars=[...(P1.bars||[]),...(o.bars||[])];E.plan={ground:P1.ground,up:P1.up,loot:P1.loot};E.b=b;E.u=u;E.c=null;E.doors=DR;E.at=O;E.town=o.town||0;seed=keep;HOUSES.push(E);return E}
 const STONE_ROW={x:326,y:1554};
 const doors0=rows=>rows.flatMap((r,y)=>[...r].map((c,x)=>c==='+'?[x,y]:0).filter(Boolean));
 // ---- the test street: one of everything, and a few twice so you can see how different two of a kind are
-const SHOW={x:182,y:1554,w:123};
-{const lane=y=>{for(let x=SHOW.x-3;x<SHOW.x+SHOW.w;x++)for(let j=0;j<3;j++){map[idx(x,y+j)]=T.ROAD}};
+const SHOW={x:182,y:1554,w:123,on:false};   // off since the county was laid out again: it stood in the fields south of Hollow Creek. Set on:true to build it for a look
+if(SHOW.on){const lane=y=>{for(let x=SHOW.x-3;x<SHOW.x+SHOW.w;x++)for(let j=0;j<3;j++){map[idx(x,y+j)]=T.ROAD}};
   for(let y=SHOW.y-4;y<SHOW.y+70;y++)for(let x=SHOW.x-4;x<SHOW.x+SHOW.w+1;x++){const k=idx(x,y);if([T.TREE,T.FIELD,T.CROP,T.FENCE].includes(map[k]))map[k]=T.GROUND}
   lane(SHOW.y+27);lane(SHOW.y+62);
   const row=(base,L)=>{let x=SHOW.x;for(const [n,gap,o] of L){placeBuilding(n,x,base-PLANS[n].ground.length,o);x+=PLANS[n].ground[0].length+gap}};

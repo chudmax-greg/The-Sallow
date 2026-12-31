@@ -16,7 +16,8 @@ const saveWoke=()=>JSON.parse(JSON.stringify(WOKE));
 const loadWoke=d=>{wokeReset();if(d)Object.assign(WOKE,d)};
 // ---- how it happened. Bleeding out a minute after being shot still counts as being shot
 const whoDropped=()=>P.hitMan&&now-P.hitMan.t<75?P.hitMan:null;
-function roadNear(tx,ty){let d=9e9;for(const r of HWY)d=Math.min(d,Math.abs(ty-(r===ROAD_Y?roadRow(tx):r)-1));for(const c of [WX0+26,...HWX])d=Math.min(d,Math.abs(tx-c-1));return d}
+// how many tiles to the nearest county road tile (ROADT), looking up to 12 tiles out
+function roadDistAt(tx,ty){let d=99;for(let j=-12;j<=12;j++)for(let i=-12;i<=12;i++){const x=tx+i,y=ty+j;if(x<0||y<0||x>=MW||y>=MH_W||!ROADT[idx(x,y)])continue;d=Math.min(d,Math.hypot(i,j))}return d}
 const inTownAt=(tx,ty)=>DISTRICTS.find(d=>!d.way&&d.tier>0&&tx>=d.x0-3&&tx<=d.x1+3&&ty>=d.y0-3&&ty<=d.y1+3);
 const pickW=w=>{let s=0;for(const k in w)s+=w[k];let r=Math.random()*s;for(const k in w)if((r-=w[k])<=0)return k;return Object.keys(w).pop()};
 // ---- the rest of the night
@@ -45,7 +46,7 @@ function campFor(tx,ty){const bi=bAt(tx*TS+16,ty*TS+16),B=bi>=0?buildings[bi]:nu
 function helpNear(tx,ty){const doc=G.find(n=>n.role==='doctor'&&!n.dead);if(doc&&doc.work&&Math.hypot(tx-TOWN.cx,ty-TOWN.cy)<WOKE_CFG.reach)return{x:doc.work.x,y:doc.work.y,who:doc,way:'doctor'};
   let b=null,bd=WOKE_CFG.reach;for(const n of G){if(n.dead||n.role!=='wayKeeper'||!n.work)continue;const d=Math.hypot(n.work.x/TS-tx,n.work.y/TS-ty);if(d<bd){bd=d;b=n}}return b?{x:b.work.x,y:b.work.y,who:b,way:'stop'}:null}
 // ---- which of them it is this time
-function wakeWay(f,man){const tx=f.x/TS|0,ty=f.y/TS|0,home=inOutpost(f),rd=roadNear(tx,ty),place=home?'home':rd<=WOKE_CFG.road?'road':inTownAt(tx,ty)?'town':'wild',again=worldHr()-WOKE.at<30,help=helpNear(tx,ty);
+function wakeWay(f,man){const tx=f.x/TS|0,ty=f.y/TS|0,home=inOutpost(f),rd=roadDistAt(tx,ty),place=home?'home':rd<=WOKE_CFG.road?'road':inTownAt(tx,ty)?'town':'wild',again=worldHr()-WOKE.at<30,help=helpNear(tx,ty);
   if(home&&help)return{...help,place};
   if(man&&man.mind&&f.house)return{...roadPt(NIGHT_X.trail+2),way:'ditch',place};
   // down among the dead on the highway, on the night he walks that road: he shoots them off you and keeps going

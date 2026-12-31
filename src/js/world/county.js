@@ -2,7 +2,9 @@
 const DISTRICTS=[{name:'Warwick',x0:TWX0,y0:TWY0,x1:TWX1,y1:TWY1,u:.5,tier:0}];
 // how dangerous a spot is: about 0 at Warwick, rising with distance in rings, close to 1 in Calder. Bigger towns add to it.
 // It decides how tough the dead are, how many there are, and how good the loot is.
-function dangerAt(x,y){let d=.02+.74*Math.pow(clamp(Math.hypot(x-TOWN.cx,y-TOWN.cy)/3000,0,1),1.5);   // gentle through the near half of the county, steep toward the far cities
+// early access: only the corner inside the water is open, so the whole climb from Warwick to the worst happens inside it (EA_DANGER: tiles from Warwick to the far edge, and the curve)
+const EA_DANGER={span:1400,pow:1.2,ready:0};   // ready: set by world/early-access.js once the open side is known
+function dangerAt(x,y){const r=Math.hypot(x-TOWN.cx,y-TOWN.cy),ea=EA_DANGER.ready;let d=ea?.02+.74*Math.pow(clamp(r/EA_DANGER.span,0,1),EA_DANGER.pow):.02+.74*Math.pow(clamp(r/3000,0,1),1.5);   // gentle through the near half of the county, steep toward the far cities
   for(const t of DISTRICTS){if(t.x0==null)continue;const dx=Math.max(t.x0-x,0,x-t.x1),dy=Math.max(t.y0-y,0,y-t.y1),dd=Math.hypot(dx,dy);if(dd<50)d=Math.max(d,d+(t.tier||0)*.09*(1-dd/50))}
   return clamp(d,0,1)}
 window.FW_MAP={MW,MH_W,TS,dangerAt,districts:()=>DISTRICTS.map(d=>({name:d.name,tier:d.tier||0,x0:d.x0,y0:d.y0,x1:d.x1,y1:d.y1}))};

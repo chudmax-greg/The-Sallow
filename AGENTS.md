@@ -175,3 +175,11 @@
 
 ## The one that follows (`zombies/follower.js`)
 - One of the dead already there keeps its distance instead of attacking. Never spawn one for it, never announce or explain it. `FOL_CFG` holds how often and how close; `shadowMind` is all of its behaviour.
+
+## Early access: the corner inside the water (`world/early-access.js`)
+- Only the southwest of the county is open: Warwick, Vell, Hollow Creek, Rooke, Thornbury, Millbrook, Kettle Stop, Northfork and the farms. The big river closes the east, `WEST_RIVER` (`world/the-land.js`) the north.
+- Every crossing out is down: the two road bridges on the west river and the rail bridge keep a short stub on each bank, and the ford at Harper's Ford is deep water. Uses no rng, so nothing else on the map moves.
+- `OPEN_T` / `openAt(tx,ty)` / `openPx(x,y)` / `openDist(d)`: what you can walk to from Warwick. Anything that sends the player, a pack or a job somewhere must check it. Already done for packs, migration (`CSIDE`: the dead never cross water), bandit towns, events, papers, job sites (`SITES` on the far side are deleted) and the road network (links across the water are cut).
+- Danger climbs across the open corner only (`EA_DANGER` in `world/county.js`): about 0.03 at Warwick, 0.25 at Hollow Creek, 0.54 at Millbrook, up to about 0.7 at the far river bank.
+- The county map washes out the far side. News from towns across the water still reaches Warwick as rumor; that is on purpose.
+- To open more of the map later: take a crossing out of the blown list (or set `EA.on=0` to open everything) and widen `EA_DANGER.span`.

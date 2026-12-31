@@ -36,15 +36,14 @@ function useNewFolk(o){for(const k in NEWFOLK)delete NEWFOLK[k];for(const k in o
 function resettle(){const g=gpos();for(const k in FELL){const d=DISTRICTS.find(q=>q.name===k),s=SETTLEMENT_DEFS.find(q=>q.name===k);if(!d||!s||!d.way||day-FELL[k]<4||Math.random()>.45||Math.hypot(d.lx*TS-g.x,d.ly*TS-g.y)<2400)continue;delete FELL[k];
     const ln=pick(NEW_L),names=s.people.map(p=>{let nm;do nm=`${pick(p.sex==='f'?NEW_F:NEW_M)} ${d.way===2?ln:pick(NEW_L)}`;while(G.some(n=>n.name===nm)||DEAD_NPCS[nm]);return nm});useNewFolk({...NEWFOLK,[k]:names});
     const bs=settlerHomes(d);s.people.forEach((p,i)=>makeSettler(s,d,p,i,bs));cellPopC.fill(-1);sendNews(`${names[0]} has taken over ${k}. The lamps are lit again.`,`Somebody is living at ${k} again. Nobody knows who.`,R(4,14))}}
-const packPlaces=()=>DISTRICTS.filter(d=>!d.noMap&&d.lx!=null||d.name==='Warwick');
+const packPlaces=()=>DISTRICTS.filter(d=>(!d.noMap&&d.lx!=null||d.name==='Warwick')&&(d.name==='Warwick'||openDist(d)));
 const placeXY=d=>d.name==='Warwick'?{x:NW.AVE+1,y:NW.y-7}:{x:d.lx,y:d.ly};
-function packRoute(pk,d){const g=placeXY(d),sx=pk.x/TS,sy=pk.y/TS;let best=HWY[0],bd=1e9;for(const hy of HWY){const k=Math.abs(sy-hy)+Math.abs(g.y-hy);if(k<bd){bd=k;best=hy}}
-  if(Math.hypot(g.x-sx,g.y-sy)<120)return[[g.x,g.y]];return[[sx,best+1],[g.x,best+1],[g.x,g.y]]}
+function packRoute(pk,d){const g=placeXY(d),sx=pk.x/TS,sy=pk.y/TS;if(Math.hypot(g.x-sx,g.y-sy)<120)return[[g.x,g.y]];return[...roadWay(sx,sy,g.x,g.y),[g.x,g.y]]}   /* by road, so they cross the river where you would */
 function packGoal(pk){const L=[];let sum=0;for(const d of packPlaces()){if(d.name===pk.goal)continue;const g=placeXY(d),dd=Math.hypot(g.x-pk.x/TS,g.y-pk.y/TS);if(dd>1700)continue;
     if(d.name==='Warwick'&&(day<3||PACKS.some(p=>p!==pk&&p.goal==='Warwick')))continue;
     const people=d.name==='Warwick'?1.6:livingAt(d.name).length?1.15:1,w=people/(1+dd/450);if(PACKS.some(p=>p!==pk&&p.goal===d.name)&&people>1)continue;sum+=w;L.push([d,w])}
   if(!L.length)return;let r=Math.random()*sum,d=L[0][0];for(const [q,w] of L){r-=w;if(r<=0){d=q;break}}pk.goal=d.name;pk.route=packRoute(pk,d);pk.wait=0;pk.rounds=0;pk.told=0}
-function makePack(near){const from=DISTRICTS.filter(d=>d.tier>=2&&!d.noMap),g=gpos();for(let t=0;t<30;t++){const d=pick(from);if(Math.hypot(d.lx*TS-g.x,d.ly*TS-g.y)<2600)continue;
+function makePack(near){const from=DISTRICTS.filter(d=>d.tier>=2&&!d.noMap&&openDist(d)),g=gpos();for(let t=0;t<30;t++){const d=pick(from);if(Math.hypot(d.lx*TS-g.x,d.ly*TS-g.y)<2600)continue;
     const pk={id:packId++,x:d.lx*TS,y:d.ly*TS,n:d.tier===3?6+(Math.random()*6|0):4+(Math.random()*4|0),goal:d.name,route:[],wait:0,rd:0,rounds:0,told:0,live:0};pk.n0=pk.n;packGoal(pk);PACKS.push(pk);return pk}}
 const packWord=n=>n>9?'A big pack':n>5?'A pack':'A small pack';
 function roadName(pk){const x=pk.x/TS-TOWN.cx,y=pk.y/TS-TOWN.cy;return Math.abs(x)>Math.abs(y)*1.6?(x>0?'east':'west'):Math.abs(y)>Math.abs(x)*1.6?'north':x>0?'northeast':'northwest'}
@@ -52,7 +51,7 @@ function roadName(pk){const x=pk.x/TS-TOWN.cx,y=pk.y/TS-TOWN.cy;return Math.abs(
 function sendNews(text,alt,hrs){NEWSQ.push({at:worldHr()+hrs,text,alt})}
 function packTold(pk){if(pk.told)return;const w=Math.hypot(pk.x/TS-TOWN.cx,pk.y/TS-TOWN.cy),d=DISTRICTS.find(q=>q.name===pk.goal);if(!d)return;
   const home=d.name==='Warwick';if(home?w>420:(w>1500||!livingAt(d.name).length))return;pk.told=1;
-  const t=`${packWord(pk.n)} of the dead was seen on the ${roadName(pk)} road, heading for ${home?'us':pk.goal}.`,fake=pick(DISTRICTS.filter(q=>q.way||q.tier===1&&!q.noMap)).name;
+  const t=`${packWord(pk.n)} of the dead was seen on the ${roadName(pk)} road, heading for ${home?'us':pk.goal}.`,fake=pick(DISTRICTS.filter(q=>(q.way||q.tier===1&&!q.noMap)&&openDist(q))).name;
   if(home){sendNews(t,t,0);if(started&&inOutpost(P)){const gd=G.filter(n=>n.guard&&!n.dead).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];bubble(gd,`${packWord(pk.n)} on the ${roadName(pk)} road! ${pk.n>7?'God help us, they\'re coming here.':'Coming this way.'}`)}}
   else if(Math.random()<.7)sendNews(t,t.replace(pk.goal,fake),1+w/400)}
 // a pack and a place meet while you are somewhere else. Who wins depends on how many there are, who is armed, the walls and the hour

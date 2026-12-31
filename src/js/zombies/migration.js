@@ -4,9 +4,11 @@
 // New ones only come out of the big towns (CITY). A place far from them stays quiet longer.
 const MIG={rate:.012,road:3,city:.03,loud:.05,loudMax:.3,town:.006};
 const CITY=new Uint8Array(CCW*CCH),ROADC=new Uint8Array(CCW*CCH),TOWNC=[];
-for(let i=0;i<CITY.length;i++){const x0=i%CCW*CELL,y0=(i/CCW|0)*CELL,x=x0+CELL/2,y=y0+CELL/2;CITY[i]=DISTRICTS.some(d=>d.tier>=2&&!d.noMap&&x>=d.x0&&x<=d.x1&&y>=d.y0&&y<=d.y1)?1:0;ROADC[i]=HWY.some(h=>h+2>=y0&&h<y0+CELL)||HWX.some(h=>h+2>=x0&&h<x0+CELL)?1:0;if(postTown(x,y)){TOWNC.push(i);const L=laidAt(x,y);(L.cells=L.cells||[]).push(i)}}
+for(let i=0;i<CITY.length;i++){const x0=i%CCW*CELL,y0=(i/CCW|0)*CELL,x=x0+CELL/2,y=y0+CELL/2;CITY[i]=DISTRICTS.some(d=>d.tier>=2&&!d.noMap&&x>=d.x0&&x<=d.x1&&y>=d.y0&&y<=d.y1)?1:0;ROADC[i]=ROADNET.some(n=>n.x>=x0&&n.x<x0+CELL&&n.y>=y0&&n.y<y0+CELL)?1:0;if(postTown(x,y)){TOWNC.push(i);const L=laidAt(x,y);(L.cells=L.cells||[]).push(i)}}
 // ring: the squares round it that others can walk in from. Not through Warwick's wall
 for(const L of LAID){L.ring=[];for(const c of L.cells)for(const d of [1,-1,CCW,-CCW]){const n=c+d,x=(n%CCW+.5)*CELL,y=((n/CCW|0)+.5)*CELL;if(n>=0&&n<CITY.length&&!TOWNC.includes(n)&&!L.ring.includes(n)&&!(x>=TOWN.x0&&x<=TOWN.x1&&y>=TOWN.y0&&y<=TOWN.y1))L.ring.push(n)}}
+// which side of the water a square is on (early-access.js). The dead do not swim: none cross between sides
+const CSIDE=new Uint8Array(CCW*CCH);for(let i=0;i<CSIDE.length;i++){const x0=i%CCW*CELL,y0=(i/CCW|0)*CELL;let o=0,n=0;for(let j=1;j<CELL;j+=3)for(let k=1;k<CELL;k+=3){const x=x0+k,y=y0+j;if(x>=MW||y>=MH_W)continue;n++;if(openAt(x,y))o++}CSIDE[i]=n&&o*2>=n?1:0}
 const cellHas=ci=>Math.max(0,cellPop(ci)-cellKill[ci]),cellFull=ci=>cellPop(ci)>0?cellHas(ci)/cellPop(ci):0;
 const cellMid=ci=>({x:(ci%CCW+.5)*CELL*TS,y:((ci/CCW|0)+.5)*CELL*TS});
 function cellTile(ci,g,min){const x0=ci%CCW*CELL,y0=(ci/CCW|0)*CELL;for(let t=0;t<80;t++){const x=x0+(Math.random()*CELL|0),y=y0+(Math.random()*CELL|0);if(zSpotOk(x,y)&&bIdx[idx(x,y)]<0&&(!g||Math.hypot(x*TS-g.x,y*TS-g.y)>=min))return{x:x*TS+16,y:y*TS+16}}return null}
@@ -20,10 +22,10 @@ function shiftDead(a,b,n,g){if(n<=0)return;if(!cellOn[a]&&!cellOn[b]){n=Math.min
   if(Math.random()<n)crossOver(a,b,g)}   // near you it is whole ones or none
 function migrateHour(g){
   for(let i=0;i<cellKill.length;i++)if(CITY[i]&&cellKill[i]>0)cellKill[i]=Math.max(0,cellKill[i]-MIG.city);
-  for(let y=0;y<CCH;y++)for(let x=0;x<CCW;x++){const a=y*CCW+x,pa=cellPop(a);if(!(pa>0))continue;for(const b of [x+1<CCW?a+1:-1,y+1<CCH?a+CCW:-1]){if(b<0)continue;const pb=cellPop(b);if(!(pb>0))continue;
+  for(let y=0;y<CCH;y++)for(let x=0;x<CCW;x++){const a=y*CCW+x,pa=cellPop(a);if(!(pa>0))continue;for(const b of [x+1<CCW?a+1:-1,y+1<CCH?a+CCW:-1]){if(b<0)continue;const pb=cellPop(b);if(!(pb>0)||CSIDE[a]!==CSIDE[b])continue;
     const d=cellFull(a)-cellFull(b);if(Math.abs(d)<.04)continue;const n=MIG.rate*(ROADC[a]&&ROADC[b]?MIG.road:1)*Math.abs(d)*Math.min(pa,pb);d>0?shiftDead(a,b,n,g):shiftDead(b,a,n,g)}}
   // shooting: they come to it from the squares around, for as long as it is remembered. If those are empty nobody comes
-  for(let c=0;c<cellLoud.length;c++){const l=cellLoud[c];if(l<=0)continue;if(!(cellPop(c)>0))continue;const cx=c%CCW,cy=c/CCW|0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const x=cx+i,y=cy+j,s=y*CCW+x;if((!i&&!j)||x<0||y<0||x>=CCW||y>=CCH||cellOn[s]||!(cellPop(s)>0)||cellLoud[s]>=l)continue;shiftDead(s,c,Math.min(MIG.loudMax,MIG.loud*l)*cellHas(s),g)}}
+  for(let c=0;c<cellLoud.length;c++){const l=cellLoud[c];if(l<=0)continue;if(!(cellPop(c)>0))continue;const cx=c%CCW,cy=c/CCW|0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const x=cx+i,y=cy+j,s=y*CCW+x;if((!i&&!j)||x<0||y<0||x>=CCW||y>=CCH||cellOn[s]||!(cellPop(s)>0)||cellLoud[s]>=l||CSIDE[s]!==CSIDE[c])continue;shiftDead(s,c,Math.min(MIG.loudMax,MIG.loud*l)*cellHas(s),g)}}
   for(const L of LAID)townHour(g,L)}
 // ---- a hand-laid town fills the same way: from the country round it, streets first. Indoors only where somebody left an outside door open
 const outDoors=H=>(H.outDoors||(H.outDoors=H.doors.filter(([x,y])=>y<MH_W&&[[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>bIdx[idx(x+i,y+j)]<0))));

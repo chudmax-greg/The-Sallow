@@ -40,13 +40,13 @@ function folkWalk(F,x,y,aim){if(F.x!=null&&F.t!==now){const dx=x-F.x,dy=y-F.y,m=
 // the pose above the belt, from the same clocks the fight runs on. null = carrying what they carry
 function folkUpper(n,id,d){const f=HERO_ART[id].f,v=HERO_SIDE[d];
   if(f==='pistol'||f==='long'){const s=now-(n.shotT||-9),tg=n.aimT>0&&n.aimTarget;if(!tg&&!(s>=0&&s<FOLK_CFG.aimHold))return null;const kick=s>=0&&s<FOLK_CFG.recoil;return{up:f==='pistol'?'aimr':'aims',dx:kick?-v:0,dy:kick&&!v?1:0}}
-  const u=n.swingT?(now-n.swingT)/NPC_FIGHT.swing:9;if(u<0||u>1.25)return null;
+  const u=n.pfWind>0?.1:n.swingT?(now-n.swingT)/NPC_FIGHT.swing:9;if(u<0||u>1.25)return null;
   if(f==='sweep'){const a=d===0||d===1||d===7||d===4;return{up:u<.35?'aq':u<.55?(a?'mw':'mu'):u<.75?(a?'mm':'mw'):a?'me':'mt',dx:u<.35?0:v,dy:0}}
   const S=HERO_POSE[f];return S?{up:u<.35?S[1]:u<.8?S[2]:S[3],dx:u<.35?0:v,dy:0}:null}
 // a living person. Returns the picture it drew, or false while there is nothing to show yet
 function drawFolk(n,x,y,ng){const F=folkFit(n.look,FOLK_APRON.has(n.role)&&n.look.sex==='f'),id=ng&&HERO_ART[ng]?ng:'fists';if(!folkReady('fists'))return false;
-  const sw=n.swingT&&now-n.swingT<NPC_FIGHT.swing*1.25&&now>=n.swingT,aim=sw?n.swingA:n.aimT>0&&n.aimTarget&&n.aimA!=null?n.aimA:n.aim,d=dir8(aim),leg=folkWalk(F,n.x,n.y,aim),up=folkReady(id)?folkUpper(n,id,d):null;
-  const h=Number.isFinite(n.hitA)&&now-(n.hurtT||-9)<FOLK_CFG.hit*.6&&now>=n.hurtT?2:0;   // a hit: the knees give for a moment
+  const sw=n.swingT&&now-n.swingT<NPC_FIGHT.swing*1.25&&now>=n.swingT||n.pfWind>0,aim=sw?n.swingA:n.aimT>0&&n.aimTarget&&n.aimA!=null?n.aimA:n.aim,d=dir8(aim),leg=folkWalk(F,n.x,n.y,aim),up=folkReady(id)?folkUpper(n,id,d):null;
+  const h=Number.isFinite(n.hitA)&&now-(n.hurtT||-9)<FOLK_CFG.hit*.6&&now>=n.hurtT?2:n.pf&&n.pf.mode==='beg'?6:0;   // a hit: the knees give for a moment
   const c=folkGet(F,folkReady(id)?id:'fists',d,up&&up.up,leg,up||leg?0:Math.floor(now/.45+(n.id||0)*.37)%4,h?{...up,sink:h}:up);if(!c)return false;
   folkPut(c,x,y,n.x,n.y);return c}
 // not one frame could be made in four seconds: something is wrong, so use the old drawings. Never some people in one style and some in the other
