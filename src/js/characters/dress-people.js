@@ -25,9 +25,11 @@ const skinOn=(o,m,S)=>{const R=SKIN[S];if(!R)return;for(let i=0;i<N;i++)if(m[i])
 // ---- which part of him each pixel is: 1 ink, 2 skin, 3 shirt, 4 braces, 5 trousers, 6 boots, 7 what he holds
 let PM=null;const pm=c=>{if(!PM){PM=new Map();const T={hair:8,skin:2,shirt:3,braces:4,trousers:5,boots:6,hat:9};for(const k in HERO_PARTS)for(const v of HERO_PARTS[k])PM.set(v,T[k])}return PM.get(c)||0};
 const near=(m,i,f)=>{const x=i%W;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const X=x+a,j=i+a+b*W;if((a||b)&&X>=0&&X<W&&j>=0&&j<N&&f(m[j]))return true}return false};
+let BARE=null;   // the same frame with nothing in his hands: whatever is not in it is what he holds, however brown or small
 function labels(a,armed){const p=M(),u=M();
   for(let i=0;i<N;i++)if(a[i]>=0){const q=pm(a[i]);p[i]=q||1;if(armed&&(!q||q>7)&&sum(a[i])>=75)u[i]=1}
-  if(armed)for(const c of comps(u,1)){let big=0,x0=W,x1=0,y0=H,y1=0,tr=0,cla=0;for(const i of c){const x=i%W,y=i/W|0;if(sum(a[i])>=140)big++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(near(p,i,v=>v===5||v===4))tr++;if(Math.abs(R_(a[i])-B_(a[i]))<14)cla++}
+  if(armed)for(let c of comps(u,1)){if(BARE){const nw=c.filter(i=>a[i]!==BARE[i]);if(nw.length>2){for(const i of nw)p[i]=7;c=c.filter(i=>a[i]===BARE[i]);if(!c.length)continue}}
+    let big=0,x0=W,x1=0,y0=H,y1=0,tr=0,cla=0;for(const i of c){const x=i%W,y=i/W|0;if(sum(a[i])>=140)big++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(near(p,i,v=>v===5||v===4))tr++;if(Math.abs(R_(a[i])-B_(a[i]))<14)cla++}
     if(!big||c.length<3&&!cla){for(const i of c)p[i]=1;continue}
     const w=x1-x0+1,hh=y1-y0+1;if(y0>=76&&w<12&&hh<12&&c.length>=.4*w*hh&&tr)continue;if(y0>=91)continue;if(c.length<=4&&y0>=65&&y1<=73&&tr)continue;for(const i of c)p[i]=7}
   const k=M(),bt=M();for(let i=0;i<N;i++){k[i]=p[i]===1&&!(armed&&u[i]&&sum(a[i])<140)?1:0;bt[i]=p[i]===6?1:0}const bd=dil(bt,1);
@@ -315,10 +317,12 @@ function zedCell(q,S){if(q.d>4&&!q.armed&&!q.arm1){const r=mirror(zedCell({...q,
 const BOB=[1,1,0,0,1,1,0,0],SINK=[86,92,83,95,80,89,78,98,74,71,68];
 function blit(o,s,m,dx,dy){if(!m)return;const [sx,sy,w,h0,ox,oy]=m;for(let y=0;y<h0;y++){const Y=oy+dy+y;if(Y<0||Y>=H)continue;for(let x=0;x<w;x++){const X=ox+dx+x;if(X<0||X>=W)continue;const c=s.d[(sy+y)*s.w+sx+x];if(c>=0)o[Y*W+X]=c}}}
 const layers=new Map(),heads=new Map(),belts=new Map(),fresh=()=>new Int32Array(N).fill(-1);
-function cell(q,S){EYES=[];if(q.f.zed)return zedCell(q,S);const flip=q.d>4,d=flip?8-q.d:q.d,A=S.get(q.id),lg=S.get('legs'),bob=q.leg?BOB[q.leg-1]:0;let a=fresh(),dx=0,dy=0,m;
+const m2=(F,q)=>F.m[q.d+(q.leg?'w'+(q.leg-1):'i'+(q.fr||0))];
+function cell(q,S){EYES=[];BARE=null;if(q.f.zed)return zedCell(q,S);const flip=q.d>4,d=flip?8-q.d:q.d,A=S.get(q.id),lg=S.get('legs'),bob=q.leg?BOB[q.leg-1]:0;let a=fresh(),dx=0,dy=0,m;
   if(q.up){blit(a,lg,lg.m[q.d+''+q.leg],0,0);dx=q.dx||0;dy=(q.dy||0)+bob;m=A.m[q.d+q.up]}else m=A.m[q.d+(q.leg?'w'+(q.leg-1):'i'+(q.fr||0))];
   blit(a,A,m,dx,dy);let off=[m.length>6?m[6]+dx:0,m.length>6?m[7]+dy:bob],ov=null;if(m.length>8){ov=fresh();blit(ov,A,A.o[m[8]],dx,dy)}
   const bk=q.d+'|'+q.leg;let lb=belts.get(bk);if(!lb){let l=fresh();blit(l,lg,lg.m[q.d+''+q.leg],0,0);if(flip)l=mirror(l);belts.set(bk,lb=belt(l))}
+  BARE=null;if(!q.up&&q.id!=='fists'){const F=S.get('fists');if(F){BARE=fresh();blit(BARE,F,m2(F,q),0,0);if(flip)BARE=mirror(BARE)}}
   if(flip){a=mirror(a);if(ov)ov=mirror(ov);off=[-off[0],off[1]]}
   const f=flip!==!!q.f.flip?{...q.f,flip}:q.f,hk=q.fid+'|'+q.d+(q.dead?'x':'');let hd=q.own?null:q.nohead?fresh():heads.get(hk);
   if(q.own){hd=flip?mirror(q.hd):q.hd}
