@@ -1,10 +1,10 @@
 // ---------- grabs ----------
 P.grabs=[];P.fuel=100;P.lampOn=true;
 // one at a time, and once you are loose nothing gets hold of you again for a few seconds. They can still hit you all the while
-const GRAB_CFG={max:1,free:6};
+const GRAB_CFG={max:1,free:6,warn:1.7,bite:2.5};
 const grabOpen=()=>P.grabs.length<GRAB_CFG.max&&!(P.grabImm>now&&P.grabImm<=now+GRAB_CFG.free);
 function startGrab(z){if(P.dead||z.grabbing||!Z.includes(z)||CHEAT.god||!grabOpen())return;cancelMeleeAttack();P.blocking=false;sfx('grab');z.grabbing=true;z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.lunge=null;z.recT=0;z.gnaw=.6;z.grabT=0;z.bit=false;z.ga=Math.atan2(z.y-P.y,z.x-P.x);z.bites=Math.random()<.25;P.grabs.push(z);P.dodge=null;P.dirty=Math.min(1,(P.dirty||0)+.14);P.sick=Math.min(1.2,(P.sick||0)+.025);
-  fl2(z,'GRABBED','#e0442c');shake=Math.max(shake,4);sfx('hurt');if(P.action&&(P.action.kind==='search'||P.action.kind==='heal')){P.action=null;msg('Interrupted!')}
+  fl2(z,'GRABBED','#e0442c');shake=Math.max(shake,4);sfx('hurt');if(P.action&&['search','heal','reload'].includes(P.action.kind)){P.action=null;msg('Interrupted!')}
   if(P.grabs.length===1)msg(`It has you! ${kn('shove')} to shove free.`);refreshCombatState()}
 function releaseGrab(z){if(z.grabbing)P.grabImm=now+GRAB_CFG.free;z.grabbing=false;z.warnBite=0;const i=P.grabs.indexOf(z);if(i>=0)P.grabs.splice(i,1);z.atkCd=Math.max(z.atkCd,.9);refreshCombatState()}
 function alertNear(src){if(src.hp<=0)return;const t=src.tgt&&zTgtLive(src.tgt)?src.tgt:null;for(const z of Z){if(z===src||z.state==='chase'||z.state==='flee')continue;if(t===P&&!z.dormant&&packMates(z,src)&&Math.hypot(z.x-src.x,z.y-src.y)<330){z.state='chase';z.tgt=P;z.prey=null;z.lastSeen=now;z.lk={x:P.x,y:P.y};z.path=[];z.mark=1;continue}   // the ones it goes about with come too
@@ -33,8 +33,8 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
     if(z.riseT){z.riseT-=dt;if(z.riseT<=0){z.dormant=false;z.riseT=0;z.state='chase';z.lastSeen=now;z.lk={x:P.x,y:P.y};z.mark=1.3;z.atkCd=.2;if(z.turned&&Math.hypot(P.x-z.x,P.y-z.y)>380)z.state='wander'}}return}
   if(z.grabbing){if(z.stun>.3||P.dead){releaseGrab(z)}else{const a=z.ga,off=z.r+P.r-2;z.x=P.x;z.y=P.y;moveCircle(z,Math.cos(a)*off,Math.sin(a)*off,true);z.dir=a+Math.PI;
       z.grabT=(z.grabT||0)+dt;   // held too long, it gets its teeth in: one deep bite (shove free before it does)
-      if(z.grabT>=.9&&!z.warnBite){z.warnBite=1;sfx('snarl',1.1,z.x,z.y)}
-      if(z.grabT>=1.5&&!z.bit){z.bit=true;sfx('bite',1.3);shake=Math.max(shake,9);hitStop=Math.max(hitStop,.08);hurtPlayer(zDmg(z,32),a+Math.PI,true,'heavy');if(!P.dead&&Math.random()<.6)addWound('bite');if(P.dead)return}
+      if(z.grabT>=GRAB_CFG.warn&&!z.warnBite){z.warnBite=1;sfx('snarl',1.1,z.x,z.y)}
+      if(z.grabT>=GRAB_CFG.bite&&!z.bit){z.bit=true;sfx('bite',1.3);shake=Math.max(shake,9);hitStop=Math.max(hitStop,.08);hurtPlayer(zDmg(z,32),a+Math.PI,true,'heavy');if(!P.dead&&Math.random()<.6)addWound('bite');if(P.dead)return}
       z.gnaw-=dt;if(z.gnaw<=0){z.gnaw=.7;sfx('bite',1);hurtPlayer(zDmg(z,5),a+Math.PI,true);if(z.bites||Math.random()<.07){z.bites=false;if(!P.dead)addWound('bite')}if(Math.random()<.4)fl2(z,'gnaw','#c0503c')}return}}
   if(z.lunge){
     if(z.stun>0||z.downT>0||z.daze>0||P.dead||CHEAT.ghost){z.lunge=null}
@@ -47,6 +47,9 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
   }
   if(z.stun>0){z.stun=Math.max(0,z.stun-dt);moveCircle(z,z.kx*dt,z.ky*dt,true);z.kx*=.85;z.ky*=.85;return}
   if(z.daze>0){z.daze=Math.max(0,z.daze-dt);z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.recT=0;z.lunge=null;z.dir+=Math.sin(now*3+z.id)*dt*3;moveCircle(z,Math.cos(z.dir)*14*dt,Math.sin(z.dir)*14*dt,true);return}
+  if(z.downT>0)return;   // flat on the ground is flat on the ground, whatever else has happened to it
+  if(z.kneelT>now){z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.lunge=null;z.recT=0;z.pkGo=0;if(z.tgt&&zTgtLive(z.tgt))z.dir+=angDiff(Math.atan2(z.tgt.y-z.y,z.tgt.x-z.x),z.dir)*Math.min(1,dt*2.5);return}   // down on one knee: it can look at you, and that is all
+  if(z.overT>now){const u=(z.overT-now)/COMMIT.overT;moveCircle(z,Math.cos(z.overA)*COMMIT.overV*u*dt,Math.sin(z.overA)*COMMIT.overV*u*dt,true);return}
   if(FOL.z===z&&shadowMind(z,dt))return;
   // pick whatever this zombie can see or hear: the player, any NPC, or a bandit, all by the same rules
   z.tscan=(z.tscan||0)-dt;
@@ -74,8 +77,9 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
   }
   const spd=z.spd*(z.crawler?.32:1)*(z.limp?.55:1)*(z.slowT>now?.45:1)*(z.legT>now?.55:1)*(tAt(z.x/TS|0,z.y/TS|0)===T.CROP?.75:1);
   if(z.state==='chase'){
-    const prof=infProfile(z),nightV=1+.18*(1-daylight()),recMul=z.recT>0?Math.max(.55,1-.25*(z.recDur>0?z.recT/z.recDur:1)):1;
+    const prof=infProfile(z),nightV=1+PACE.night*(1-daylight()),recMul=z.recT>0?Math.max(.55,1-.25*(z.recDur>0?z.recT/z.recDur:1)):1;
     const lunger=z.kind==='runner'||z.style==='lunger',stalkWait=z.style==='stalker'&&z.pkT!==P&&!playerOpen()&&Math.abs(angDiff(Math.atan2(z.y-P.y,z.x-P.x),P.aim))<1.4&&d<140&&((z.stalkT=(z.stalkT||0)+dt)<(z.patience||(z.patience=3+Math.random()*3)));   // it waits, but not forever
+    if(sees&&packDuck(z,d)){packDuckMove(z,dt);return}
     if(lunger&&sees&&d>55&&d<130&&(z.lungeCd||0)<now&&z.atkCd<=0&&!P.dead&&packMayLunge(z,P)){if(infBeginAttack(z,P,'lunge'))return}
     if(d<z.r+P.r+(stalkWait?14:wayClear(z.x,z.y,P.x,P.y,2)&&los(z.x,z.y,P.x,P.y)?40:18)&&z.atkCd<=0&&!P.dead&&!(stalkWait&&d>z.r+P.r+8)&&packWorth(z,P,d)&&!(now-(z.pkHold||-9)<.12&&d>44)){if(infBeginAttack(z,P)){z.pkRing=0;return}}
     if(sees){
@@ -122,7 +126,7 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
 }
 let NPC_SHOT=null;
 function hitZ(z,dmg,a,kb,src){if(Math.random()<.6)sfx('zhurt',.9,z.x,z.y);if(z.dormant){z.dormant=false;z.riseT=0;z.riseAt=0}
-  const att=src||NPC_SHOT||null;kb*=z.heavyRes||1;z.hp-=dmg;z.kx=Math.cos(a)*kb*6;z.ky=Math.sin(a)*kb*6;const through=(z.atk>0||z.grabbing)&&kb<30;z.snapT=now+.22;z.flinchA=a;if(!z.grabbing&&!(z.pushAt>now-.06)){z.pushAt=now;const push=clamp(3+kb*.09,3,16);moveCircle(z,Math.cos(a)*push,Math.sin(a)*push,true)}if(!through){z.stun=.12;z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.lunge=null;z.recT=0}z.hesT=0;z.open=0;blood(z.x,z.y,6,a);
+  const att=src||NPC_SHOT||null;kb*=z.heavyRes||1;z.hp-=dmg;z.kx=Math.cos(a)*kb*6;z.ky=Math.sin(a)*kb*6;const through=(z.atk>0||z.grabbing)&&kb<30;z.snapT=now+.22;z.flinchA=a;if(!z.grabbing&&!(z.pushAt>now-.06)){z.pushAt=now;const push=clamp(3+kb*.09,3,16);moveCircle(z,Math.cos(a)*push,Math.sin(a)*push,true)}if(!through){z.stun=Math.max(z.stun||0,.12);z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.lunge=null;z.recT=0}z.hesT=0;z.open=0;blood(z.x,z.y,6,a);
   if(z.hp<=0){killZ(z,a);return}
   if(att){if(z.state!=='flee'){if(z.tgt!==att){z.tgt=att;z.prey=att===P?null:att;z.path=[];z.repath=0;z.mark=1.3}if(att!==P){z.state='chase';z.lastSeen=now;z.lk={x:att.x,y:att.y}}else{z.state='chase';z.lastSeen=now;z.lk={x:P.x,y:P.y}}}}
   else if(z.state!=='flee'){if(z.tgt!==P){z.tgt=P;z.prey=null;z.path=[]}if(z.state!=='chase'){z.mark=1.3;alertNear(z)}z.state='chase';z.lastSeen=now;z.lk={x:P.x,y:P.y}}}

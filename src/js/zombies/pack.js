@@ -1,17 +1,31 @@
 // ---------- the dead work together: one presses, the rest go wide, one cuts across a circle. Same rules whether they hunt the player or anyone else ----------
 // Running away in a straight line always works on anything that isn't a runner: no burst, no cutting off, no extra speed
 // pace: how fast a fight runs. 1 is what it was; lower is slower. prep is how long they take to swing, gap how long until the same one tries again
-const PACE={move:.86,runner:.92,prep:1.18,gap:1.35};
+const PACE={move:.86,runner:.92,prep:1.18,gap:1.35,night:.06};   // night: how much quicker they are in the dark (never shorter warnings)
+// near, far: they hurry while they are a way off and drop to a walk for the last stretch. slow and fast are those two speeds, as a share of their own pace
+const WALK_IN={near:125,far:230,slow:.56,fast:1.08};
+const walkIn=d=>WALK_IN.slow+(WALK_IN.fast-WALK_IN.slow)*clamp((d-WALK_IN.near)/(WALK_IN.far-WALK_IN.near),0,1);
 // flank: how hard they work for an angle on you (1 is the tuned default; lower softens every flanking number at once)
-// atOnce: how many may be swinging, lunging or holding on at the same time; the rest crowd and wait. stagger: in px, how far behind the one ahead the next keeps while they come in. deep: how far round the one in a big group that goes for your back
-const PACK_CFG={flank:1,resetMax:2,atOnce:2,stagger:70,deep:2.7,range:340,wideR:105,wideMul:1.3,pressDist:60,pairArc:0,bait:2.4,backMul:1.38,roleHold:1.1,burstMul:1.4,burstDur:.8,burstCd:3.6,backAngle:1.9,behindPrep:1.25,sampleGap:.12,sampleSpan:2.6,ring:98,tooNear:66,walkUp:.82,roundMul:1,rush:1.9,rushMul:1.12,wait:{1:1.4,2:2.6,3:3.6},
+// atOnce: how many may be swinging, lunging or holding on at the same time (one more when there are `many` of them, or while one has hold of you); the rest crowd and wait. breath: seconds of nothing after each attack before the next one starts. stagger: in px, how far behind the one ahead the next keeps while they come in. deep: how far round the one in a big group that goes for your back
+const PACK_CFG={flank:1,resetMax:2,atOnce:1,many:5,breath:.95,breathMany:.5,stagger:70,deep:2.7,range:340,wideR:105,wideMul:1.04,pressDist:60,pairArc:0,bait:2.4,backMul:1.12,roleHold:1.1,burstMul:1.4,burstDur:.8,burstCd:3.6,backAngle:1.9,behindPrep:1.25,sampleGap:.12,sampleSpan:2.6,ring:98,tooNear:66,roundMul:.72,rush:1.9,rushMul:1.12,wait:{1:1.4,2:2.6,3:3.6},
   // by z.iq: how far round it goes, how long it dithers first, how long it keeps trying before it just comes at you
   skill:{1:{turn:.45,arc:1.4,delay:.6,give:6},2:{turn:.65,arc:1.7,delay:.25,give:7},3:{turn:.85,arc:1.9,delay:.05,give:8}}};   // arc: about 80, 97 and 109 degrees off where you look: the edge of your sight, not your back
 // which way somebody is looking: the player's aim, a townsperson's facing. The flank is worked out from this, not from where the others stand
 // is another one already out of your sight, at your side or your back? Then this one being looked at is the moment to go, not to back off
 function packCovered(z,t,fa){for(const o of Z){if(o===z||o.tgt!==t||o.state!=='chase'||o.dormant||o.grabbing||o.downT>0)continue;if(Math.hypot(o.x-t.x,o.y-t.y)>PACK_CFG.ring+70)continue;if(Math.abs(angDiff(Math.atan2(o.y-t.y,o.x-t.x),fa))>1.6)return true}return false}
 // only so many at once: the others wait their turn at arm's length
-function packSlot(z,t){let n=0;for(const o of Z){if(o===z||o.tgt!==t||o.dormant)continue;if(o.atk>0||o.lunge||o.grabbing)n++}return n<PACK_CFG.atOnce}
+const packLast=new WeakMap();   // when the last attack on each person ended, and whose it was
+function packDone(z,t){packLast.set(t,{t:now,z})}
+function packSlot(z,t){let n=0,c=1,held=false;for(const o of Z){if(o===z||o.tgt!==t||o.dormant)continue;if(o.state==='chase'&&Math.hypot(o.x-t.x,o.y-t.y)<PACK_CFG.range)c++;if(o.grabbing)held=true;if(o.atk>0||o.lunge||o.grabbing)n++}
+  const many=c>=PACK_CFG.many,L=packLast.get(t);if(L&&now>=L.t&&now-L.t<(many?PACK_CFG.breathMany:PACK_CFG.breath)&&!(L.z===z&&z.quickNext)&&!held)return false;
+  return n<PACK_CFG.atOnce+(many||held?1:0)}
+// a gun held on one of them, close: now and then it goes sideways out of the line. Some never do, and none do it twice running
+const DUCK={odds:{1:.12,2:.3,3:.45},range:270,line:.09,dur:.42,speed:118,again:[4,7],no:[1.6,2.8]};
+function packDuck(z,d){if(now<(z.duckT||0))return true;if(!P.aiming||P.focus<.3||d>DUCK.range||d<50||z.kind==='brute'||z.crawler||z.atk>0||now<(z.duckCd||0))return false;const w=curW();if(w.type!=='gun'||!(w.loaded>0))return false;
+  const a=Math.atan2(z.y-36-(P.y-22),z.x-P.x);if(Math.abs(angDiff(a,P.aim))>DUCK.line+10/d)return false;
+  if(Math.random()>=(DUCK.odds[z.iq||2]||.3)){z.duckCd=now+R(...DUCK.no);return false}
+  z.duckCd=now+R(...DUCK.again);z.duckT=now+DUCK.dur;z.duckS=Math.random()<.5?-1:1;return true}
+function packDuckMove(z,dt){const a=Math.atan2(z.y-P.y,z.x-P.x)+z.duckS*Math.PI/2;z.dir+=angDiff(Math.atan2(P.y-z.y,P.x-z.x),z.dir)*Math.min(1,dt*6);moveCircle(z,Math.cos(a)*DUCK.speed*dt,Math.sin(a)*DUCK.speed*dt,true)}
 const packFace=t=>t===P?P.aim:t.aim!=null?t.aim:t.dir!=null?t.dir:null;
 const packTrail=new WeakMap(),packNow=new WeakMap();
 // how somebody has been moving lately: going round in a loop, getting clean away, or neither
@@ -67,6 +81,7 @@ function packPlan(z,t,d,base){if(d>PACK_CFG.range||z.crawler||z.grabbing)return 
   const g=packGroup(t),m=g.m,iq=z.iq||2,sk=PACK_CFG.skill[iq]||PACK_CFG.skill[2],out={x:t.x,y:t.y,m:1,role:'press'};
   if(g.away){z.pkBurst=0;z.pkWide=0;z.pkIn=0;return null}
   if(z.pkT!==t){z.pkT=t;z.pkWide=0;z.pkGo=0;z.pkIn=0;z.pkRing=0;z.pkSaid=0;z.pkReset=0}
+  if(!z.pkSide)z.pkSide=Math.random()<.5?-1:1;
   const fast=z.kind==='runner',rush=(z.pkGo||0)>now;
   // the burst is only for a group closing on somebody who is running it round in circles
   if(!fast&&g.n>1){if(m.loop&&d>z.r+20&&now>(z.pkBurstCd||0)){z.pkBurst=now+PACK_CFG.burstDur;z.pkBurstCd=now+PACK_CFG.burstDur+PACK_CFG.burstCd*(iq===1?1.5:iq===3?.8:1);packHeard(z)}
@@ -77,7 +92,7 @@ function packPlan(z,t,d,base){if(d>PACK_CFG.range||z.crawler||z.grabbing)return 
   // on the move, you are hunted, not sized up: the one behind keeps coming while the others get round you
   if((lone||lead)&&busy||m.loop&&lone)return out.m>1?out:null;
   // still some way off: it walks up, it does not charge
-  if(d>PACK_CFG.ring+45&&(lone||lead)){out.m=Math.max(out.m,fast?1:PACK_CFG.walkUp);return out}
+  if(d>PACK_CFG.ring+45&&(lone||lead)){out.m=out.m>1?out.m:fast?1:walkIn(d);return out}
   const go=()=>{if(!packSlot(z,t)){out.role='wait';const p=packRound(z,t,d,PACK_CFG.ring+12,z.pkSide*.1);if(p){out.x=p.x;out.y=p.y}out.m=.45;return out}z.pkGo=now+PACK_CFG.rush;z.pkWide=0;z.pkIn=0;z.pkRing=0;packHeard(z);out.m=fast?1:PACK_CFG.rushMul;return out};
   if(lone||lead){
     // it stops short and works its way round you, looking for your side. In a group, the one in front holds you there until the others are in place

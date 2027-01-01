@@ -58,7 +58,7 @@ function applyMeleeReaction(z,locName,reaction,a,over){
     for(let i=0;i<3;i++)parts.push({x:z.x+R(-5,5),y:z.y+R(-2,2),vx:Math.cos(a)*R(20,60),vy:Math.sin(a)*R(20,60),l:.3,c:'#6a5e4c'});
   }else{
     z.stun=Math.max(z.stun,dur);z.rx='stagger';z.rxDur=dur;fl2(z,'STAGGERED','#d8cfbd');sfx('thud',.45,z.x,z.y);
-    if(locName==='head')z.daze=Math.max(z.daze||0,.45);
+    if(locName==='head')z.daze=Math.max(z.daze||0,.45);else if(locName==='legs')kneel(z,1.2);
   }
   const stacks=(now-(st.rxLastT||-99)<RX_CFG.stackWindow)?Math.min(RX_CFG.maxStacks,(st.rxStacks||0)+1):1;
   st.rxStacks=stacks;st.rxLastT=now;meleeReactionLock(z,kind,dur);
@@ -74,11 +74,16 @@ function applyMeleeLocation(z,locName,dmg,poiseDmg,p,loc){
   }else if(locName==='legs'){z.legT=now+5}
 }
 
+// down on one knee: helpless for a moment, and lower, so its head is lower too
+const KNEEL={drop:15};
+const zDrop=z=>z.kneelT>now?KNEEL.drop:0;
+function kneel(z,t){if(z.crawler||z.downT>0||z.dormant)return;z.kneelT=Math.max(z.kneelT||0,now+t);z.atk=0;z.lunge=null;z.atkK=null;z.atkD=null;z.atkTarget=null;z.recT=0;z.atkCd=Math.max(z.atkCd||0,t+.3);fl2(z,'ON ITS KNEE','#d8cfbd');sfx('thud',.5,z.x,z.y)}
+
 // ---- aimed melee: where the cursor sits on a zombie picks the part you swing at. The head counts if the cursor was on it at any
 // moment in the last 0.8 s (a moving head is hard to hold), so a swing that started on the head still lands there ----
 const AIM_MEM=new Map();
 function cursorPart(z){const sc=z.sc||1,mx=mouse.wx,my=mouse.wy;if(z.dormant||z.downT>0||z.crawler)return Math.hypot(mx-z.x,my-(z.y-6))<16*sc?'torso':null;
-  if(Math.hypot(mx-z.x,my-(z.y-57*sc))<9*sc)return'head';if(Math.abs(mx-z.x)>12*sc)return null;if(my>z.y-24*sc&&my<z.y+6)return'legs';if(my>=z.y-50*sc&&my<=z.y-24*sc)return'torso';return null}
+  const dr=zDrop(z);if(Math.hypot(mx-z.x,my-(z.y-(57-dr)*sc))<9*sc)return'head';if(Math.abs(mx-z.x)>12*sc)return null;if(my>z.y-(24-dr)*sc&&my<z.y+6)return'legs';if(my>=z.y-(50-dr)*sc&&my<=z.y-(24-dr)*sc)return'torso';return null}
 function trackMeleeAim(){const w=curW();if(!w||w.type!=='melee'||handsEmpty())return;for(const z of Z){if(Math.abs(z.x-P.x)>170||Math.abs(z.y-P.y)>170)continue;const p=cursorPart(z);if(!p)continue;const m=AIM_MEM.get(z);
   if(p==='head'||!m||now-m.t>.8||m.part!=='head')AIM_MEM.set(z,{part:p,t:now});else m.t2=now}
   if(AIM_MEM.size>40)for(const [z,m] of AIM_MEM)if(now-m.t>2||!Z.includes(z))AIM_MEM.delete(z)}

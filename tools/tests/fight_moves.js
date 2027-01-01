@@ -1,0 +1,35 @@
+// One check for each thing a fight promises: what a shot does, what a miss costs, how long a hold lasts, what a reload costs. Also takes pictures of one on its knee.
+const {chromium}=require(process.env.PLAYWRIGHT||'playwright');
+const GAME='file://'+require('path').resolve(process.env.GAME||__dirname+'/../../Fifty_Winters.html');
+(async()=>{const b=await chromium.launch({...(process.env.CHROME?{executablePath:process.env.CHROME}:{}),args:['--allow-file-access-from-files']});
+const p=await b.newPage({viewport:{width:1280,height:800}});const errs=[];p.on('pageerror',e=>errs.push(e.stack.slice(0,400)));p.on('console',m=>m.type()==='error'&&errs.push(m.text().slice(0,400)));
+await p.goto(GAME);await p.waitForTimeout(2500);
+await p.evaluate(()=>document.getElementById('go').click());await p.waitForTimeout(500);await p.evaluate(()=>document.getElementById('begin').click());await p.waitForTimeout(1500);
+const ev=s=>p.evaluate(s=>window.__game.ev(s),s);
+const out=await ev(`(()=>{running=true;const dt=1/60,out=[],ok=(n,v,x)=>out.push([v?'ok  ':'FAIL',n,x==null?'':JSON.stringify(x)].join(' '));
+ let gx=0,gy=0;o:for(let y=1400;y<1560;y+=3)for(let x=120;x<240;x+=3){let k=true;for(let j=-16;j<=16&&k;j++)for(let i=-22;i<=22;i++)if(!passZ(x+i,y+j)||bIdx[idx(x+i,y+j)]>=0){k=false;break}if(k){gx=x*TS;gy=y*TS;break o}}
+ window.FT={gx,gy};const step=s=>{for(let i=0;i<s/dt;i++){P.hp=100;update(dt);hitStop=0}};
+ const set=(dx,o={})=>{Z.length=0;clock=12;P.x=P.lx=gx;P.y=P.ly=gy;P.hp=100;P.st=100;P.stMax=100;P.tired=false;P.action=null;P.dodge=null;P.grabs.length=0;P.grabImm=0;P.stag=0;P.downT=0;P.shoveCd=0;P.cd=0;P.atk=null;mouse.aim=false;mouse.down=false;for(const k in K)K[k]=false;const z=newZombie(gx+dx,gy);Object.assign(z,{kind:'walker',profile:'standard',style:'flailer',weapon:null,crawler:false,spd:.9,iq:1,hp:400,maxHp:400,dormant:false,state:'chase',tgt:P,lastSeen:now,lk:{x:P.x,y:P.y},art:null,sc:1},o);z.zx.oneArm=false;z.duckCd=now+99;return z};
+ W[1]=makeAnyGun('sw38');W[1].owned=true;W[1].loaded=6;W[1].cond=100;P.slot=1;P.stowed=false;P.rounds=40;
+ const shootAt=(z,h)=>{mouse.wx=z.x;mouse.wy=z.y-h;P.aim=Math.atan2(mouse.wy-(P.y-22),mouse.wx-P.x);playerShot(P.aim,600,32,false,1)};
+ let z=set(110);z.rs=20;shootAt(z,10);ok('leg shot: on its knee about 1.9 s, limping after',z.kneelT-now>1.7&&z.legT>now,+(z.kneelT-now).toFixed(2));
+ step(.3);const kx=z.x,ky=z.y;step(1);ok('it does not move while kneeling',Math.hypot(z.x-kx,z.y-ky)<2,+(z.x-kx).toFixed(1));shootAt(z,42);ok('a kneeling head is where it is drawn',!Z.includes(z));
+ z=set(160);z.rs=105;shootAt(z,10);ok('running, a leg shot puts it flat',z.downT>1);
+ shootAt(z,6);step(.5);ok('shot again where it lies, it stays down',z.downT>.3&&z.stun>.3&&isFinite(z.x));
+ z=set(110);shootAt(z,37);ok('body shot holds it over half a second',z.stun>.45,+z.stun.toFixed(2));
+ z=set(110);const h0=z.hp;for(let i=0;i<4;i++){shootAt(z,37);z.stun=i<3?0:z.stun;now+=.3}ok('each quick one after buys less',z.stun<.4,+z.stun.toFixed(2));
+ z=set(110,{kind:'brute'});shootAt(z,57);ok('a brute shot in the head reels and lives',Z.includes(z)&&z.daze>.3,+(z.daze||0).toFixed(2));
+ z=set(110);P.y=P.ly=gy-90;z.x=gx;shootAt(z,10);ok('leg shot down the screen is not stopped by its head',Z.includes(z)&&z.kneelT>now);
+ z=set(40);kneel(z,2);mouse.wx=z.x;mouse.wy=z.y-22;P.aim=0;const z2=newZombie(gx+30,gy+16);Object.assign(z2,{kind:'walker',dormant:false,state:'chase',tgt:P,lastSeen:now});z2.crawler=false;tryShove();ok('shove tips the kneeling one over',z.downT>1);ok('and only makes room from the other',!(z2.downT>0)&&z2.stun>0);
+ z=set(25);startGrab(z);let bite=null,t0=now;const hp=hurtPlayer;hurtPlayer=function(d){if(d>20&&bite==null)bite=now-t0};step(3);hurtPlayer=hp;ok('a hold bites at 2.5 s',bite>2.4&&bite<2.65,bite&&+bite.toFixed(2));P.grabs.slice().forEach(releaseGrab);
+ z=set(45);infBeginAttack(z,P,'grab');const pr=z.atk0;while(z.atk>0&&now){if(z.atk<z.atk0*.25){P.y=gy-60}update(dt)}ok('a grab takes a second and can be sidestepped',pr>.95&&!z.grabbing,+pr.toFixed(2));ok('the miss carries it past and leaves it open',z.overT>now&&z.atkCd>1.3,+z.atkCd.toFixed(2));
+ z=set(600);W[1].loaded=0;mouse.fresh=false;reload();const a=!!P.action;K.ShiftLeft=true;K.KeyA=true;step(.2);const mid=!!P.action;step(.3);ok('running gives up the reload after a moment',a&&mid&&!P.action&&W[1].loaded===0);step(.3);ok('and then you really run',Math.abs(P.vx)>180,Math.round(P.vx));K.ShiftLeft=false;K.KeyA=false;
+ W[1].loaded=6;z=set(600);mouse.aim=true;mouse.wx=gx+200;mouse.wy=gy-22;K.KeyA=true;step(1);ok('aiming, you creep',Math.abs(P.vx)>35&&Math.abs(P.vx)<60,Math.round(P.vx));ok('and never quite steady on the move',P.focus<.4,+P.focus.toFixed(2));K.KeyA=false;step(.6);ok('stop, and it steadies',P.focus>.95);
+ frontNow();for(let i=0;i<60;i++){now+=dt;frontNow()}ok('you see less to the sides down a gun',visFront<1.25,+visFront.toFixed(2));
+ let duck=0;for(let i=0;i<200;i++){z=set(150,{iq:3});z.duckCd=0;P.aiming=true;P.focus=.9;P.aim=Math.atan2(z.y-36-(P.y-22),z.x-P.x);if(packDuck(z,150))duck++}ok('sharp ones duck a gun somewhat under half the time',duck>60&&duck<120,duck+' of 200');
+ running=false;return out})()`);
+console.log(out.join('\n'));
+await ev(`(()=>{Z.length=0;ZFALL.length=0;running=true;CHEAT.god=true;CHEAT.freeze=true;clock=12;mouse.aim=false;P.x=P.lx=FT.gx;P.y=P.ly=FT.gy;let i=0;for(const [dx,dy,w] of [[70,0],[-70,0],[70,80],[-70,80,'pipe'],[0,90],[0,-80],[140,20]]){const z=newZombie(P.x+dx,P.y+dy);Object.assign(z,{kind:'walker',sc:1,weapon:w||null,crawler:false,dormant:false,state:'chase',tgt:P,dir:Math.atan2(-dy,-dx),kneelT:dx===140?0:now+999});z.zx.oneArm=false}})()`);
+await p.waitForTimeout(3500);await ev('mouse.wx=P.x;mouse.wy=P.y+200;P.lampOn=false');await p.waitForTimeout(600);
+await p.screenshot({path:(process.env.OUT||__dirname)+'/out_kneel.png',clip:{x:340,y:200,width:600,height:450}});
+console.log('errors',errs.length,errs.slice(0,3));await b.close()})();

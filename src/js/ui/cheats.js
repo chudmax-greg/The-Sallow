@@ -10,6 +10,10 @@ function chDrawMap(){const cv=document.getElementById('chMap');if(!cv)return;if(
   g.fillStyle='#e04030';for(const z of Z)if(!z.dormant&&z.y<MH_W*TS)g.fillRect(z.x/TS*k-1,z.y/TS*k-1,2,2);g.fillStyle='#d8cfbd';for(const n of G)g.fillRect(n.x/TS*k-1,n.y/TS*k-1,2,2);
   const pp=P.lvl?gpos():P;g.fillStyle='#ffe070';g.fillRect(pp.x/TS*k-3,pp.y/TS*k-3,6,6);g.strokeStyle='#000';g.strokeRect(pp.x/TS*k-3.5,pp.y/TS*k-3.5,7,7)}
 function chInfo(){const tx=P.x/TS|0,ty=P.y/TS|0,d=DISTRICTS.find(d=>tx>=d.x0&&tx<=d.x1&&ty>=d.y0&&ty<=d.y1);document.getElementById('chInfo').textContent=`${P.lvl?'floor '+P.lvl.level:(inOutpost(P)?'Warwick':d?d.name:'countryside')} · ${tx},${ty} · ${fmtClock(clock)} · ${activeZ()} awake`}
+// a group that goes about together, a little way off and already after you: for trying a fight out
+function chGroup(n){const L=[];for(let t=0;t<60&&!L.length;t++){const a=Math.random()*6.283,r=R(300,360),x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(!passZ(x/TS|0,y/TS|0)||!los(P.x,P.y,x,y))continue;
+    for(let i=0;i<n;i++){const X=x+(i%3-1)*34,Y=y+(i/3|0)*34,ok=passZ(X/TS|0,Y/TS|0),z=newZombie(ok?X:x,ok?Y:y);z.dormant=false;if(L.length)z.mob=L[0].id;z.path=[];z.state='chase';z.tgt=P;z.lastSeen=now;z.lk={x:P.x,y:P.y};z.mark=1.3;L.push(z)}}
+  msg(L.length?`${n} of the dead, over there.`:'No room here.');return L}
 let CH_DEATHS=false;
 function deathLogHTML(){const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));if(!NPC_DEATHS.length)return'<div style="font-size:12px;opacity:.7;padding:4px 0">Nobody has died since this session started.</div>';
   const by={};for(const d of NPC_DEATHS)by[d.cause]=(by[d.cause]||0)+1;
@@ -23,7 +27,7 @@ function chRender(){const tg=(k,l)=>`<button data-c="t:${k}" class="${CHEAT[k]?'
   <h4>Clock</h4><div class="chrow">${b('h:6','6 AM')}${b('h:12','Noon')}${b('h:17.75','5:45 PM (shift change)')}${b('h:20','8 PM')}${b('h:0','Midnight')}${b('h+1','+1 hour')}</div>
   <h4>Give</h4><div class="chrow">${b('cash','$100')}${b('ammo','Ammo of every kind')}${b('med','5 bandages')}${b('scrap','25 scrap')}${b('food','Food and oil')}${b('powder','10 powder')}${b('heal','Full health')}</div>
   <div class="chrow"><select id="chGun">${guns}</select>${b('gun','Give gun')}<select id="chMel">${mel}</select>${b('mel','Give weapon')}</div>
-  <h4>The dead</h4><div class="chrow">${b('z1','Spawn one, charging')}${b('z10','Horde of 10')}${b('z30','Horde of 30')}${b('dorm','Sleeper at my feet')}${b('kill','Kill everything nearby')}${b('killall','Kill every awake one')}</div>
+  <h4>The dead</h4><div class="chrow">${b('z1','Spawn one, charging')}${b('zg:2','A pair')}${b('zg:3','Three together')}${b('zg:5','Five together')}${b('z10','Horde of 10')}${b('z30','Horde of 30')}${b('dorm','Sleeper at my feet')}${b('kill','Kill everything nearby')}${b('killall','Kill every awake one')}</div>
   <h4>The road</h4><div class="chrow">${b('road','Go to the road')}${b('fol','Have the nearest one follow me')}${b('tr:gone','Trail near me: nobody there')}${b('tr:dead','a body')}${b('tr:hurt','somebody hurt')}${b('tr:risen','one that got up')}</div>
   <h4>Sound board</h4><div class="chrow"><select id="chSnd">${Object.keys(SFX).map(k=>`<option>${k}</option>`).join('')}</select>${b('snd','Play')}${b('hb','Heartbeat test')}${b('mute',MUTED?'Unmute':'Mute')}</div>
   <h4>Warwick</h4><div class="chrow">${b('breach','Breach the east gate')}${b('repair','Repair every wall')}${b('stash','Stash to 59/60')}${b('npckill','Kill nearest townsperson')}${b('npcheal','Heal all townsfolk')}${b('restock','Restock traders')}${b('deaths',CH_DEATHS?'Hide death log':'Death log')}</div>${CH_DEATHS?deathLogHTML():''}`;
@@ -51,6 +55,7 @@ function cheatAct(c){const near=(n)=>{const o=[];for(let i=0;i<n;i++){const z=sp
   else if(c==='heal'){P.wounds.length=0;P.hp=100;P.st=100;P.vinj=0;P.fuel=100;P.band=0}
   else if(c==='gun'){const id=document.getElementById('chGun').value;if(invAdd(id,1,freshGunState({id})))msg('Pack is full.');else msg(`${gunName(id)} is in your pack.`)}
   else if(c==='mel'){const k=document.getElementById('chMel').value;if(invAdd(k,1,MELEE[k].dur))msg('Pack is full.');else msg(`${MELEE[k].name} is in your pack.`)}
+  else if(c.startsWith('zg:'))chGroup(+c.slice(3));
   else if(c==='z1'){const z=spawnZombie(false,gpos());if(z){const a=Math.random()*6.28;z.dormant=false;z.x=P.x+Math.cos(a)*220;z.y=P.y+Math.sin(a)*220;z.path=[];z.state='chase';z.lastSeen=now;z.lk={x:P.x,y:P.y};z.mark=1.3}}
   else if(c==='z10'||c==='z30'){const n=c==='z10'?10:30;let got=0;for(let i=0;i<n;i++){const z=spawnZombie(false,gpos());if(!z)break;z.dormant=false;z.state='investigate';z.target={x:P.x+R(-40,40),y:P.y+R(-40,40)};z.path=findPath(z.x,z.y,z.target.x,z.target.y)||[];z.lookT=0;z.triedPath=false;got++}msg(`${got} of the dead are coming.`)}
   else if(c==='dorm'){const z=spawnZombie(false,gpos());if(z){z.x=P.x+40;z.y=P.y;z.path=[];makeDormant(z);z.wakeRoll=true}}

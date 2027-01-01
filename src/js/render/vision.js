@@ -3,12 +3,15 @@
 // B. Fear narrows it: as danger climbs, the edges close in, darken and smear (in the shader).
 // C. What's behind you goes stale: you see the dead behind you as they were when you last looked, fading,
 //    until you turn, they make a sound, they strike, or they're close enough to feel.
-const VISION_CFG={shadeDay:.5,shadeNight:.35,front:1.95,feel:56,memBehind:4,memHidden:2.2,heard:.8};
+const VISION_CFG={shadeDay:.5,shadeNight:.35,front:1.95,aim:1.2,narrow:5,feel:56,memBehind:4,memHidden:2.2,heard:.8};
 const OCC_C=document.createElement('canvas'),OCC=OCC_C.getContext('2d');
 let VPOLY=null;
-function visionFrame(cx,cy){VPOLY=null;if(CHEAT.noOcc||P.dead)return;VPOLY=visPoly(P.x,P.y-12,Math.hypot(LW,LH)*.75)}
+function visionFrame(cx,cy){VPOLY=null;frontNow();if(CHEAT.noOcc||P.dead)return;VPOLY=visPoly(P.x,P.y-12,Math.hypot(LW,LH)*.75)}
 function seesClear(x,y){if(CHEAT.noOcc||P.dead)return true;const d=Math.hypot(x-P.x,y-P.y);return d<44||los(P.x,P.y-12,x,y-12)}
-function inFront(e){if(CHEAT.nostale||P.dead)return true;return Math.abs(angDiff(Math.atan2(e.y-P.y,e.x-P.x),P.aim))<VISION_CFG.front}
+// looking down a gun you see less to either side. It closes in, and opens again, over about a fifth of a second
+let visFront=VISION_CFG.front,visFrontT=0;
+function frontNow(){const dt=clamp(now-visFrontT,0,.1);visFrontT=now;const to=P.aiming?VISION_CFG.aim:VISION_CFG.front;visFront+=(to-visFront)*Math.min(1,dt*VISION_CFG.narrow);return visFront}
+function inFront(e){if(CHEAT.nostale||P.dead)return true;return Math.abs(angDiff(Math.atan2(e.y-P.y,e.x-P.x),P.aim))<visFront}
 // draw a zombie live, as a fading memory, or not at all
 function drawZombieV(z){const d=Math.hypot(z.x-P.x,z.y-P.y),clear=seesClear(z.x,z.y),
     sensed=d<VISION_CFG.feel||z.atk>0||z.lunge||z.grabbing||z.flashT>now||now-(z.heardT||-99)<VISION_CFG.heard||LTN.k()>.25;   // lightning shows you what is behind you, too

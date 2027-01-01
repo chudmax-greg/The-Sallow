@@ -13,6 +13,7 @@ const zedArmed=z=>!!(z.weapon&&HERO_ART[z.weapon]&&!z.crawler&&!z.zx.oneArm);
 // ---- which frame one of them is in, from the same state the fight itself runs on
 function zedPose(z,d){const arm1=z.zx.oneArm?1:0;
   if(z.crawler)return{id:'hoe',up:'af',o:{crawl:1,hy:z.moving?Math.floor(z.walk/7)%2:0,shout:z.atk>0||z.grabbing||z.recT>0?1:0}};
+  if(z.kneelT>now){const ar=zedArmed(z);return ar?{id:z.weapon,up:null,o:{armed:1,stoop:1}}:arm1?{id:'fists',up:null,o:{arm1,stoop:1}}:{id:'fists',up:'pj',o:{stoop:1}}}
   const armed=zedArmed(z),bare={id:'fists',up:null},A=(up,o)=>({id:z.weapon,up,o:{armed:1,...o}}),two=armed&&HERO_ART[z.weapon].f==='two';
   const grab=arm1?{id:'fists',up:'pj',o:{arm1,shout:1}}:{id:'hoe',up:'as',o:{shout:1}};
   if(z.grabbing||z.lunge)return armed&&!z.grabbing?A(two?'ah':'hq',{shout:1}):grab;
@@ -30,6 +31,20 @@ function zedPose(z,d){const arm1=z.zx.oneArm?1:0;
 // a frame, or the nearest one there is while it is being made
 function zedGet(z,F,p,d){const id=folkReady(p.id)?p.id:'fists';return folkGet(F,id,d,id===p.id?p.up:null,p.leg||0,0,p.o||{})}
 function zedPut(z,c,x,y){const sc=z.sc||1,X=x+(c.ox-HERO_CFG.fx)*sc,Y=y+(c.oy-HERO_CFG.fy)*sc;litDraw(c.c,X,Y,c.w*sc,c.h*sc,z.x,z.y);return z._sil=[c.c,X,Y,now,z.y,c.w*sc,c.h*sc]}
+// down on one knee: the same picture from the belt up, set lower, over legs drawn for it in the same trousers and boots. cx: which way it faces across the screen
+const KNEEL_PIC=new WeakMap();
+function zedKneel(c,cx){const side=cx>.38?1:cx<-.38?-1:0;let M=KNEEL_PIC.get(c);if(!M)KNEEL_PIC.set(c,M={});if(M[side])return M[side];
+  const pad=14,hip=77-c.oy,foot=HERO_CFG.fy-c.oy,mid=HERO_CFG.fx-c.ox+pad,drop=KNEEL.drop,w=c.w+pad*2,h=Math.max(c.h,foot+3),k=document.createElement('canvas');k.width=w;k.height=h;const g=k.getContext('2d',{willReadFrequently:true});
+  g.drawImage(c.c,0,0);const src=g.getImageData(0,0,c.w,c.h).data,tone=(y0,y1)=>{const n={};let best=null,bn=0;for(let y=Math.max(0,y0);y<Math.min(c.h,y1);y++)for(let x=Math.max(0,mid-pad-9);x<Math.min(c.w,mid-pad+10);x++){const i=(y*c.w+x)*4;if(src[i+3]<200||src[i]+src[i+1]+src[i+2]<75)continue;const q=(src[i]<<16|src[i+1]<<8|src[i+2])+'';n[q]=(n[q]||0)+1;if(n[q]>bn){bn=n[q];best=+q}}return best};
+  const mul=(v,m)=>`rgb(${[v>>16,v>>8&255,v&255].map(t=>Math.min(255,Math.round(t*m))).join()})`,tr=tone(hip+4,foot-9)??0x3c342c,bt=tone(foot-6,foot)??0x33261c;
+  g.clearRect(0,0,w,h);const B=(x,y,W2,H2,col)=>{g.fillStyle=col;g.fillRect(side<0?mid*2-x-W2:x,y,W2,H2)},m=mid,G=foot;
+  if(side){ /* the far leg: thigh down to the ground, shin out behind */ B(m-7,G-15,9,13,mul(tr,.72));B(m-17,G-6,16,5,mul(tr,.72));B(m-22,G-7,6,6,mul(bt,.8));
+    /* the near one: thigh out in front, shin upright */ B(m-5,G-16,17,8,mul(tr,1.08));B(m+5,G-10,7,7,mul(tr,.9));B(m+5,G-4,10,4,mul(bt,1))}
+  else{ B(m-10,G-14,9,11,mul(tr,.78));B(m-10,G-4,9,3,mul(tr,.6)); B(m,G-16,10,8,mul(tr,1.1));B(m+1,G-9,8,6,mul(tr,.85));B(m+1,G-4,9,4,mul(bt,1))}
+  { /* the dark line round them */ const I=g.getImageData(0,0,w,h),D=I.data,on=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&D[(y*w+x)*4+3]===255,E=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(!on(x,y)&&(on(x-1,y)||on(x+1,y)||on(x,y-1)||on(x,y+1)))E.push((y*w+x)*4);for(const i of E){D[i]=20;D[i+1]=15;D[i+2]=13;D[i+3]=254}g.putImageData(I,0,0)}
+  g.drawImage(c.c,0,0,c.w,hip,pad,drop,c.w,hip);   /* belt up */
+  for(const [x0,x1] of [[0,mid-pad-13],[mid-pad+13,c.w]])if(x1>x0){const H2=Math.min(c.h-hip,foot-hip-drop+2);if(H2>0)g.drawImage(c.c,x0,hip,x1-x0,H2,pad+x0,hip+drop,x1-x0,H2)}   /* a hand or a weapon hanging lower than that */
+  return M[side]={c:k,ox:c.ox-pad,oy:c.oy,w,h,e:c.e&&c.e.map(([x,y])=>[x,y+drop])}}
 // lying, falling or getting up: turned about the feet. s: which way (-1 left, 1 right), u: how far over, 1 = flat
 function zedLie(z,c,x,y,s,u){const sc=z.sc||1;lc.save();lc.translate(Math.round(x),Math.round(y));lc.rotate(s*Math.PI/2*u);if(sc!==1)lc.scale(sc,sc);litDraw(c.c,c.ox-HERO_CFG.fx,c.oy-HERO_CFG.fy,c.w,c.h,z.x,z.y);lc.restore()}
 const zedFlat=z=>({id:'fists',up:z.zx.oneArm?null:'pg',o:{dead:1,sink:4,arm1:z.zx.oneArm?1:0,nohead:z.decap?1:0}});
@@ -40,7 +55,7 @@ function drawZombie(z){if(z.hideUntil>now)return;if(z.fresh&&z.dormant&&!z.riseT
     if(z.dormant){if(z.riseT)u=clamp(z.riseT/.7,0,1)}
     else{let D=ZED.down.get(z);if(!D||now-D.seen>.3)ZED.down.set(z,D={at:now,seen:now});D.seen=now;u=Math.min(clamp((now-D.at)/.3,.25,1),clamp(z.downT/C.down,0,1))}
     const p=zedFlat(z),up=z.dormant&&!z.riseT;if(!up)p.o={...p.o,dead:0};const c=zedGet(z,F,p,zedLieDir(z));if(c)zedLie(z,c,x-s*C.mid*u*sc+(z.riseT?R(-1,1):0),y+6*u,s,u);return}
-  fshadow(x,y);const d=dir8(z.dir),p=zedPose(z,d),c=zedGet(z,F,p,d);if(!c)return;let ox=0,oy=0;
+  fshadow(x,y);const d=dir8(z.dir),p=zedPose(z,d);let c=zedGet(z,F,p,d);if(!c)return;if(z.kneelT>now)c=zedKneel(c,Math.cos(z.dir));let ox=0,oy=0;
   if(z.stun>0&&(z.rx==='stagger'||z.rx==='knockback')){const u=z.rxDur>0?clamp(z.stun/z.rxDur,0,1):1,a=Number.isFinite(z.flinchA)?z.flinchA:z.dir;ox=Math.cos(a)*7*u;oy=Math.sin(a)*4*u}
   else if(z.snapT>now&&Number.isFinite(z.flinchA)){const u=clamp((z.snapT-now)/.22,0,1)**2;ox=Math.cos(z.flinchA)*5*u;oy=Math.sin(z.flinchA)*3*u}
   else if(z.atk>0&&z.atk0>0){const u=clamp(1-z.atk/z.atk0,0,1),k=z.atkK==='grab'?1:-1,w=Math.sin(u*Math.PI*.5);ox=Math.cos(z.dir)*4*w*k+(u>.62&&u<.9?Math.sin(now*55+z.id):0);oy=Math.sin(z.dir)*2*w*k}

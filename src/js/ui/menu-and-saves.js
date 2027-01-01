@@ -24,7 +24,7 @@ function saveText(){const g=goodSlots();if(!g.length)return'No saved game yet.';
 // copies the plain values of an object. Times count from when the page opened, so they are stored as 'seconds from now'
 function packObj(o,times,keep){const r={};for(const k in o){const v=o[k],ty=typeof v;if(times.includes(k)){if(Number.isFinite(v))r[k]=Math.round((v-now)*100)/100}else if(ty==='number'){if(Number.isFinite(v))r[k]=Math.round(v*1000)/1000}else if(ty==='string'||ty==='boolean'||(v&&keep.includes(k)))r[k]=v}return r}
 function unpackObj(o,times){const r=JSON.parse(JSON.stringify(o));for(const k of times)if(r[k]!=null)r[k]+=now;return r}
-const Z_TIMES=['lastSeen','headT','armT','legT','rxLastT','riseAt','hesT','lungeCd','rxLockUntil','shoutT','slowT','flashT','hearAt'],V_TIMES=['askT','warnT','calm','newGoal','hurtT'];
+const Z_TIMES=['lastSeen','headT','armT','legT','rxLastT','riseAt','hesT','lungeCd','rxLockUntil','shoutT','slowT','flashT','hearAt','kneelT','overT','duckT','duckCd','rxShot'],V_TIMES=['askT','warnT','calm','newGoal','hurtT'];
 function saveDead(){return{packs:PACKS.map(p=>packObj(p,[],['route'])),county:saveCounty(),z:Z.map(z=>{const o=packObj(z,Z_TIMES,['look','zx','lk','po','trek']);if(z.pack)o.pk=z.pack.id;return o})}}
 function loadDead(d){loadCounty(d&&d.county);if(!d||!Array.isArray(d.z))return;PACKS.length=0;for(const p of d.packs||[]){PACKS.push({...p});packId=Math.max(packId,p.id+1)}
   Z.length=0;ZFALL.length=0;for(const o of d.z){const z=unpackObj(o,Z_TIMES),pk=z.pk;delete z.pk;

@@ -242,3 +242,13 @@ Mayor Abram Quill; banker Harlan Whitcomb; grocer Merrit Shaw and clerk Lorna Fi
 4. Give him `The Sallow.exe` by itself.
 5. Commit and push to `main` on GitHub.
 6. Add a section to `ART_HANDOFF.md` describing the batch.
+
+---
+
+## Slower dead, heavier choices (1 January 2027, on top of `flank-test`)
+
+Noah's aim: the feel of Resident Evil 4's fights without the kicks. Its tension comes from commitment and blind spots, so the dead got slower and the player's choices got heavier together.
+- **Numbers** (scripted player who only stands and turns, 25 s): three of them made about 14 attacks instead of 27, five about 20 instead of 37, three at night about 14 instead of 32. One alone is nearly the same.
+- **Still true:** a player who never misses and has the ammunition can shoot a group of three before it reaches him. Misses, scarce rounds and noise are what stop that, not the dead.
+- **Cheats (F2):** "A pair", "Three together", "Five together" put a group a little way off, already after you.
+- **Not done:** guards' and other people's bullets do not make the dead kneel or fold yet. The director, thrown bricks, the torch carrier, habits and the new ways of approaching are still only talked about.

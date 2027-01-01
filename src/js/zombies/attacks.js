@@ -1,30 +1,32 @@
 // ---------- Melee Combat Pass 4: infected attack behaviours, telegraphs and group timing ----------
 const INF_CFG={
-  startGap:.45,maxActive:2,activeGroupStep:1,hesitateMin:.04,hesitateMax:.1,
+  startGap:.9,maxActive:2,activeGroupStep:1,hesitateMin:.04,hesitateMax:.1,
   reactionRecover:.28,headTurnMul:.5,lungeCd:3.4,flankRadius:82,flankTime:1.2,runnerWeave:32,
   profiles:{
     standard:{prep:1,rec:1,gap:1,turn:6,chase:1,hesitate:1},
     shambler:{prep:1.17,rec:1.1,gap:1.12,turn:5,chase:.95,hesitate:1.15},
-    aggressive:{prep:.82,rec:.78,gap:.58,turn:7.2,chase:1.04,hesitate:.35},
-    intelligent:{prep:.92,rec:.86,gap:.78,turn:8,chase:1.02,hesitate:.65},
+    aggressive:{prep:.94,rec:.78,gap:.58,turn:7.2,chase:1.04,hesitate:.35},
+    intelligent:{prep:1,rec:.86,gap:.78,turn:8,chase:1.02,hesitate:.65},
     brute:{prep:1,rec:1.08,gap:.95,turn:4.2,chase:.96,hesitate:.9},
-    runner:{prep:.88,rec:.82,gap:.75,turn:9,chase:1.12,hesitate:.4}
+    runner:{prep:.92,rec:.82,gap:.75,turn:9,chase:1.12,hesitate:.4}
   },
   attacks:{
-    swipe:{prep:.56,rec:.5,gap:.4,reach:20,arc:1.15,dmg:13,impact:'normal'},
-    heavy:{prep:.82,rec:1.02,gap:.48,reach:24,arc:1.35,dmg:10,heavy:true,impact:'heavy'},
-    grab:{prep:.56,rec:.72,gap:.42,reach:10,arc:.9,dmg:0,impact:'normal'},
-    lunge:{prep:.48,rec:.68,gap:.48,reach:0,arc:1.2,dmg:11,speed:380,dur:.3,impact:'normal'},
-    armed_machete:{prep:.6,rec:.62,gap:.36,reach:22,arc:1.0,dmg:20,impact:'normal'},
-    armed_pipe:{prep:.72,rec:.8,gap:.44,reach:26,arc:1.1,dmg:16,impact:'normal'}
+    swipe:{prep:.68,rec:.5,gap:.4,reach:20,arc:1.15,dmg:13,impact:'normal'},
+    heavy:{prep:.95,rec:1.02,gap:.48,reach:24,arc:1.35,dmg:10,heavy:true,impact:'heavy'},
+    grab:{prep:.85,rec:.72,gap:.42,reach:10,arc:.9,dmg:0,impact:'normal'},
+    lunge:{prep:.6,rec:.68,gap:.48,reach:0,arc:1.2,dmg:11,speed:380,dur:.3,impact:'normal'},
+    armed_machete:{prep:.72,rec:.62,gap:.36,reach:22,arc:1.0,dmg:20,impact:'normal'},
+    armed_pipe:{prep:.82,rec:.8,gap:.44,reach:26,arc:1.1,dmg:16,impact:'normal'}
   }
 };
 const infProfile=z=>INF_CFG.profiles[(z&&(z.profile||z.kind))]||INF_CFG.profiles.standard;
 const infArmOk=z=>!(z.armT>now)&&!z.armBroken&&!(z.zx&&z.zx.oneArm)&&!z.crawler;
 const MOVE_ATK=.7;
+// plant: the share of a swing it spends with its feet still. set: the last share, when it can no longer turn to follow you. A grab ends in two quick steps
+const COMMIT={plant:.5,set:.28,grabSlow:.35,grabQuick:1.5,overT:.5,overV:125,miss:.75};
 function infAtkDef(z,kind){
   kind=kind||'swipe';const base=INF_CFG.attacks[kind]||INF_CFG.attacks.swipe,p=infProfile(z);
-  const d={...base,kind,prep:base.prep*p.prep*PACE.prep*(1-.12*(1-daylight())),rec:base.rec*p.rec,gap:base.gap*p.gap*PACE.gap,turn:p.turn,chase:p.chase};
+  const d={...base,kind,prep:base.prep*p.prep*PACE.prep,rec:base.rec*p.rec,gap:base.gap*p.gap*PACE.gap,turn:p.turn,chase:p.chase};
   if(kind==='heavy'&&z.weapon&&infArmOk(z))d.reach+=6;
   return d;
 }
@@ -78,7 +80,7 @@ function infBeginAttack(z,t,kind){
   kind=kind||infChooseAttack(z,t,Math.hypot(t.x-z.x,t.y-z.y),t===P);
   const cfg=infAtkDef(z,kind);
   z.tgt=t;z.prey=t===P?null:t;z.atkTarget=t;
-  z.atk=z.atk0=cfg.prep*(z.quickNext?.55:z.style==='stalker'&&t===P&&playerOpen()?.7:1);z.quickNext=false;z.atkK=kind;z.atkD=cfg;z.atkA=Math.atan2(t.y-z.y,t.x-z.x);
+  z.atk=z.atk0=cfg.prep*(z.quickNext?.55:z.style==='stalker'&&t===P&&playerOpen()?.85:1);z.quickNext=false;z.atkK=kind;z.atkD=cfg;z.atkA=Math.atan2(t.y-z.y,t.x-z.x);
   if(t===P&&Math.abs(angDiff(z.atkA,P.aim))<Math.PI-PACK_CFG.backAngle){z.atk*=PACK_CFG.behindPrep;z.atk0=z.atk}   // from behind you it takes a little longer, so the snarl gives you time to turn
   z._atkStart=now;z.stalkT=0;z.patience=3+Math.random()*3;z.recT=0;z.recDur=0;z.flankT=0;
   if(kind==='lunge')z.lungeCd=now+INF_CFG.lungeCd;
@@ -90,11 +92,12 @@ function infResolveAttack(z,t,cfg,kind){
   if(kind==='lunge'){
     const a=Math.atan2(t.y-z.y,t.x-z.x);z.dir=a;z.atkA=a;
     z.lunge={t:0,dur:cfg.dur||.3,vx:Math.cos(a)*cfg.speed,vy:Math.sin(a)*cfg.speed,dmg:cfg.dmg||8};
-    z.lastK=kind;z.atkK=null;z.atkD=null;z.atkTarget=null;z.recT=z.recDur=cfg.rec;z.atkCd=cfg.rec+cfg.gap;
+    z.lastK=kind;z.atkK=null;z.atkD=null;z.atkTarget=null;z.recT=z.recDur=cfg.rec;z.atkCd=cfg.rec+cfg.gap;packDone(z,t);
     sfx('whoosh',1,z.x,z.y);return;
   }
   const hit=infAttackContact(z,t,cfg);
   sfx(kind==='heavy'?'swingH':'swing',kind==='grab'?.7:1,z.x,z.y);
+  const over=(!hit||isP&&kind==='grab'&&P.iframe>0)&&!z.crawler;   // it put everything into that and got air: a grab carries it past you, a swing leaves it open
   if(!hit){if(isP)fl2(z,'WHIFF','#958c7c')}
   else if(isP){
     if(kind==='grab'){
@@ -110,17 +113,18 @@ function infResolveAttack(z,t,cfg,kind){
   }
   z.lastK=kind;z.atkK=null;z.atkD=null;z.atkTarget=null;
   if(isP&&kind==='grab'&&z.grabbing){z.recT=0;z.recDur=0}else{z.recT=z.recDur=cfg.rec}
-  z.atkCd=cfg.rec+cfg.gap;
-  if(z.style==='flailer'&&kind==='swipe'){z.combo=(z.combo||0)+1;if(z.combo<=2&&Math.random()<.6){z.atkCd=.06;z.recT=z.recDur=.08;z.quickNext=true}else z.combo=0}
+  z.atkCd=cfg.rec+cfg.gap;packDone(z,t);
+  if(over&&z.kind!=='brute'){z.atkCd+=COMMIT.miss;if(kind==='grab'){z.overT=now+COMMIT.overT;z.overA=z.dir}}
+  if(!over&&z.style==='flailer'&&kind==='swipe'){z.combo=(z.combo||0)+1;if(z.combo<=2&&Math.random()<.6){z.atkCd=.06;z.recT=z.recDur=.08;z.quickNext=true}else z.combo=0}
 }
 function infUpdatePrep(z,t,dt){
   if(!(z.atk>0))return false;
   if(!t||!zTgtLive(t)||!Z.includes(z)){z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.recT=0;return true}
   const cfg=z.atkD||infAtkDef(z,z.atkK||'swipe');
   z.atk=Math.max(0,z.atk-dt);
-  const turn=(cfg.turn||6)*(z.headT>now?INF_CFG.headTurnMul:1)*(z.atk<z.atk0*.4?3:1);
+  const turn=(cfg.turn||6)*(z.headT>now?INF_CFG.headTurnMul:1)*(z.atk<z.atk0*COMMIT.set?.12:z.atk<z.atk0*.55?2:1);
   z.dir+=angDiff(Math.atan2(t.y-z.y,t.x-z.x),z.dir)*Math.min(1,dt*turn);
-  {const gd=Math.hypot(t.x-z.x,t.y-z.y);if(z.atkK!=='lunge'&&gd>z.r+(t.r||12)+6){const ga=Math.atan2(t.y-z.y,t.x-z.x),mv=MOVE_ATK*114*(1+.18*(1-daylight()))*z.spd*(infProfile(z).chase||1)*(z.crawler?.32:1)*(z.limp?.55:1);moveCircle(z,Math.cos(ga)*mv*dt,Math.sin(ga)*mv*dt,true)}}
+  {const gd=Math.hypot(t.x-z.x,t.y-z.y);if(z.atkK!=='lunge'&&gd>z.r+(t.r||12)+6){const ga=Math.atan2(t.y-z.y,t.x-z.x),left=z.atk/(z.atk0||1),go=z.atkK==='grab'?(left<.35?COMMIT.grabQuick:COMMIT.grabSlow):left>COMMIT.plant?1:0,mv=go*MOVE_ATK*114*(1+PACE.night*(1-daylight()))*z.spd*(infProfile(z).chase||1)*(z.crawler?.32:1)*(z.limp?.55:1);moveCircle(z,Math.cos(ga)*mv*dt,Math.sin(ga)*mv*dt,true)}}
   if(z.atk<=0){z.atk=0;const kind=z.atkK||cfg.kind||'swipe';z.atkA=Math.atan2(t.y-z.y,t.x-z.x);infResolveAttack(z,t,cfg,kind)}
   return true;
 }

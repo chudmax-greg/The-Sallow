@@ -3613,31 +3613,33 @@ function setupZ(z,d){if(d==null)d=.12;const r=Math.random(),rn=.05+.15*d,br=rn+.
 const zDmg=(z,b)=>Math.round(b*(z.dmgM||1)*(z.armBroken?.5:1)*(z.armT>now?.7:1)*(z.crawler?.8:1)*(1+.15*(1-daylight())));
 // ---------- Melee Combat Pass 4: infected attack behaviours, telegraphs and group timing ----------
 const INF_CFG={
-  startGap:.45,maxActive:2,activeGroupStep:1,hesitateMin:.04,hesitateMax:.1,
+  startGap:.9,maxActive:2,activeGroupStep:1,hesitateMin:.04,hesitateMax:.1,
   reactionRecover:.28,headTurnMul:.5,lungeCd:3.4,flankRadius:82,flankTime:1.2,runnerWeave:32,
   profiles:{
     standard:{prep:1,rec:1,gap:1,turn:6,chase:1,hesitate:1},
     shambler:{prep:1.17,rec:1.1,gap:1.12,turn:5,chase:.95,hesitate:1.15},
-    aggressive:{prep:.82,rec:.78,gap:.58,turn:7.2,chase:1.04,hesitate:.35},
-    intelligent:{prep:.92,rec:.86,gap:.78,turn:8,chase:1.02,hesitate:.65},
+    aggressive:{prep:.94,rec:.78,gap:.58,turn:7.2,chase:1.04,hesitate:.35},
+    intelligent:{prep:1,rec:.86,gap:.78,turn:8,chase:1.02,hesitate:.65},
     brute:{prep:1,rec:1.08,gap:.95,turn:4.2,chase:.96,hesitate:.9},
-    runner:{prep:.88,rec:.82,gap:.75,turn:9,chase:1.12,hesitate:.4}
+    runner:{prep:.92,rec:.82,gap:.75,turn:9,chase:1.12,hesitate:.4}
   },
   attacks:{
-    swipe:{prep:.56,rec:.5,gap:.4,reach:20,arc:1.15,dmg:13,impact:'normal'},
-    heavy:{prep:.82,rec:1.02,gap:.48,reach:24,arc:1.35,dmg:10,heavy:true,impact:'heavy'},
-    grab:{prep:.56,rec:.72,gap:.42,reach:10,arc:.9,dmg:0,impact:'normal'},
-    lunge:{prep:.48,rec:.68,gap:.48,reach:0,arc:1.2,dmg:11,speed:380,dur:.3,impact:'normal'},
-    armed_machete:{prep:.6,rec:.62,gap:.36,reach:22,arc:1.0,dmg:20,impact:'normal'},
-    armed_pipe:{prep:.72,rec:.8,gap:.44,reach:26,arc:1.1,dmg:16,impact:'normal'}
+    swipe:{prep:.68,rec:.5,gap:.4,reach:20,arc:1.15,dmg:13,impact:'normal'},
+    heavy:{prep:.95,rec:1.02,gap:.48,reach:24,arc:1.35,dmg:10,heavy:true,impact:'heavy'},
+    grab:{prep:.85,rec:.72,gap:.42,reach:10,arc:.9,dmg:0,impact:'normal'},
+    lunge:{prep:.6,rec:.68,gap:.48,reach:0,arc:1.2,dmg:11,speed:380,dur:.3,impact:'normal'},
+    armed_machete:{prep:.72,rec:.62,gap:.36,reach:22,arc:1.0,dmg:20,impact:'normal'},
+    armed_pipe:{prep:.82,rec:.8,gap:.44,reach:26,arc:1.1,dmg:16,impact:'normal'}
   }
 };
 const infProfile=z=>INF_CFG.profiles[(z&&(z.profile||z.kind))]||INF_CFG.profiles.standard;
 const infArmOk=z=>!(z.armT>now)&&!z.armBroken&&!(z.zx&&z.zx.oneArm)&&!z.crawler;
 const MOVE_ATK=.7;
+// plant: the share of a swing it spends with its feet still. set: the last share, when it can no longer turn to follow you. A grab ends in two quick steps
+const COMMIT={plant:.5,set:.28,grabSlow:.35,grabQuick:1.5,overT:.5,overV:125,miss:.75};
 function infAtkDef(z,kind){
   kind=kind||'swipe';const base=INF_CFG.attacks[kind]||INF_CFG.attacks.swipe,p=infProfile(z);
-  const d={...base,kind,prep:base.prep*p.prep*PACE.prep*(1-.12*(1-daylight())),rec:base.rec*p.rec,gap:base.gap*p.gap*PACE.gap,turn:p.turn,chase:p.chase};
+  const d={...base,kind,prep:base.prep*p.prep*PACE.prep,rec:base.rec*p.rec,gap:base.gap*p.gap*PACE.gap,turn:p.turn,chase:p.chase};
   if(kind==='heavy'&&z.weapon&&infArmOk(z))d.reach+=6;
   return d;
 }
@@ -3691,7 +3693,7 @@ function infBeginAttack(z,t,kind){
   kind=kind||infChooseAttack(z,t,Math.hypot(t.x-z.x,t.y-z.y),t===P);
   const cfg=infAtkDef(z,kind);
   z.tgt=t;z.prey=t===P?null:t;z.atkTarget=t;
-  z.atk=z.atk0=cfg.prep*(z.quickNext?.55:z.style==='stalker'&&t===P&&playerOpen()?.7:1);z.quickNext=false;z.atkK=kind;z.atkD=cfg;z.atkA=Math.atan2(t.y-z.y,t.x-z.x);
+  z.atk=z.atk0=cfg.prep*(z.quickNext?.55:z.style==='stalker'&&t===P&&playerOpen()?.85:1);z.quickNext=false;z.atkK=kind;z.atkD=cfg;z.atkA=Math.atan2(t.y-z.y,t.x-z.x);
   if(t===P&&Math.abs(angDiff(z.atkA,P.aim))<Math.PI-PACK_CFG.backAngle){z.atk*=PACK_CFG.behindPrep;z.atk0=z.atk}   // from behind you it takes a little longer, so the snarl gives you time to turn
   z._atkStart=now;z.stalkT=0;z.patience=3+Math.random()*3;z.recT=0;z.recDur=0;z.flankT=0;
   if(kind==='lunge')z.lungeCd=now+INF_CFG.lungeCd;
@@ -3703,11 +3705,12 @@ function infResolveAttack(z,t,cfg,kind){
   if(kind==='lunge'){
     const a=Math.atan2(t.y-z.y,t.x-z.x);z.dir=a;z.atkA=a;
     z.lunge={t:0,dur:cfg.dur||.3,vx:Math.cos(a)*cfg.speed,vy:Math.sin(a)*cfg.speed,dmg:cfg.dmg||8};
-    z.lastK=kind;z.atkK=null;z.atkD=null;z.atkTarget=null;z.recT=z.recDur=cfg.rec;z.atkCd=cfg.rec+cfg.gap;
+    z.lastK=kind;z.atkK=null;z.atkD=null;z.atkTarget=null;z.recT=z.recDur=cfg.rec;z.atkCd=cfg.rec+cfg.gap;packDone(z,t);
     sfx('whoosh',1,z.x,z.y);return;
   }
   const hit=infAttackContact(z,t,cfg);
   sfx(kind==='heavy'?'swingH':'swing',kind==='grab'?.7:1,z.x,z.y);
+  const over=(!hit||isP&&kind==='grab'&&P.iframe>0)&&!z.crawler;   // it put everything into that and got air: a grab carries it past you, a swing leaves it open
   if(!hit){if(isP)fl2(z,'WHIFF','#958c7c')}
   else if(isP){
     if(kind==='grab'){
@@ -3723,17 +3726,18 @@ function infResolveAttack(z,t,cfg,kind){
   }
   z.lastK=kind;z.atkK=null;z.atkD=null;z.atkTarget=null;
   if(isP&&kind==='grab'&&z.grabbing){z.recT=0;z.recDur=0}else{z.recT=z.recDur=cfg.rec}
-  z.atkCd=cfg.rec+cfg.gap;
-  if(z.style==='flailer'&&kind==='swipe'){z.combo=(z.combo||0)+1;if(z.combo<=2&&Math.random()<.6){z.atkCd=.06;z.recT=z.recDur=.08;z.quickNext=true}else z.combo=0}
+  z.atkCd=cfg.rec+cfg.gap;packDone(z,t);
+  if(over&&z.kind!=='brute'){z.atkCd+=COMMIT.miss;if(kind==='grab'){z.overT=now+COMMIT.overT;z.overA=z.dir}}
+  if(!over&&z.style==='flailer'&&kind==='swipe'){z.combo=(z.combo||0)+1;if(z.combo<=2&&Math.random()<.6){z.atkCd=.06;z.recT=z.recDur=.08;z.quickNext=true}else z.combo=0}
 }
 function infUpdatePrep(z,t,dt){
   if(!(z.atk>0))return false;
   if(!t||!zTgtLive(t)||!Z.includes(z)){z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.recT=0;return true}
   const cfg=z.atkD||infAtkDef(z,z.atkK||'swipe');
   z.atk=Math.max(0,z.atk-dt);
-  const turn=(cfg.turn||6)*(z.headT>now?INF_CFG.headTurnMul:1)*(z.atk<z.atk0*.4?3:1);
+  const turn=(cfg.turn||6)*(z.headT>now?INF_CFG.headTurnMul:1)*(z.atk<z.atk0*COMMIT.set?.12:z.atk<z.atk0*.55?2:1);
   z.dir+=angDiff(Math.atan2(t.y-z.y,t.x-z.x),z.dir)*Math.min(1,dt*turn);
-  {const gd=Math.hypot(t.x-z.x,t.y-z.y);if(z.atkK!=='lunge'&&gd>z.r+(t.r||12)+6){const ga=Math.atan2(t.y-z.y,t.x-z.x),mv=MOVE_ATK*114*(1+.18*(1-daylight()))*z.spd*(infProfile(z).chase||1)*(z.crawler?.32:1)*(z.limp?.55:1);moveCircle(z,Math.cos(ga)*mv*dt,Math.sin(ga)*mv*dt,true)}}
+  {const gd=Math.hypot(t.x-z.x,t.y-z.y);if(z.atkK!=='lunge'&&gd>z.r+(t.r||12)+6){const ga=Math.atan2(t.y-z.y,t.x-z.x),left=z.atk/(z.atk0||1),go=z.atkK==='grab'?(left<.35?COMMIT.grabQuick:COMMIT.grabSlow):left>COMMIT.plant?1:0,mv=go*MOVE_ATK*114*(1+PACE.night*(1-daylight()))*z.spd*(infProfile(z).chase||1)*(z.crawler?.32:1)*(z.limp?.55:1);moveCircle(z,Math.cos(ga)*mv*dt,Math.sin(ga)*mv*dt,true)}}
   if(z.atk<=0){z.atk=0;const kind=z.atkK||cfg.kind||'swipe';z.atkA=Math.atan2(t.y-z.y,t.x-z.x);infResolveAttack(z,t,cfg,kind)}
   return true;
 }
@@ -3742,17 +3746,31 @@ const activeZ=()=>{let n=0;for(const z of Z)if(!z.dormant)n++;return n};
 // ---------- the dead work together: one presses, the rest go wide, one cuts across a circle. Same rules whether they hunt the player or anyone else ----------
 // Running away in a straight line always works on anything that isn't a runner: no burst, no cutting off, no extra speed
 // pace: how fast a fight runs. 1 is what it was; lower is slower. prep is how long they take to swing, gap how long until the same one tries again
-const PACE={move:.86,runner:.92,prep:1.18,gap:1.35};
+const PACE={move:.86,runner:.92,prep:1.18,gap:1.35,night:.06};   // night: how much quicker they are in the dark (never shorter warnings)
+// near, far: they hurry while they are a way off and drop to a walk for the last stretch. slow and fast are those two speeds, as a share of their own pace
+const WALK_IN={near:125,far:230,slow:.56,fast:1.08};
+const walkIn=d=>WALK_IN.slow+(WALK_IN.fast-WALK_IN.slow)*clamp((d-WALK_IN.near)/(WALK_IN.far-WALK_IN.near),0,1);
 // flank: how hard they work for an angle on you (1 is the tuned default; lower softens every flanking number at once)
-// atOnce: how many may be swinging, lunging or holding on at the same time; the rest crowd and wait. stagger: in px, how far behind the one ahead the next keeps while they come in. deep: how far round the one in a big group that goes for your back
-const PACK_CFG={flank:1,resetMax:2,atOnce:2,stagger:70,deep:2.7,range:340,wideR:105,wideMul:1.3,pressDist:60,pairArc:0,bait:2.4,backMul:1.38,roleHold:1.1,burstMul:1.4,burstDur:.8,burstCd:3.6,backAngle:1.9,behindPrep:1.25,sampleGap:.12,sampleSpan:2.6,ring:98,tooNear:66,walkUp:.82,roundMul:1,rush:1.9,rushMul:1.12,wait:{1:1.4,2:2.6,3:3.6},
+// atOnce: how many may be swinging, lunging or holding on at the same time (one more when there are `many` of them, or while one has hold of you); the rest crowd and wait. breath: seconds of nothing after each attack before the next one starts. stagger: in px, how far behind the one ahead the next keeps while they come in. deep: how far round the one in a big group that goes for your back
+const PACK_CFG={flank:1,resetMax:2,atOnce:1,many:5,breath:.95,breathMany:.5,stagger:70,deep:2.7,range:340,wideR:105,wideMul:1.04,pressDist:60,pairArc:0,bait:2.4,backMul:1.12,roleHold:1.1,burstMul:1.4,burstDur:.8,burstCd:3.6,backAngle:1.9,behindPrep:1.25,sampleGap:.12,sampleSpan:2.6,ring:98,tooNear:66,roundMul:.72,rush:1.9,rushMul:1.12,wait:{1:1.4,2:2.6,3:3.6},
   // by z.iq: how far round it goes, how long it dithers first, how long it keeps trying before it just comes at you
   skill:{1:{turn:.45,arc:1.4,delay:.6,give:6},2:{turn:.65,arc:1.7,delay:.25,give:7},3:{turn:.85,arc:1.9,delay:.05,give:8}}};   // arc: about 80, 97 and 109 degrees off where you look: the edge of your sight, not your back
 // which way somebody is looking: the player's aim, a townsperson's facing. The flank is worked out from this, not from where the others stand
 // is another one already out of your sight, at your side or your back? Then this one being looked at is the moment to go, not to back off
 function packCovered(z,t,fa){for(const o of Z){if(o===z||o.tgt!==t||o.state!=='chase'||o.dormant||o.grabbing||o.downT>0)continue;if(Math.hypot(o.x-t.x,o.y-t.y)>PACK_CFG.ring+70)continue;if(Math.abs(angDiff(Math.atan2(o.y-t.y,o.x-t.x),fa))>1.6)return true}return false}
 // only so many at once: the others wait their turn at arm's length
-function packSlot(z,t){let n=0;for(const o of Z){if(o===z||o.tgt!==t||o.dormant)continue;if(o.atk>0||o.lunge||o.grabbing)n++}return n<PACK_CFG.atOnce}
+const packLast=new WeakMap();   // when the last attack on each person ended, and whose it was
+function packDone(z,t){packLast.set(t,{t:now,z})}
+function packSlot(z,t){let n=0,c=1,held=false;for(const o of Z){if(o===z||o.tgt!==t||o.dormant)continue;if(o.state==='chase'&&Math.hypot(o.x-t.x,o.y-t.y)<PACK_CFG.range)c++;if(o.grabbing)held=true;if(o.atk>0||o.lunge||o.grabbing)n++}
+  const many=c>=PACK_CFG.many,L=packLast.get(t);if(L&&now>=L.t&&now-L.t<(many?PACK_CFG.breathMany:PACK_CFG.breath)&&!(L.z===z&&z.quickNext)&&!held)return false;
+  return n<PACK_CFG.atOnce+(many||held?1:0)}
+// a gun held on one of them, close: now and then it goes sideways out of the line. Some never do, and none do it twice running
+const DUCK={odds:{1:.12,2:.3,3:.45},range:270,line:.09,dur:.42,speed:118,again:[4,7],no:[1.6,2.8]};
+function packDuck(z,d){if(now<(z.duckT||0))return true;if(!P.aiming||P.focus<.3||d>DUCK.range||d<50||z.kind==='brute'||z.crawler||z.atk>0||now<(z.duckCd||0))return false;const w=curW();if(w.type!=='gun'||!(w.loaded>0))return false;
+  const a=Math.atan2(z.y-36-(P.y-22),z.x-P.x);if(Math.abs(angDiff(a,P.aim))>DUCK.line+10/d)return false;
+  if(Math.random()>=(DUCK.odds[z.iq||2]||.3)){z.duckCd=now+R(...DUCK.no);return false}
+  z.duckCd=now+R(...DUCK.again);z.duckT=now+DUCK.dur;z.duckS=Math.random()<.5?-1:1;return true}
+function packDuckMove(z,dt){const a=Math.atan2(z.y-P.y,z.x-P.x)+z.duckS*Math.PI/2;z.dir+=angDiff(Math.atan2(P.y-z.y,P.x-z.x),z.dir)*Math.min(1,dt*6);moveCircle(z,Math.cos(a)*DUCK.speed*dt,Math.sin(a)*DUCK.speed*dt,true)}
 const packFace=t=>t===P?P.aim:t.aim!=null?t.aim:t.dir!=null?t.dir:null;
 const packTrail=new WeakMap(),packNow=new WeakMap();
 // how somebody has been moving lately: going round in a loop, getting clean away, or neither
@@ -3808,6 +3826,7 @@ function packPlan(z,t,d,base){if(d>PACK_CFG.range||z.crawler||z.grabbing)return 
   const g=packGroup(t),m=g.m,iq=z.iq||2,sk=PACK_CFG.skill[iq]||PACK_CFG.skill[2],out={x:t.x,y:t.y,m:1,role:'press'};
   if(g.away){z.pkBurst=0;z.pkWide=0;z.pkIn=0;return null}
   if(z.pkT!==t){z.pkT=t;z.pkWide=0;z.pkGo=0;z.pkIn=0;z.pkRing=0;z.pkSaid=0;z.pkReset=0}
+  if(!z.pkSide)z.pkSide=Math.random()<.5?-1:1;
   const fast=z.kind==='runner',rush=(z.pkGo||0)>now;
   // the burst is only for a group closing on somebody who is running it round in circles
   if(!fast&&g.n>1){if(m.loop&&d>z.r+20&&now>(z.pkBurstCd||0)){z.pkBurst=now+PACK_CFG.burstDur;z.pkBurstCd=now+PACK_CFG.burstDur+PACK_CFG.burstCd*(iq===1?1.5:iq===3?.8:1);packHeard(z)}
@@ -3818,7 +3837,7 @@ function packPlan(z,t,d,base){if(d>PACK_CFG.range||z.crawler||z.grabbing)return 
   // on the move, you are hunted, not sized up: the one behind keeps coming while the others get round you
   if((lone||lead)&&busy||m.loop&&lone)return out.m>1?out:null;
   // still some way off: it walks up, it does not charge
-  if(d>PACK_CFG.ring+45&&(lone||lead)){out.m=Math.max(out.m,fast?1:PACK_CFG.walkUp);return out}
+  if(d>PACK_CFG.ring+45&&(lone||lead)){out.m=out.m>1?out.m:fast?1:walkIn(d);return out}
   const go=()=>{if(!packSlot(z,t)){out.role='wait';const p=packRound(z,t,d,PACK_CFG.ring+12,z.pkSide*.1);if(p){out.x=p.x;out.y=p.y}out.m=.45;return out}z.pkGo=now+PACK_CFG.rush;z.pkWide=0;z.pkIn=0;z.pkRing=0;packHeard(z);out.m=fast?1:PACK_CFG.rushMul;return out};
   if(lone||lead){
     // it stops short and works its way round you, looking for your side. In a group, the one in front holds you there until the others are in place
@@ -3901,10 +3920,10 @@ function huntNext(z){const h=z.hunt;if(!h)return false;
 // ---------- grabs ----------
 P.grabs=[];P.fuel=100;P.lampOn=true;
 // one at a time, and once you are loose nothing gets hold of you again for a few seconds. They can still hit you all the while
-const GRAB_CFG={max:1,free:6};
+const GRAB_CFG={max:1,free:6,warn:1.7,bite:2.5};
 const grabOpen=()=>P.grabs.length<GRAB_CFG.max&&!(P.grabImm>now&&P.grabImm<=now+GRAB_CFG.free);
 function startGrab(z){if(P.dead||z.grabbing||!Z.includes(z)||CHEAT.god||!grabOpen())return;cancelMeleeAttack();P.blocking=false;sfx('grab');z.grabbing=true;z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.lunge=null;z.recT=0;z.gnaw=.6;z.grabT=0;z.bit=false;z.ga=Math.atan2(z.y-P.y,z.x-P.x);z.bites=Math.random()<.25;P.grabs.push(z);P.dodge=null;P.dirty=Math.min(1,(P.dirty||0)+.14);P.sick=Math.min(1.2,(P.sick||0)+.025);
-  fl2(z,'GRABBED','#e0442c');shake=Math.max(shake,4);sfx('hurt');if(P.action&&(P.action.kind==='search'||P.action.kind==='heal')){P.action=null;msg('Interrupted!')}
+  fl2(z,'GRABBED','#e0442c');shake=Math.max(shake,4);sfx('hurt');if(P.action&&['search','heal','reload'].includes(P.action.kind)){P.action=null;msg('Interrupted!')}
   if(P.grabs.length===1)msg(`It has you! ${kn('shove')} to shove free.`);refreshCombatState()}
 function releaseGrab(z){if(z.grabbing)P.grabImm=now+GRAB_CFG.free;z.grabbing=false;z.warnBite=0;const i=P.grabs.indexOf(z);if(i>=0)P.grabs.splice(i,1);z.atkCd=Math.max(z.atkCd,.9);refreshCombatState()}
 function alertNear(src){if(src.hp<=0)return;const t=src.tgt&&zTgtLive(src.tgt)?src.tgt:null;for(const z of Z){if(z===src||z.state==='chase'||z.state==='flee')continue;if(t===P&&!z.dormant&&packMates(z,src)&&Math.hypot(z.x-src.x,z.y-src.y)<330){z.state='chase';z.tgt=P;z.prey=null;z.lastSeen=now;z.lk={x:P.x,y:P.y};z.path=[];z.mark=1;continue}   // the ones it goes about with come too
@@ -3933,8 +3952,8 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
     if(z.riseT){z.riseT-=dt;if(z.riseT<=0){z.dormant=false;z.riseT=0;z.state='chase';z.lastSeen=now;z.lk={x:P.x,y:P.y};z.mark=1.3;z.atkCd=.2;if(z.turned&&Math.hypot(P.x-z.x,P.y-z.y)>380)z.state='wander'}}return}
   if(z.grabbing){if(z.stun>.3||P.dead){releaseGrab(z)}else{const a=z.ga,off=z.r+P.r-2;z.x=P.x;z.y=P.y;moveCircle(z,Math.cos(a)*off,Math.sin(a)*off,true);z.dir=a+Math.PI;
       z.grabT=(z.grabT||0)+dt;   // held too long, it gets its teeth in: one deep bite (shove free before it does)
-      if(z.grabT>=.9&&!z.warnBite){z.warnBite=1;sfx('snarl',1.1,z.x,z.y)}
-      if(z.grabT>=1.5&&!z.bit){z.bit=true;sfx('bite',1.3);shake=Math.max(shake,9);hitStop=Math.max(hitStop,.08);hurtPlayer(zDmg(z,32),a+Math.PI,true,'heavy');if(!P.dead&&Math.random()<.6)addWound('bite');if(P.dead)return}
+      if(z.grabT>=GRAB_CFG.warn&&!z.warnBite){z.warnBite=1;sfx('snarl',1.1,z.x,z.y)}
+      if(z.grabT>=GRAB_CFG.bite&&!z.bit){z.bit=true;sfx('bite',1.3);shake=Math.max(shake,9);hitStop=Math.max(hitStop,.08);hurtPlayer(zDmg(z,32),a+Math.PI,true,'heavy');if(!P.dead&&Math.random()<.6)addWound('bite');if(P.dead)return}
       z.gnaw-=dt;if(z.gnaw<=0){z.gnaw=.7;sfx('bite',1);hurtPlayer(zDmg(z,5),a+Math.PI,true);if(z.bites||Math.random()<.07){z.bites=false;if(!P.dead)addWound('bite')}if(Math.random()<.4)fl2(z,'gnaw','#c0503c')}return}}
   if(z.lunge){
     if(z.stun>0||z.downT>0||z.daze>0||P.dead||CHEAT.ghost){z.lunge=null}
@@ -3947,6 +3966,9 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
   }
   if(z.stun>0){z.stun=Math.max(0,z.stun-dt);moveCircle(z,z.kx*dt,z.ky*dt,true);z.kx*=.85;z.ky*=.85;return}
   if(z.daze>0){z.daze=Math.max(0,z.daze-dt);z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.recT=0;z.lunge=null;z.dir+=Math.sin(now*3+z.id)*dt*3;moveCircle(z,Math.cos(z.dir)*14*dt,Math.sin(z.dir)*14*dt,true);return}
+  if(z.downT>0)return;   // flat on the ground is flat on the ground, whatever else has happened to it
+  if(z.kneelT>now){z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.lunge=null;z.recT=0;z.pkGo=0;if(z.tgt&&zTgtLive(z.tgt))z.dir+=angDiff(Math.atan2(z.tgt.y-z.y,z.tgt.x-z.x),z.dir)*Math.min(1,dt*2.5);return}   // down on one knee: it can look at you, and that is all
+  if(z.overT>now){const u=(z.overT-now)/COMMIT.overT;moveCircle(z,Math.cos(z.overA)*COMMIT.overV*u*dt,Math.sin(z.overA)*COMMIT.overV*u*dt,true);return}
   if(FOL.z===z&&shadowMind(z,dt))return;
   // pick whatever this zombie can see or hear: the player, any NPC, or a bandit, all by the same rules
   z.tscan=(z.tscan||0)-dt;
@@ -3974,8 +3996,9 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
   }
   const spd=z.spd*(z.crawler?.32:1)*(z.limp?.55:1)*(z.slowT>now?.45:1)*(z.legT>now?.55:1)*(tAt(z.x/TS|0,z.y/TS|0)===T.CROP?.75:1);
   if(z.state==='chase'){
-    const prof=infProfile(z),nightV=1+.18*(1-daylight()),recMul=z.recT>0?Math.max(.55,1-.25*(z.recDur>0?z.recT/z.recDur:1)):1;
+    const prof=infProfile(z),nightV=1+PACE.night*(1-daylight()),recMul=z.recT>0?Math.max(.55,1-.25*(z.recDur>0?z.recT/z.recDur:1)):1;
     const lunger=z.kind==='runner'||z.style==='lunger',stalkWait=z.style==='stalker'&&z.pkT!==P&&!playerOpen()&&Math.abs(angDiff(Math.atan2(z.y-P.y,z.x-P.x),P.aim))<1.4&&d<140&&((z.stalkT=(z.stalkT||0)+dt)<(z.patience||(z.patience=3+Math.random()*3)));   // it waits, but not forever
+    if(sees&&packDuck(z,d)){packDuckMove(z,dt);return}
     if(lunger&&sees&&d>55&&d<130&&(z.lungeCd||0)<now&&z.atkCd<=0&&!P.dead&&packMayLunge(z,P)){if(infBeginAttack(z,P,'lunge'))return}
     if(d<z.r+P.r+(stalkWait?14:wayClear(z.x,z.y,P.x,P.y,2)&&los(z.x,z.y,P.x,P.y)?40:18)&&z.atkCd<=0&&!P.dead&&!(stalkWait&&d>z.r+P.r+8)&&packWorth(z,P,d)&&!(now-(z.pkHold||-9)<.12&&d>44)){if(infBeginAttack(z,P)){z.pkRing=0;return}}
     if(sees){
@@ -4022,7 +4045,7 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
 }
 let NPC_SHOT=null;
 function hitZ(z,dmg,a,kb,src){if(Math.random()<.6)sfx('zhurt',.9,z.x,z.y);if(z.dormant){z.dormant=false;z.riseT=0;z.riseAt=0}
-  const att=src||NPC_SHOT||null;kb*=z.heavyRes||1;z.hp-=dmg;z.kx=Math.cos(a)*kb*6;z.ky=Math.sin(a)*kb*6;const through=(z.atk>0||z.grabbing)&&kb<30;z.snapT=now+.22;z.flinchA=a;if(!z.grabbing&&!(z.pushAt>now-.06)){z.pushAt=now;const push=clamp(3+kb*.09,3,16);moveCircle(z,Math.cos(a)*push,Math.sin(a)*push,true)}if(!through){z.stun=.12;z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.lunge=null;z.recT=0}z.hesT=0;z.open=0;blood(z.x,z.y,6,a);
+  const att=src||NPC_SHOT||null;kb*=z.heavyRes||1;z.hp-=dmg;z.kx=Math.cos(a)*kb*6;z.ky=Math.sin(a)*kb*6;const through=(z.atk>0||z.grabbing)&&kb<30;z.snapT=now+.22;z.flinchA=a;if(!z.grabbing&&!(z.pushAt>now-.06)){z.pushAt=now;const push=clamp(3+kb*.09,3,16);moveCircle(z,Math.cos(a)*push,Math.sin(a)*push,true)}if(!through){z.stun=Math.max(z.stun||0,.12);z.atk=0;z.atkK=null;z.atkD=null;z.atkTarget=null;z.lunge=null;z.recT=0}z.hesT=0;z.open=0;blood(z.x,z.y,6,a);
   if(z.hp<=0){killZ(z,a);return}
   if(att){if(z.state!=='flee'){if(z.tgt!==att){z.tgt=att;z.prey=att===P?null:att;z.path=[];z.repath=0;z.mark=1.3}if(att!==P){z.state='chase';z.lastSeen=now;z.lk={x:att.x,y:att.y}}else{z.state='chase';z.lastSeen=now;z.lk={x:P.x,y:P.y}}}}
   else if(z.state!=='flee'){if(z.tgt!==P){z.tgt=P;z.prey=null;z.path=[]}if(z.state!=='chase'){z.mark=1.3;alertNear(z)}z.state='chase';z.lastSeen=now;z.lk={x:P.x,y:P.y}}}
@@ -4517,7 +4540,7 @@ function applyMeleeReaction(z,locName,reaction,a,over){
     for(let i=0;i<3;i++)parts.push({x:z.x+R(-5,5),y:z.y+R(-2,2),vx:Math.cos(a)*R(20,60),vy:Math.sin(a)*R(20,60),l:.3,c:'#6a5e4c'});
   }else{
     z.stun=Math.max(z.stun,dur);z.rx='stagger';z.rxDur=dur;fl2(z,'STAGGERED','#d8cfbd');sfx('thud',.45,z.x,z.y);
-    if(locName==='head')z.daze=Math.max(z.daze||0,.45);
+    if(locName==='head')z.daze=Math.max(z.daze||0,.45);else if(locName==='legs')kneel(z,1.2);
   }
   const stacks=(now-(st.rxLastT||-99)<RX_CFG.stackWindow)?Math.min(RX_CFG.maxStacks,(st.rxStacks||0)+1):1;
   st.rxStacks=stacks;st.rxLastT=now;meleeReactionLock(z,kind,dur);
@@ -4533,11 +4556,16 @@ function applyMeleeLocation(z,locName,dmg,poiseDmg,p,loc){
   }else if(locName==='legs'){z.legT=now+5}
 }
 
+// down on one knee: helpless for a moment, and lower, so its head is lower too
+const KNEEL={drop:15};
+const zDrop=z=>z.kneelT>now?KNEEL.drop:0;
+function kneel(z,t){if(z.crawler||z.downT>0||z.dormant)return;z.kneelT=Math.max(z.kneelT||0,now+t);z.atk=0;z.lunge=null;z.atkK=null;z.atkD=null;z.atkTarget=null;z.recT=0;z.atkCd=Math.max(z.atkCd||0,t+.3);fl2(z,'ON ITS KNEE','#d8cfbd');sfx('thud',.5,z.x,z.y)}
+
 // ---- aimed melee: where the cursor sits on a zombie picks the part you swing at. The head counts if the cursor was on it at any
 // moment in the last 0.8 s (a moving head is hard to hold), so a swing that started on the head still lands there ----
 const AIM_MEM=new Map();
 function cursorPart(z){const sc=z.sc||1,mx=mouse.wx,my=mouse.wy;if(z.dormant||z.downT>0||z.crawler)return Math.hypot(mx-z.x,my-(z.y-6))<16*sc?'torso':null;
-  if(Math.hypot(mx-z.x,my-(z.y-57*sc))<9*sc)return'head';if(Math.abs(mx-z.x)>12*sc)return null;if(my>z.y-24*sc&&my<z.y+6)return'legs';if(my>=z.y-50*sc&&my<=z.y-24*sc)return'torso';return null}
+  const dr=zDrop(z);if(Math.hypot(mx-z.x,my-(z.y-(57-dr)*sc))<9*sc)return'head';if(Math.abs(mx-z.x)>12*sc)return null;if(my>z.y-(24-dr)*sc&&my<z.y+6)return'legs';if(my>=z.y-(50-dr)*sc&&my<=z.y-(24-dr)*sc)return'torso';return null}
 function trackMeleeAim(){const w=curW();if(!w||w.type!=='melee'||handsEmpty())return;for(const z of Z){if(Math.abs(z.x-P.x)>170||Math.abs(z.y-P.y)>170)continue;const p=cursorPart(z);if(!p)continue;const m=AIM_MEM.get(z);
   if(p==='head'||!m||now-m.t>.8||m.part!=='head')AIM_MEM.set(z,{part:p,t:now});else m.t2=now}
   if(AIM_MEM.size>40)for(const [z,m] of AIM_MEM)if(now-m.t>2||!Z.includes(z))AIM_MEM.delete(z)}
@@ -6272,6 +6300,10 @@ function chDrawMap(){const cv=document.getElementById('chMap');if(!cv)return;if(
   g.fillStyle='#e04030';for(const z of Z)if(!z.dormant&&z.y<MH_W*TS)g.fillRect(z.x/TS*k-1,z.y/TS*k-1,2,2);g.fillStyle='#d8cfbd';for(const n of G)g.fillRect(n.x/TS*k-1,n.y/TS*k-1,2,2);
   const pp=P.lvl?gpos():P;g.fillStyle='#ffe070';g.fillRect(pp.x/TS*k-3,pp.y/TS*k-3,6,6);g.strokeStyle='#000';g.strokeRect(pp.x/TS*k-3.5,pp.y/TS*k-3.5,7,7)}
 function chInfo(){const tx=P.x/TS|0,ty=P.y/TS|0,d=DISTRICTS.find(d=>tx>=d.x0&&tx<=d.x1&&ty>=d.y0&&ty<=d.y1);document.getElementById('chInfo').textContent=`${P.lvl?'floor '+P.lvl.level:(inOutpost(P)?'Warwick':d?d.name:'countryside')} · ${tx},${ty} · ${fmtClock(clock)} · ${activeZ()} awake`}
+// a group that goes about together, a little way off and already after you: for trying a fight out
+function chGroup(n){const L=[];for(let t=0;t<60&&!L.length;t++){const a=Math.random()*6.283,r=R(300,360),x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(!passZ(x/TS|0,y/TS|0)||!los(P.x,P.y,x,y))continue;
+    for(let i=0;i<n;i++){const X=x+(i%3-1)*34,Y=y+(i/3|0)*34,ok=passZ(X/TS|0,Y/TS|0),z=newZombie(ok?X:x,ok?Y:y);z.dormant=false;if(L.length)z.mob=L[0].id;z.path=[];z.state='chase';z.tgt=P;z.lastSeen=now;z.lk={x:P.x,y:P.y};z.mark=1.3;L.push(z)}}
+  msg(L.length?`${n} of the dead, over there.`:'No room here.');return L}
 let CH_DEATHS=false;
 function deathLogHTML(){const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));if(!NPC_DEATHS.length)return'<div style="font-size:12px;opacity:.7;padding:4px 0">Nobody has died since this session started.</div>';
   const by={};for(const d of NPC_DEATHS)by[d.cause]=(by[d.cause]||0)+1;
@@ -6285,7 +6317,7 @@ function chRender(){const tg=(k,l)=>`<button data-c="t:${k}" class="${CHEAT[k]?'
   <h4>Clock</h4><div class="chrow">${b('h:6','6 AM')}${b('h:12','Noon')}${b('h:17.75','5:45 PM (shift change)')}${b('h:20','8 PM')}${b('h:0','Midnight')}${b('h+1','+1 hour')}</div>
   <h4>Give</h4><div class="chrow">${b('cash','$100')}${b('ammo','Ammo of every kind')}${b('med','5 bandages')}${b('scrap','25 scrap')}${b('food','Food and oil')}${b('powder','10 powder')}${b('heal','Full health')}</div>
   <div class="chrow"><select id="chGun">${guns}</select>${b('gun','Give gun')}<select id="chMel">${mel}</select>${b('mel','Give weapon')}</div>
-  <h4>The dead</h4><div class="chrow">${b('z1','Spawn one, charging')}${b('z10','Horde of 10')}${b('z30','Horde of 30')}${b('dorm','Sleeper at my feet')}${b('kill','Kill everything nearby')}${b('killall','Kill every awake one')}</div>
+  <h4>The dead</h4><div class="chrow">${b('z1','Spawn one, charging')}${b('zg:2','A pair')}${b('zg:3','Three together')}${b('zg:5','Five together')}${b('z10','Horde of 10')}${b('z30','Horde of 30')}${b('dorm','Sleeper at my feet')}${b('kill','Kill everything nearby')}${b('killall','Kill every awake one')}</div>
   <h4>The road</h4><div class="chrow">${b('road','Go to the road')}${b('fol','Have the nearest one follow me')}${b('tr:gone','Trail near me: nobody there')}${b('tr:dead','a body')}${b('tr:hurt','somebody hurt')}${b('tr:risen','one that got up')}</div>
   <h4>Sound board</h4><div class="chrow"><select id="chSnd">${Object.keys(SFX).map(k=>`<option>${k}</option>`).join('')}</select>${b('snd','Play')}${b('hb','Heartbeat test')}${b('mute',MUTED?'Unmute':'Mute')}</div>
   <h4>Warwick</h4><div class="chrow">${b('breach','Breach the east gate')}${b('repair','Repair every wall')}${b('stash','Stash to 59/60')}${b('npckill','Kill nearest townsperson')}${b('npcheal','Heal all townsfolk')}${b('restock','Restock traders')}${b('deaths',CH_DEATHS?'Hide death log':'Death log')}</div>${CH_DEATHS?deathLogHTML():''}`;
@@ -6313,6 +6345,7 @@ function cheatAct(c){const near=(n)=>{const o=[];for(let i=0;i<n;i++){const z=sp
   else if(c==='heal'){P.wounds.length=0;P.hp=100;P.st=100;P.vinj=0;P.fuel=100;P.band=0}
   else if(c==='gun'){const id=document.getElementById('chGun').value;if(invAdd(id,1,freshGunState({id})))msg('Pack is full.');else msg(`${gunName(id)} is in your pack.`)}
   else if(c==='mel'){const k=document.getElementById('chMel').value;if(invAdd(k,1,MELEE[k].dur))msg('Pack is full.');else msg(`${MELEE[k].name} is in your pack.`)}
+  else if(c.startsWith('zg:'))chGroup(+c.slice(3));
   else if(c==='z1'){const z=spawnZombie(false,gpos());if(z){const a=Math.random()*6.28;z.dormant=false;z.x=P.x+Math.cos(a)*220;z.y=P.y+Math.sin(a)*220;z.path=[];z.state='chase';z.lastSeen=now;z.lk={x:P.x,y:P.y};z.mark=1.3}}
   else if(c==='z10'||c==='z30'){const n=c==='z10'?10:30;let got=0;for(let i=0;i<n;i++){const z=spawnZombie(false,gpos());if(!z)break;z.dormant=false;z.state='investigate';z.target={x:P.x+R(-40,40),y:P.y+R(-40,40)};z.path=findPath(z.x,z.y,z.target.x,z.target.y)||[];z.lookT=0;z.triedPath=false;got++}msg(`${got} of the dead are coming.`)}
   else if(c==='dorm'){const z=spawnZombie(false,gpos());if(z){z.x=P.x+40;z.y=P.y;z.path=[];makeDormant(z);z.wakeRoll=true}}
@@ -6696,7 +6729,7 @@ function tryShove(){if(P.dead||P.dodge||P.action||P.atk||(P.st<STAM_CFG.shoveMin
   for(const z of P.grabs.slice(0,1)){releaseGrab(z);const a=Math.atan2(z.y-P.y,z.x-P.x);z.kx=Math.cos(a)*200;z.ky=Math.sin(a)*200;z.stun=.7;fl2(z,'BROKE FREE','#e6c870')}
   P.st=Math.max(0,P.st-STAM_CFG.shoveCost);P.stDelay=STAM_CFG.shoveRecoverDelay;P.shoveCd=now+STAM_CFG.shoveCooldown;P.swing=.16;P.cd=Math.max(P.cd,.25);sfx('shove');let n=0;
   for(const z of Z){const d=dist(P,z);if(d>50+z.r)continue;const a=Math.atan2(z.y-P.y,z.x-P.x);if(Math.abs(angDiff(a,P.aim))>.9)continue;if(!los(P.x,P.y,z.x,z.y))continue;
-    const k=z.crawler?.4:1;z.kx=Math.cos(a)*230*k;z.ky=Math.sin(a)*230*k;const broke=z.atk>0||!!z.lunge;z.atk=0;z.lunge=null;z.atkK=null;z.atkD=null;z.atkTarget=null;z.recT=0;z.atkCd=Math.max(z.atkCd||0,.5);z.stun=Math.max(z.stun||0,.6);z.flashT=now+.06;n++;
+    const k=z.crawler?.4:1;z.kx=Math.cos(a)*230*k;z.ky=Math.sin(a)*230*k;const broke=z.atk>0||!!z.lunge,tip=!z.crawler&&!(z.downT>0)&&z.kind!=='brute'&&(z.kneelT>now||z.daze>0||z.overT>now||z.stun>.1&&z.rx==='stagger');z.atk=0;z.lunge=null;z.atkK=null;z.atkD=null;z.atkTarget=null;z.recT=0;z.atkCd=Math.max(z.atkCd||0,.5);z.stun=Math.max(z.stun||0,.6);z.flashT=now+.06;n++;if(tip){z.kneelT=0;z.daze=0;z.overT=0;knockDown(z,1.6);z.lieA=Math.cos(a)>=0?-Math.PI/2:Math.PI/2;continue}
     fl2(z,broke?'INTERRUPTED':'SHOVED',broke?'#e6c870':'#d8cfbd');if(W[0].punch&&Z.includes(z)){hitZ(z,14,a,0);if(!Z.includes(z))continue}if(z.state!=='chase'){z.state='chase';z.lastSeen=now;z.lk={x:P.x,y:P.y}}}
   if(n){hitStop=Math.max(hitStop,.035);shake=Math.max(shake,2);sfx('thud',.6)}refreshCombatState()}
 function startAction(kind,dur,label,done){if(P.atk||P.dodge||(P.grabs&&P.grabs.length))return false;P.action={kind,t:0,dur,label,done};return true}
@@ -6932,17 +6965,31 @@ function reload(){const w=curW();if(handsEmpty()||w.type!=='gun'||P.action||P.de
   startAction('reload',rl,'Reloading',()=>{const n=Math.min(w.mag-w.loaded,P[w.ammo]);w.loaded+=n;P[w.ammo]-=n;sfx('rack')})}
 // ---------- aiming and the player's shots: hitboxes match the drawn figure (a body and a head), and a headshot kills most of the dead ----------
 // Shots travel in the picture, not along the ground: from your chest toward the cursor, hitting the first figure whose body or head they cross.
-const AIM_CFG={moveMul:.55,focusRate:3.2,spreadMul:.55,lead:.25,headMul:3,pelletHead:2,outlawHead:2.5,decap:.3};
+const AIM_CFG={moveMul:.34,bowMul:.5,reloadSpeed:68,holdMoving:.35,settle:1.5,focusRate:2.4,spreadMul:.55,lead:.25,headMul:3,pelletHead:2,outlawHead:2.5,decap:.3};
 function aimingNow(){const w=curW();return !!(mouse.aim&&running&&!P.dead&&!handsEmpty()&&w&&(w.type==='gun'||w.type==='bow')&&!(P.grabs&&P.grabs.length))}
 // a figure's hit shapes: head circle and body box (standing), or one low circle (lying, crawling)
-function figShapes(x,y,sc,low){if(low)return{body:{c:[x,y-6],r:13*sc}};return{head:{c:[x,y-57*sc],r:5.5*sc},body:{box:[x-8.5*sc,y-50*sc,x+8.5*sc,y]}}}
+// drop: how much lower it is than standing, for one on its knee
+function figShapes(x,y,sc,low,drop=0){if(low)return{body:{c:[x,y-6],r:13*sc}};return{head:{c:[x,y-(57-drop)*sc],r:5.5*sc},body:{box:[x-8.5*sc,y-(50-drop)*sc,x+8.5*sc,y]}}}
 function rayCircle(o,d,c,r){const fx=o[0]-c[0],fy=o[1]-c[1],b=fx*d[0]+fy*d[1],cc=fx*fx+fy*fy-r*r,disc=b*b-cc;if(disc<0)return -1;const t=-b-Math.sqrt(disc);return t>=0?t:(-b+Math.sqrt(disc)>=0?0:-1)}
 function rayBox(o,d,b){let t0=0,t1=1e9;for(let k=0;k<2;k++){const lo=b[k],hi=b[k+2];if(Math.abs(d[k])<1e-9){if(o[k]<lo||o[k]>hi)return -1;continue}let a=(lo-o[k])/d[k],c=(hi-o[k])/d[k];if(a>c)[a,c]=[c,a];t0=Math.max(t0,a);t1=Math.min(t1,c);if(t0>t1)return -1}return t0}
 function figHit(o,d,sh){let best=null;if(sh.head){const t=rayCircle(o,d,sh.head.c,sh.head.r);if(t>=0)best={t,head:true}}
   const B=sh.body,t=B.box?rayBox(o,d,B.box):rayCircle(o,d,B.c,B.r);if(t>=0&&(!best||t<best.t))best={t,head:false};return best}
+// which part a shot lands on. The part under the cursor wins, so a shot down at the legs of one below you is not stopped by its head
+function shotPart(z,h,o,d,low){if(low)return{head:false,legs:false};const c=cursorPart(z);if(c==='legs')return{head:false,legs:!(z.kneelT>now)};if(c==='torso')return{head:false,legs:false};if(h.head)return{head:true,legs:false};
+  const y=Math.abs(d[0])>.35?o[1]+d[1]*(z.x-o[0])/d[0]:o[1]+d[1]*h.t;return{head:false,legs:!c&&y>z.y-16*(z.sc||1)&&!(z.kneelT>now)}}
+// what being shot does to one that is still up. Hurting it buys you time: that is what a bullet is for
+//   leg: down on one knee, then a limp (running, it goes flat)   body: folds and stops   arm raised with something in it: may drop it   head: reels
+const SHOT_RX={kneel:1.9,body:.55,reel:1.15,limp:6,disarm:.35,tripAt:92,tripT:1.5,again:5,less:.18,least:.5,legDmg:.7};
+function shotReact(z,part,dmg,a,pellet,raised){if(!Z.includes(z)||z.dormant||z.downT>0||z.grabbing)return;if(z.rxShot>now-.06&&z.rxShotK===part)return;   // the pellets of one shell count once
+  const first=!(z.rxShot>now-.06);if(first){z.rxShotN=now-(z.rxShot||-99)<SHOT_RX.again?(z.rxShotN||0)+1:0}z.rxShot=now;z.rxShotK=part;
+  const k=Math.max(SHOT_RX.least,1-SHOT_RX.less*z.rxShotN)*(z.kind==='brute'?.45:1)*(pellet?1:clamp(dmg/32,.65,1.2));
+  if(part==='legs'&&!z.crawler){if(z.v0>SHOT_RX.tripAt&&z.kind!=='brute'){knockDown(z,SHOT_RX.tripT*k);z.lieA=Math.cos(a)>=0?-Math.PI/2:Math.PI/2}else kneel(z,SHOT_RX.kneel*k);z.legT=now+SHOT_RX.limp;return}
+  if(part==='head'){z.daze=Math.max(z.daze||0,SHOT_RX.reel*k);return}
+  const s=SHOT_RX.body*k;z.stun=Math.max(z.stun,s);z.rx='stagger';z.rxDur=z.stun;z.flinchA=a;
+  if(raised&&z.weapon&&first&&Math.random()<SHOT_RX.disarm){dropZWeapon(z);fl2(z,'DISARMED','#d8cfbd')}}
 // the first thing a shot along angle a meets, within range; walls block it (checked on the ground between you and the target)
 function shotTarget(a,range){const o=[P.x,P.y-22],d=[Math.cos(a),Math.sin(a)];let best=null;
-  for(const z of Z){const low=z.dormant||z.downT>0||z.crawler,sc=z.sc||1,h=figHit(o,d,figShapes(z.x,z.y,sc,low));if(!h||h.t>range||(best&&h.t>=best.t))continue;if(!los(P.x,P.y-12,z.x,z.y-12))continue;best={...h,z}}
+  for(const z of Z){const low=z.dormant||z.downT>0||z.crawler,sc=z.sc||1,h=figHit(o,d,figShapes(z.x,z.y,sc,low,zDrop(z)));if(!h||h.t>range||(best&&h.t>=best.t))continue;if(!los(P.x,P.y-12,z.x,z.y-12))continue;best={...h,z,...shotPart(z,h,o,d,low)}}
   for(const ol of OUTLAWS){if(ol.dead)continue;const h=figHit(o,d,figShapes(ol.x,ol.y,1,false));if(!h||h.t>range||(best&&h.t>=best.t))continue;if(!los(P.x,P.y-12,ol.x,ol.y-12))continue;best={...h,ol}}
   for(const n of G){if(n.dead||Math.abs(n.x-P.x)>range+40||Math.abs(n.y-P.y)>range+80)continue;const h=figHit(o,d,figShapes(n.x,n.y,1,false));if(!h||h.t>range||(best&&h.t>=best.t))continue;if(!los(P.x,P.y-12,n.x,n.y-12))continue;best={...h,n}}
   return best}
@@ -6957,7 +7004,8 @@ function playerShot(a,range,dmg,falloff,pellets){const hit=shotTarget(a,range),s
     if(!(z.hsT>now-.4)){z.hsT=now;floatAt(z.x,z.y-80,'HEADSHOT','#e8c070');sfx('crunch',.55,z.x,z.y)}
     if(!pel&&dmg>=40&&d>=z.hp&&Math.random()<AIM_CFG.decap)z.decap=true;
     for(let i=0;i<5;i++){const aa=a+(Math.random()-.5)*.9,sp=R(40,110);parts.push({x:z.x,y:z.y-56*(z.sc||1),vx:Math.cos(aa)*sp,vy:Math.sin(aa)*sp-20,l:R(.2,.4),c:pick(['#5e1610','#7a1e14','#3a0c08'])})}}
-  hitZ(z,d,a,falloff?50:40)}
+  const raised=z.atk>0;if(hit.legs)d*=SHOT_RX.legDmg;z.v0=z.rs||0;
+  hitZ(z,d,a,falloff?50:40);shotReact(z,hit.head?'head':hit.legs?'legs':'body',dmg,a,pellets>1,raised)}
 // ---------- hurting the living: your swings and shots can hit people. They fight, run or beg, and the ones you kill lie where they fell for a few hours, then get up ----------
 // A swing only lands on someone if the cursor is on them, or they are already fighting you, so nobody is hit by accident while you swing at the dead. A shot hits whoever is in the way.
 // n.pf is how someone is dealing with you: {mode:'fight'|'run'|'beg', seen, from:{x,y}}. It is not saved; their opinion and memory of you are.
@@ -7994,7 +8042,7 @@ function saveText(){const g=goodSlots();if(!g.length)return'No saved game yet.';
 // copies the plain values of an object. Times count from when the page opened, so they are stored as 'seconds from now'
 function packObj(o,times,keep){const r={};for(const k in o){const v=o[k],ty=typeof v;if(times.includes(k)){if(Number.isFinite(v))r[k]=Math.round((v-now)*100)/100}else if(ty==='number'){if(Number.isFinite(v))r[k]=Math.round(v*1000)/1000}else if(ty==='string'||ty==='boolean'||(v&&keep.includes(k)))r[k]=v}return r}
 function unpackObj(o,times){const r=JSON.parse(JSON.stringify(o));for(const k of times)if(r[k]!=null)r[k]+=now;return r}
-const Z_TIMES=['lastSeen','headT','armT','legT','rxLastT','riseAt','hesT','lungeCd','rxLockUntil','shoutT','slowT','flashT','hearAt'],V_TIMES=['askT','warnT','calm','newGoal','hurtT'];
+const Z_TIMES=['lastSeen','headT','armT','legT','rxLastT','riseAt','hesT','lungeCd','rxLockUntil','shoutT','slowT','flashT','hearAt','kneelT','overT','duckT','duckCd','rxShot'],V_TIMES=['askT','warnT','calm','newGoal','hurtT'];
 function saveDead(){return{packs:PACKS.map(p=>packObj(p,[],['route'])),county:saveCounty(),z:Z.map(z=>{const o=packObj(z,Z_TIMES,['look','zx','lk','po','trek']);if(z.pack)o.pk=z.pack.id;return o})}}
 function loadDead(d){loadCounty(d&&d.county);if(!d||!Array.isArray(d.z))return;PACKS.length=0;for(const p of d.packs||[]){PACKS.push({...p});packId=Math.max(packId,p.id+1)}
   Z.length=0;ZFALL.length=0;for(const o of d.z){const z=unpackObj(o,Z_TIMES),pk=z.pk;delete z.pk;
@@ -8124,11 +8172,12 @@ ccBack.addEventListener('click',()=>{cc.hidden=true;showMainMenu()});
 function update(dt){now+=dt;
   if(P.dead){if(!HC_OVER){P.deadT-=dt;if(P.deadT<=0)respawn()}}
   else{let mx=(K.KeyD?1:0)-(K.KeyA?1:0),my=(K.KeyS?1:0)-(K.KeyW?1:0);if(DICE&&DICE.phase!=='show')mx=my=0;if(P.downT>now)mx=my=0;const moving=mx||my;if(moving){const l=Math.hypot(mx,my);mx/=l;my/=l}
-    const spr=sprained();P.aiming=aimingNow();let sprint=!P.aiming&&(K.ShiftLeft||K.ShiftRight)&&moving&&!P.tired&&!(spr&&!spr.on)&&!P.blocking&&!P.atk&&!P.charge&&!(P.shoveT>0)&&!(P.stag>now);
+    const spr=sprained();P.aiming=aimingNow();const loading=!!(P.action&&P.action.kind==='reload'),wantRun=(K.ShiftLeft||K.ShiftRight)&&moving&&!P.tired;if(loading&&wantRun){P.dropT=(P.dropT||0)+dt;if(P.dropT>.35){P.action=null;P.dropT=0;msg('You stop loading and run.')}}else P.dropT=0;   /* running means giving up on the reload, and it takes a moment to let go of it */
+    let sprint=!P.aiming&&!loading&&(K.ShiftLeft||K.ShiftRight)&&moving&&!P.tired&&!(spr&&!spr.on)&&!P.blocking&&!P.atk&&!P.charge&&!(P.shoveT>0)&&!(P.stag>now);
     tickStamina(dt,sprint);if(P.tired)sprint=false;if(sprint||(P.grabs&&P.grabs.length))P.crouch=false;
     if(moving&&P.action&&(P.action.kind==='search'||P.action.kind==='heal')){P.action=null;msg('Interrupted.')}
     if(P.iframe>0)P.iframe-=dt;if(P.dodge){P.dodge.t+=dt;const u=1-P.dodge.t/P.dodge.dur;moveCircle(P,P.dodge.vx*dt*(.4+u),P.dodge.vy*dt*(.4+u),false);if(P.dodge.t>=P.dodge.dur)P.dodge=null;mx=my=0}
-    const sp=(CHEAT.fast?2.4:1)*(sprint&&P.draw<=0&&!P.grabs.length?232:(P.action&&P.action.kind==='reload'?115:P.draw>0?80:145))*(P.grabs.length?Math.max(.06,.3-.12*P.grabs.length):1)*(P.hp>=70?1:.5+.5*Math.max(0,P.hp)/70)*(curW().heavy?.8:1)*(P.stowed?STOW_CFG.speed:1)*(P.aiming?AIM_CFG.moveMul:1)*(tAt(P.x/TS|0,P.y/TS|0)===T.CROP?.7:tAt(P.x/TS|0,P.y/TS|0)===T.FORD?.55:1)*(P.blocking?COMBAT_CFG.blockMoveMul:1)*(P.crouch&&!sprint?.5:1)*(spr?(spr.on?.9:.72):1)*(P.charge?CHARGE_CFG.moveMul:1)*(P.stag>now?.15:P.stumble>now?.45:1)*combatMoveMul()*(sprint?1:packBackpedal(mx,my));{const ox=P.x,oy=P.y;moveCircle(P,mx*sp*dt,my*sp*dt,false);const k=Math.min(1,dt*10);P.vx=(P.vx||0)+(((P.x-ox)/Math.max(dt,1e-4))-(P.vx||0))*k;P.vy=(P.vy||0)+(((P.y-oy)/Math.max(dt,1e-4))-(P.vy||0))*k}stealthTick(dt);P.focus=P.aiming?(moving?(P.focus>.6?Math.max(.6,P.focus-dt*1.5):Math.min(.6,P.focus+dt*AIM_CFG.focusRate)):Math.min(1,P.focus+dt*AIM_CFG.focusRate)):moving?Math.max(0,P.focus-dt*3):Math.min(1,P.focus+dt*1.4);   // aiming: steadies fast, and holds some steadiness on the move
+    const sp=(CHEAT.fast?2.4:1)*(sprint&&P.draw<=0&&!P.grabs.length?232:(P.action&&P.action.kind==='reload'?AIM_CFG.reloadSpeed:P.draw>0?80:145))*(P.grabs.length?Math.max(.06,.3-.12*P.grabs.length):1)*(P.hp>=70?1:.5+.5*Math.max(0,P.hp)/70)*(curW().heavy?.8:1)*(P.stowed?STOW_CFG.speed:1)*(P.aiming?(curW().type==='bow'?AIM_CFG.bowMul:AIM_CFG.moveMul):1)*(tAt(P.x/TS|0,P.y/TS|0)===T.CROP?.7:tAt(P.x/TS|0,P.y/TS|0)===T.FORD?.55:1)*(P.blocking?COMBAT_CFG.blockMoveMul:1)*(P.crouch&&!sprint?.5:1)*(spr?(spr.on?.9:.72):1)*(P.charge?CHARGE_CFG.moveMul:1)*(P.stag>now?.15:P.stumble>now?.45:1)*combatMoveMul()*(sprint?1:packBackpedal(mx,my));{const ox=P.x,oy=P.y;moveCircle(P,mx*sp*dt,my*sp*dt,false);const k=Math.min(1,dt*10);P.vx=(P.vx||0)+(((P.x-ox)/Math.max(dt,1e-4))-(P.vx||0))*k;P.vy=(P.vy||0)+(((P.y-oy)/Math.max(dt,1e-4))-(P.vy||0))*k}stealthTick(dt);P.focus=P.aiming?(moving?(P.focus>AIM_CFG.holdMoving?Math.max(AIM_CFG.holdMoving,P.focus-dt*AIM_CFG.settle):Math.min(AIM_CFG.holdMoving,P.focus+dt*AIM_CFG.focusRate)):Math.min(1,P.focus+dt*AIM_CFG.focusRate)):moving?Math.max(0,P.focus-dt*3):Math.min(1,P.focus+dt*1.4);   // aiming: steadies fast, and holds some steadiness on the move
     if(sprint){P.stepT-=dt;if(P.stepT<=0){P.stepT=.4;makeNoise(P.x,P.y,125,false)}}else if(moving&&!P.crouch&&!inOutpost(P)){P.stepT-=dt;if(P.stepT<=0){P.stepT=.55;makeNoise(P.x,P.y,75,false)}}
     P.aim=Math.atan2(mouse.wy-(P.y-22),mouse.wx-P.x);
     if(P.cd>0)P.cd-=dt;if(P.swing>0)P.swing-=dt;if(P.hurt>0)P.hurt-=dt;if(P.shoveT>0)P.shoveT=Math.max(0,P.shoveT-dt);stowTick(dt);if(P.smokeT>now){P.puffT=(P.puffT||0)-dt;if(P.puffT<=0){P.puffT=R(.9,1.6);const fx=dir4(P.aim)===1?-6:dir4(P.aim)===2?6:0;parts.push({x:P.x+fx,y:P.y-56,vx:R(-8,8),vy:-R(14,24),l:R(.9,1.4),c:'rgba(200,196,186,.35)'})}}updateMeleeAttack(dt);updateBlocking();
@@ -9583,6 +9632,7 @@ const zedArmed=z=>!!(z.weapon&&HERO_ART[z.weapon]&&!z.crawler&&!z.zx.oneArm);
 // ---- which frame one of them is in, from the same state the fight itself runs on
 function zedPose(z,d){const arm1=z.zx.oneArm?1:0;
   if(z.crawler)return{id:'hoe',up:'af',o:{crawl:1,hy:z.moving?Math.floor(z.walk/7)%2:0,shout:z.atk>0||z.grabbing||z.recT>0?1:0}};
+  if(z.kneelT>now){const ar=zedArmed(z);return ar?{id:z.weapon,up:null,o:{armed:1,stoop:1}}:arm1?{id:'fists',up:null,o:{arm1,stoop:1}}:{id:'fists',up:'pj',o:{stoop:1}}}
   const armed=zedArmed(z),bare={id:'fists',up:null},A=(up,o)=>({id:z.weapon,up,o:{armed:1,...o}}),two=armed&&HERO_ART[z.weapon].f==='two';
   const grab=arm1?{id:'fists',up:'pj',o:{arm1,shout:1}}:{id:'hoe',up:'as',o:{shout:1}};
   if(z.grabbing||z.lunge)return armed&&!z.grabbing?A(two?'ah':'hq',{shout:1}):grab;
@@ -9600,6 +9650,20 @@ function zedPose(z,d){const arm1=z.zx.oneArm?1:0;
 // a frame, or the nearest one there is while it is being made
 function zedGet(z,F,p,d){const id=folkReady(p.id)?p.id:'fists';return folkGet(F,id,d,id===p.id?p.up:null,p.leg||0,0,p.o||{})}
 function zedPut(z,c,x,y){const sc=z.sc||1,X=x+(c.ox-HERO_CFG.fx)*sc,Y=y+(c.oy-HERO_CFG.fy)*sc;litDraw(c.c,X,Y,c.w*sc,c.h*sc,z.x,z.y);return z._sil=[c.c,X,Y,now,z.y,c.w*sc,c.h*sc]}
+// down on one knee: the same picture from the belt up, set lower, over legs drawn for it in the same trousers and boots. cx: which way it faces across the screen
+const KNEEL_PIC=new WeakMap();
+function zedKneel(c,cx){const side=cx>.38?1:cx<-.38?-1:0;let M=KNEEL_PIC.get(c);if(!M)KNEEL_PIC.set(c,M={});if(M[side])return M[side];
+  const pad=14,hip=77-c.oy,foot=HERO_CFG.fy-c.oy,mid=HERO_CFG.fx-c.ox+pad,drop=KNEEL.drop,w=c.w+pad*2,h=Math.max(c.h,foot+3),k=document.createElement('canvas');k.width=w;k.height=h;const g=k.getContext('2d',{willReadFrequently:true});
+  g.drawImage(c.c,0,0);const src=g.getImageData(0,0,c.w,c.h).data,tone=(y0,y1)=>{const n={};let best=null,bn=0;for(let y=Math.max(0,y0);y<Math.min(c.h,y1);y++)for(let x=Math.max(0,mid-pad-9);x<Math.min(c.w,mid-pad+10);x++){const i=(y*c.w+x)*4;if(src[i+3]<200||src[i]+src[i+1]+src[i+2]<75)continue;const q=(src[i]<<16|src[i+1]<<8|src[i+2])+'';n[q]=(n[q]||0)+1;if(n[q]>bn){bn=n[q];best=+q}}return best};
+  const mul=(v,m)=>`rgb(${[v>>16,v>>8&255,v&255].map(t=>Math.min(255,Math.round(t*m))).join()})`,tr=tone(hip+4,foot-9)??0x3c342c,bt=tone(foot-6,foot)??0x33261c;
+  g.clearRect(0,0,w,h);const B=(x,y,W2,H2,col)=>{g.fillStyle=col;g.fillRect(side<0?mid*2-x-W2:x,y,W2,H2)},m=mid,G=foot;
+  if(side){ /* the far leg: thigh down to the ground, shin out behind */ B(m-7,G-15,9,13,mul(tr,.72));B(m-17,G-6,16,5,mul(tr,.72));B(m-22,G-7,6,6,mul(bt,.8));
+    /* the near one: thigh out in front, shin upright */ B(m-5,G-16,17,8,mul(tr,1.08));B(m+5,G-10,7,7,mul(tr,.9));B(m+5,G-4,10,4,mul(bt,1))}
+  else{ B(m-10,G-14,9,11,mul(tr,.78));B(m-10,G-4,9,3,mul(tr,.6)); B(m,G-16,10,8,mul(tr,1.1));B(m+1,G-9,8,6,mul(tr,.85));B(m+1,G-4,9,4,mul(bt,1))}
+  { /* the dark line round them */ const I=g.getImageData(0,0,w,h),D=I.data,on=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&D[(y*w+x)*4+3]===255,E=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(!on(x,y)&&(on(x-1,y)||on(x+1,y)||on(x,y-1)||on(x,y+1)))E.push((y*w+x)*4);for(const i of E){D[i]=20;D[i+1]=15;D[i+2]=13;D[i+3]=254}g.putImageData(I,0,0)}
+  g.drawImage(c.c,0,0,c.w,hip,pad,drop,c.w,hip);   /* belt up */
+  for(const [x0,x1] of [[0,mid-pad-13],[mid-pad+13,c.w]])if(x1>x0){const H2=Math.min(c.h-hip,foot-hip-drop+2);if(H2>0)g.drawImage(c.c,x0,hip,x1-x0,H2,pad+x0,hip+drop,x1-x0,H2)}   /* a hand or a weapon hanging lower than that */
+  return M[side]={c:k,ox:c.ox-pad,oy:c.oy,w,h,e:c.e&&c.e.map(([x,y])=>[x,y+drop])}}
 // lying, falling or getting up: turned about the feet. s: which way (-1 left, 1 right), u: how far over, 1 = flat
 function zedLie(z,c,x,y,s,u){const sc=z.sc||1;lc.save();lc.translate(Math.round(x),Math.round(y));lc.rotate(s*Math.PI/2*u);if(sc!==1)lc.scale(sc,sc);litDraw(c.c,c.ox-HERO_CFG.fx,c.oy-HERO_CFG.fy,c.w,c.h,z.x,z.y);lc.restore()}
 const zedFlat=z=>({id:'fists',up:z.zx.oneArm?null:'pg',o:{dead:1,sink:4,arm1:z.zx.oneArm?1:0,nohead:z.decap?1:0}});
@@ -9610,7 +9674,7 @@ function drawZombie(z){if(z.hideUntil>now)return;if(z.fresh&&z.dormant&&!z.riseT
     if(z.dormant){if(z.riseT)u=clamp(z.riseT/.7,0,1)}
     else{let D=ZED.down.get(z);if(!D||now-D.seen>.3)ZED.down.set(z,D={at:now,seen:now});D.seen=now;u=Math.min(clamp((now-D.at)/.3,.25,1),clamp(z.downT/C.down,0,1))}
     const p=zedFlat(z),up=z.dormant&&!z.riseT;if(!up)p.o={...p.o,dead:0};const c=zedGet(z,F,p,zedLieDir(z));if(c)zedLie(z,c,x-s*C.mid*u*sc+(z.riseT?R(-1,1):0),y+6*u,s,u);return}
-  fshadow(x,y);const d=dir8(z.dir),p=zedPose(z,d),c=zedGet(z,F,p,d);if(!c)return;let ox=0,oy=0;
+  fshadow(x,y);const d=dir8(z.dir),p=zedPose(z,d);let c=zedGet(z,F,p,d);if(!c)return;if(z.kneelT>now)c=zedKneel(c,Math.cos(z.dir));let ox=0,oy=0;
   if(z.stun>0&&(z.rx==='stagger'||z.rx==='knockback')){const u=z.rxDur>0?clamp(z.stun/z.rxDur,0,1):1,a=Number.isFinite(z.flinchA)?z.flinchA:z.dir;ox=Math.cos(a)*7*u;oy=Math.sin(a)*4*u}
   else if(z.snapT>now&&Number.isFinite(z.flinchA)){const u=clamp((z.snapT-now)/.22,0,1)**2;ox=Math.cos(z.flinchA)*5*u;oy=Math.sin(z.flinchA)*3*u}
   else if(z.atk>0&&z.atk0>0){const u=clamp(1-z.atk/z.atk0,0,1),k=z.atkK==='grab'?1:-1,w=Math.sin(u*Math.PI*.5);ox=Math.cos(z.dir)*4*w*k+(u>.62&&u<.9?Math.sin(now*55+z.id):0);oy=Math.sin(z.dir)*2*w*k}
@@ -11418,7 +11482,7 @@ function render(){zoomTick();sprBudget=performance.now()+4;buildLights();
   for(const t of tracers){const [a,b]=scr(t.x1,t.y1),[c,d]=scr(t.x2,t.y2);seg(a,b,c,d,t.g?'rgba(200,216,255,.5)':'rgba(255,200,120,.45)',2);seg(a,b,c,d,t.g?'#e0eaff':'#fff0c8')}
   drawArrange();
   {const w=curW();if(!P.dead&&!ARR.on&&w&&w.type==='melee'&&!handsEmpty()&&!MENU.open){let bz=null,bp=null,bd=170;for(const z of Z){const p=cursorPart(z);if(!p)continue;const d=Math.hypot(z.x-P.x,z.y-P.y);if(d<bd){bd=d;bz=z;bp=p}}
-    if(bz){const sc=bz.sc||1,low=bz.dormant||bz.downT>0||bz.crawler,b=bp==='head'?[bz.x-7*sc,bz.y-64*sc,14*sc,14*sc]:low?[bz.x-15*sc,bz.y-14,30*sc,14]:bp==='legs'?[bz.x-11*sc,bz.y-24*sc,22*sc,26*sc]:[bz.x-11*sc,bz.y-50*sc,22*sc,26*sc],[x0,y0]=scr(b[0],b[1]),W2=Math.round(b[2]),H2=Math.round(b[3]),c=bp==='head'?'rgba(255,110,80,.9)':'rgba(240,220,170,.75)',L=3;   // corner brackets on the part your swing will take
+    if(bz){const sc=bz.sc||1,low=bz.dormant||bz.downT>0||bz.crawler,dr=zDrop(bz)*sc,b=bp==='head'?[bz.x-7*sc,bz.y-64*sc+dr,14*sc,14*sc]:low?[bz.x-15*sc,bz.y-14,30*sc,14]:bp==='legs'?[bz.x-11*sc,bz.y-24*sc+dr,22*sc,26*sc-dr]:[bz.x-11*sc,bz.y-50*sc+dr,22*sc,26*sc],[x0,y0]=scr(b[0],b[1]),W2=Math.round(b[2]),H2=Math.round(b[3]),c=bp==='head'?'rgba(255,110,80,.9)':'rgba(240,220,170,.75)',L=3;   // corner brackets on the part your swing will take
       for(const [cx2,cy2,dx,dy] of [[x0,y0,1,1],[x0+W2,y0,-1,1],[x0,y0+H2,1,-1],[x0+W2,y0+H2,-1,-1]]){rect(Math.min(cx2,cx2+dx*L),cy2-(dy<0?1:0),L,1,c);rect(cx2-(dx<0?1:0),Math.min(cy2,cy2+dy*L),1,L,c)}}}}
   if(P.aiming&&!P.dead){const w=curW(),rg=w.type==='bow'?420:(w.range||650),ht=w.type==='gun'?shotTarget(P.aim,rg):null,len=ht?ht.t:Math.min(rg,Math.hypot(mouse.wx-P.x,mouse.wy-(P.y-22))),ox=P.x+Math.cos(P.aim)*24,oy=P.y-22+Math.sin(P.aim)*24;   // the aim line: dims with distance, reddens on a head
     lc.save();lc.globalAlpha=.18+.22*P.focus;const col=ht&&ht.head?'#ff5a3c':ht?'#f0d8a8':'#d8cfbd';for(let t=24;t<len;t+=9){const [a2,b2]=scr(P.x+Math.cos(P.aim)*t,P.y-22+Math.sin(P.aim)*t);rect(a2,b2,1,1,col);if(t+4<len){const [a3,b3]=scr(P.x+Math.cos(P.aim)*(t+3),P.y-22+Math.sin(P.aim)*(t+3));rect(a3,b3,1,1,col)}}
@@ -11674,12 +11738,15 @@ function litDraw(spr,dx,dy,dw,dh,wx,wy,isP){lc.drawImage(spr,dx,dy,dw,dh);if(CHE
 // B. Fear narrows it: as danger climbs, the edges close in, darken and smear (in the shader).
 // C. What's behind you goes stale: you see the dead behind you as they were when you last looked, fading,
 //    until you turn, they make a sound, they strike, or they're close enough to feel.
-const VISION_CFG={shadeDay:.5,shadeNight:.35,front:1.95,feel:56,memBehind:4,memHidden:2.2,heard:.8};
+const VISION_CFG={shadeDay:.5,shadeNight:.35,front:1.95,aim:1.2,narrow:5,feel:56,memBehind:4,memHidden:2.2,heard:.8};
 const OCC_C=document.createElement('canvas'),OCC=OCC_C.getContext('2d');
 let VPOLY=null;
-function visionFrame(cx,cy){VPOLY=null;if(CHEAT.noOcc||P.dead)return;VPOLY=visPoly(P.x,P.y-12,Math.hypot(LW,LH)*.75)}
+function visionFrame(cx,cy){VPOLY=null;frontNow();if(CHEAT.noOcc||P.dead)return;VPOLY=visPoly(P.x,P.y-12,Math.hypot(LW,LH)*.75)}
 function seesClear(x,y){if(CHEAT.noOcc||P.dead)return true;const d=Math.hypot(x-P.x,y-P.y);return d<44||los(P.x,P.y-12,x,y-12)}
-function inFront(e){if(CHEAT.nostale||P.dead)return true;return Math.abs(angDiff(Math.atan2(e.y-P.y,e.x-P.x),P.aim))<VISION_CFG.front}
+// looking down a gun you see less to either side. It closes in, and opens again, over about a fifth of a second
+let visFront=VISION_CFG.front,visFrontT=0;
+function frontNow(){const dt=clamp(now-visFrontT,0,.1);visFrontT=now;const to=P.aiming?VISION_CFG.aim:VISION_CFG.front;visFront+=(to-visFront)*Math.min(1,dt*VISION_CFG.narrow);return visFront}
+function inFront(e){if(CHEAT.nostale||P.dead)return true;return Math.abs(angDiff(Math.atan2(e.y-P.y,e.x-P.x),P.aim))<visFront}
 // draw a zombie live, as a fading memory, or not at all
 function drawZombieV(z){const d=Math.hypot(z.x-P.x,z.y-P.y),clear=seesClear(z.x,z.y),
     sensed=d<VISION_CFG.feel||z.atk>0||z.lunge||z.grabbing||z.flashT>now||now-(z.heardT||-99)<VISION_CFG.heard||LTN.k()>.25;   // lightning shows you what is behind you, too
