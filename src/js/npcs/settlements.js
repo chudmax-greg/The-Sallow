@@ -3,7 +3,7 @@ Object.assign(LINES,{
   vellElder:["Vell shares its water and its harvest. We do not share trouble.","You are welcome at our table, long as you work and keep the peace.","The co-op votes on the levy. We vote on who sits at the table too."],
   vellTrader:["Eggs, flour, clean water. Fair prices, no haggling over pennies.","The co-op sets the price. I just count the tins.","Bring us seed or cloth and we will deal."],
   vellFarmer:["Ground here is good. It is the people who make it worth planting.","We watered the beans before dawn. You are up early or late.","If you want a share of the harvest, pick up a hoe."],
-  vellGuard:["We keep watch on the crossroads. No trouble here.","Strangers can rest by the barn if they show manners.","I know every face in Vell. Yours is new. State your business."],
+  vellGuard:["We keep watch on the crossroads. No trouble here.","Strangers can rest by the barn if they show manners.","I know every face in Vell. Yours is new. State your business.","The co-op voted to buy the watch another rifle. Now they are voting on who carries it."],
   vellCook:["Stew is on at midday. Bring your own bowl.","Clean water and hot food cure most bad moods.","Do not put your hands in the pot."],
   northCaptain:["Northgate holds the north road. State your name and trade.","We do not open the gate after dark. Not for you, not for the Mayor's cousin.","One wrong move and my watch will put you in the ditch."],
   northTrader:["Powder, cartridges, tinned food. Pay first, talk after.","The Captain sets the toll. I set the prices. Both are fair if you have coin.","We do not extend credit to strangers."],
@@ -30,12 +30,17 @@ Object.assign(PURSE,{vellElder:[40,80],vellTrader:[100,180],vellFarmer:[12,35],v
 Object.assign(WAGE,{vellElder:20,vellTrader:30,vellFarmer:10,vellGuard:12,vellCook:8,northCaptain:25,northTrader:35,northGuard:12,northResident:6,harrowLeader:30,harrowTrader:45,harrowGuard:14,harrowResident:8,harrowWorker:9,fenwickWarden:18,fenwickTrader:22,fenwickGuard:10,fenwickForager:7,coldForeman:18,coldResident:6,coldGuard:10});
 const SETTLEMENTS=[];
 const SETTLEMENT_DEFS=[
-  {name:'Vell',attitude:'friendly',cx:1925,cy:1060,rx:150,ry:98,rest:1,water:1,restFee:0,restLabel:'Vell guest beds',desc:'A co-operative farm town that still shares its harvest and its water.',workOffs:[[-6,0],[4,1],[11,5],[-11,2],[-2,3]],people:[
+  {name:'Vell',attitude:'friendly',cx:1925,cy:1060,rx:150,ry:98,rest:1,water:1,restFee:0,restLabel:'Vell guest beds',desc:'A co-operative farm town that still shares its harvest and its water.',workOffs:[[-6,0],[4,1],[11,5],[-11,2],[-2,3],[16,0],[-16,-2],[2,10],[1,-9]],people:[
     {name:'Maren Calloway',title:'Elder of Vell',role:'vellElder',sex:'f',flags:{leader:1},dress:{top:'cardigan',head:'bandana',scarf:'#6a5a3a',bandolier:false}},
     {name:'Osric Vale',title:'Vell co-op trader',role:'vellTrader',sex:'m',gun:'win94',dress:{top:'overalls',head:'widebrim',bandolier:false}},
     {name:'Tilda Marsh',title:'Vell farmer',role:'vellFarmer',sex:'f',gun:'hoe',dress:{top:'overalls',head:'bandana'}},
-    {name:'Bram Holloway',title:'Vell militia',role:'vellGuard',sex:'m',flags:{settlerGuard:1},gun:'win94',guardLook:1},
-    {name:'Ruth Calloway',title:'Vell cook',role:'vellCook',sex:'f',dress:{top:'cardigan',head:'bandana'}}]},
+    {name:'Bram Holloway',title:'Vell militia',role:'vellGuard',sex:'m',flags:{settlerGuard:1},gun:'piperifle',guardLook:1},
+    {name:'Ruth Calloway',title:'Vell cook',role:'vellCook',sex:'f',dress:{top:'cardigan',head:'bandana'}},
+    // plenty of people on watch, and nothing to give them but what was in the barn
+    {name:'Lottie Pardee',title:'Vell militia',role:'vellGuard',sex:'f',flags:{settlerGuard:1},gun:'pitchfork',dress:{top:'overalls',head:'widebrim',bandolier:false}},
+    {name:'Emmett Sayre',title:'Vell militia',role:'vellGuard',sex:'m',flags:{settlerGuard:1},gun:'woodaxe',dress:{top:'overalls',head:'flatcap',bandolier:false}},
+    {name:'Dora Lusby',title:'Vell militia',role:'vellGuard',sex:'f',flags:{settlerGuard:1},gun:'hatchet',dress:{top:'jacket',head:'bandana',bandolier:false}},
+    {name:'Coy Tarrant',title:'Vell militia',role:'vellGuard',sex:'m',flags:{settlerGuard:1},gun:'bat',dress:{top:'vest',head:'flatcap',bandolier:false}}]},
   {name:'Northgate',attitude:'suspicious',cx:2090,cy:300,rx:205,ry:135,rest:1,water:1,restFee:2,restLabel:'Northgate bunkhouse',desc:'A fortified checkpoint town that charges tolls and trusts nobody quickly.',workOffs:[[-5,-2],[0,2],[-9,3],[9,-3],[2,6],[-2,-6]],people:[
     {name:'Edda Rook',title:'Captain of Northgate',role:'northCaptain',sex:'f',flags:{leader:1},gun:'spring03',dress:{top:'greatcoat',head:'flatcap',bandolier:true}},
     {name:'Pike Mercer',title:'Northgate quartermaster',role:'northTrader',sex:'m',gun:'coach',dress:{top:'jacket',head:'beanie',bandolier:true}},
@@ -154,13 +159,14 @@ function applyNPCRecord(n,o){for(const k of NPC_SAVE_KEYS)if(o[k]!==undefined)n[
   if(o.home){n.home=o.home}if(o.homeProp){const hb=buildings.find(b=>b.propId===o.homeProp);if(hb)n.homeB=hb}else if(o.homeB>=0&&buildings[o.homeB])n.homeB=buildings[o.homeB]
   n.path=[];n.act=null;n.goal=null;n.needPath=true;n.retry=0;n.talkT=0;n.alarmT=0;n.threatT=0;n.scanT=0}
 function createNewcomerFromSave(rec){const nm=rec.name||`${rec.first||'New'} ${rec.last||'comer'}`;const n=joinTown({first:rec.first||nm.split(' ')[0],last:rec.last||nm.split(' ').slice(1).join(' '),sex:rec.sex||(rec.look&&rec.look.sex)||'m',look:rec.look,x:rec.x||BED.x,y:rec.y||BED.y},rec.role||'resident',rec.title||'Labourer');return n}
+const VELL_LATER=['Lottie Pardee','Emmett Sayre','Dora Lusby','Coy Tarrant'];   // saves made before they joined the watch do not know them
 function restoreNPCs(s){G.length=0;for(const k in DEAD_NPCS)delete DEAD_NPCS[k];for(let i=stations.length-1;i>=0;i--)if(stations[i].settle||stations[i].kind==='vault')stations.splice(i,1);
   makeNPCs();makeSettlements();initAllSocial();seedBonds();seedHouseholdBonds();
   NEWS.length=0;if(Array.isArray(s.news)){for(const r of s.news)NEWS.push(r);NEWS_SEQ=Math.max(NEWS_SEQ,NEWS.reduce((m,r)=>Math.max(m,r.id||0),0)+1)}else{seedInitialNews()}
   const names=new Map(G.map(n=>[n.name,n])),seen=new Set();
   loadHeirs(s.heirs,names);
   for(const rec of s.npcs||[]){let n=names.get(rec.name);if(!n&&rec.heir&&names.get(rec.heir)){n=addHeir(names.get(rec.heir),rec);if(n)names.set(n.name,n)}if(!n&&rec.newcomer){n=createNewcomerFromSave(rec);if(n){names.set(n.name,n)}}if(n){applyNPCRecord(n,rec);seen.add(n.name)}}
-  if(s.npcs)for(let i=G.length-1;i>=0;i--){const n=G[i];if(!seen.has(n.name)&&!((s.dead||[]).includes(n.name))){n.dead=true;G.splice(i,1)}}
+  if(s.npcs)for(let i=G.length-1;i>=0;i--){const n=G[i];if(!seen.has(n.name)&&!(!s.vell&&VELL_LATER.includes(n.name))&&!((s.dead||[]).includes(n.name))){n.dead=true;G.splice(i,1)}}
   for(const nm of s.dead||[]){DEAD_NPCS[nm]=1;const i=G.findIndex(n=>n.name===nm);if(i>=0){const bn=G[i];bn.dead=true;if(bn.role==='banker'&&bn.work&&!stations.some(st=>st.kind==='vault'&&Math.hypot(st.x-bn.work.x,st.y-bn.work.y)<20))stations.push({x:bn.work.x,y:bn.work.y,kind:'vault',label:'Open your box in the vault'});G.splice(i,1)}}
   npcSnap();if(TRADE&&!G.includes(TRADE.n))closeTrade();if(typeof CIVIC!=='undefined'&&CIVIC&&!G.includes(CIVIC.n))closeCivic()}
 {const i=stations.findIndex(s=>s.kind==='water'&&s.label==='Draw water from the town pump');if(i>=0)stations.splice(i,1);

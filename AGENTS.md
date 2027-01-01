@@ -223,4 +223,4 @@
 - The money is real. `skimLevy` takes its cut before wages, so a short chest means the lowest paid go without and the levy rises. Collectors walk to somebody and take it out of their pocket (`roundTick`).
 - What it costs people is `STAND.strain` (0 to 100). It changes what they say, what they think of the Mayor, and in the end somebody packs and really lives in another settlement (`settleIn`). At most three.
 - The front page does not fix Warwick. Quill stays, some of the money comes back, and it starts again smaller two weeks later. Do not add a way to win this.
-- Later, for other settlements: cleaner, and weakly governed. Slow to decide, few guards, rules nobody can enforce.
+- Later, for other settlements: cleaner, and weakly governed. Slow to decide, few guards, rules nobody can enforce. Vell (Noah): plenty of guards, badly armed. Five on watch, one homemade rifle and the rest with farm tools. Don't hand them good guns.
