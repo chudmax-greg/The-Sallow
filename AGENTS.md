@@ -212,7 +212,15 @@
 - Use `deed(kind, {t, by, x, y, text, alt})` for anything the player does that people would talk about. It is news: those there know it first and it travels by word of mouth (`gossip`, `updRumors`). Nobody may react to something they have not heard. What each person makes of it is one line in `judgeDeed`, and what they say about it is `DEED_SAY`.
 - `n.opinion` now matters: prices (`buyK`, `sellK`), favors at 25 (`favOf`), the gate at night, refusing to serve at -50 (`refuses`). There is always a way back (`tkSorry`).
 - Working for the Mayor: one errand is small, and each one after it weighs more (`QUILL_DEED`).
-- Who takes the levy money is rolled each playthrough (`STAND.thief`, the Mayor or the banker) and the money really moves (`skimLevy`). People only suspect; the letter is the only proof. No line may give the answer away.
 - Crime: `crimeSeen` needs a witness, or a victim who lived. The watch acts once a guard has heard. `lawStop` must always leave a way to settle it.
 - Memory lines (`remember`) are records, never speech. Do not show them.
-- People do not know the player's name or sex: they say "that one from Pine Street". Test with `tools/tests/talk.js` (`PART=talk|quill|law|spread|pics`).
+- People do not know the player's name or sex: they say "that one from Pine Street". Test with `tools/tests/talk.js` (`PART=talk|quill|law|ring|away|spread|pics`).
+
+## Warwick is safe and crooked (`npcs/the-ring.js`)
+- Noah's rule: the longer you live in Warwick the more corrupt you realize it is, and that is the reason to leave. The Mayor, the banker and about half the watch are in it together. Which of the watch is rolled each playthrough (`STAND.ring`); Ochoa always is, Nell Coyle and Dell Varner never are.
+- People suspect. Most will not fight it or even ask, because the town is fed and the wall holds (`comfy`, `shrugs`). Keep both sides true: nobody in Warwick may be written as a fool for staying.
+- Never tell the player. He learns by seeing it (`learn`, once each, in his log): a collection, the gate, being waved through, a bought guard, the levy charged twice, the letter. No line may name which of the watch are in it.
+- The money is real. `skimLevy` takes its cut before wages, so a short chest means the lowest paid go without and the levy rises. Collectors walk to somebody and take it out of their pocket (`roundTick`).
+- What it costs people is `STAND.strain` (0 to 100). It changes what they say, what they think of the Mayor, and in the end somebody packs and really lives in another settlement (`settleIn`). At most three.
+- The front page does not fix Warwick. Quill stays, some of the money comes back, and it starts again smaller two weeks later. Do not add a way to win this.
+- Later, for other settlements: cleaner, and weakly governed. Slow to decide, few guards, rules nobody can enforce.

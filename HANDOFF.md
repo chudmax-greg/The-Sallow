@@ -82,6 +82,11 @@ Written 19 December 2026, at the end of a long Claude working session. This docu
 - **Not checked:** nobody has played it through by hand. The numbers (how fast people turn, what favors cost) are first guesses.
 - **Not done:** the other settlements use the four general tempers and have no page of their own, and no law. If Cordell Shaw dies, the letter can only be sold back. Board jobs are still errands.
 
+## The ring (January 1)
+- **What it is:** Noah's reason to leave Warwick. Rules are in `AGENTS.md`, code in `npcs/the-ring.js`.
+- **Measured over 18 days, twice:** about $24 a week is taken, the levy goes from $4 to $5 in week two, half the town shrugs, five or six people are worn down, and one of them leaves around day 20. Nobody starves and no guard quits.
+- **Not done:** the other settlements have no government to compare it with yet. Noah wants them less corrupt and weaker.
+
 ## The one-night test (branch `one-night`)
 - **What it is:** a new game starts at dusk on day 3 with rent due by seven, $6, and one job on the board. `npcs/one-night.js` holds the whole night, `world/night-house.js` the empty house. Built on the bent road and blood trails from `tense-road`.
 - **An event runs on a clock** whether or not anybody sees it: `house` (he is in there), `road` (just gone, out on the highway), `gone` (morning, and a notice goes up), or `dead`. Times and money are in `NIGHT_CFG`.
