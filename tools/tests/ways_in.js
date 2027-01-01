@@ -22,12 +22,12 @@ const out=await ev(`(()=>{running=true;const dt=1/60,out=[],ok=(n,v,x)=>out.push
  const thin=[];for(const H of HC1){const bi=H.at.ground[2],outs=H.doors.filter(([x,y])=>bIdx[idx(x,y)]===bi&&[[0,1],[0,-1],[1,0],[-1,0]].some(([a,c])=>bIdx[idx(x+a,y+c)]<0)),w=all.filter(w=>bIdx[w.i]===bi&&winPass(w));if(outs.length+w.length<2)thin.push(H.look)}
  ok('every building has at least two ways out',!thin.length,thin);
  // ---- clutter
- ok('clutter went down',STREET_THINGS.length>45,STREET_THINGS.length);
+ ok('clutter went down',STREET_THINGS.length>110,STREET_THINGS.length);
  let tot=0,bl=0;for(let y=1484;y<1500;y++)for(let x=190;x<300;x++){const i=idx(x,y);if(bIdx[i]>=0)continue;tot++;if(solidT(x,y,false))bl++}out.push('     Main Street blocked: '+(100*bl/tot).toFixed(1)+'%');
  let far=0,n=0;for(let k=0;k<400;k++){const x=150+(k*37)%170,y=1484+(k*13)%12,a=(k%12)/12*6.283;if(!passZ(x,y))continue;n++;let r=0;while(r<900&&los(x*TS+16,y*TS+16,x*TS+16+Math.cos(a)*(r+30),y*TS+16+Math.sin(a)*(r+30)))r+=30;far+=r}out.push('     average clear line in the street: '+Math.round(far/n/12)+' feet');
  {const seen=new Set(),q=[idx(232,1493)];seen.add(q[0]);while(q.length){const k=q.pop(),[x,y]=T2(k);for(const [a,b] of [[0,1],[0,-1],[1,0],[-1,0]]){const X=x+a,Y=y+b,i=idx(X,Y);if(X<130||X>345||Y<1350||Y>1540||seen.has(i)||!passZ(X,Y))continue;seen.add(i);q.push(i)}}
   const lost=HC1.flatMap(H=>H.doors.filter(([x,y])=>{const i=idx(x,y);return bIdx[i]===H.at.ground[2]&&[[0,1],[0,-1],[1,0],[-1,0]].some(([a,c])=>bIdx[idx(x+a,y+c)]<0)&&!seen.has(i)}).map(d=>H.look+d));ok('every outside door can still be walked to',!lost.length,lost);
-  const cut=STREET_THINGS.filter(s=>![...Array(s.w)].some((_,i)=>seen.has(idx(s.x+i,s.y+1))||seen.has(idx(s.x+i,s.y-1))));ok('nothing is walled in by clutter',!cut.length,cut.length)}
+  const shut=[];for(let y=1410;y<1530;y++)for(let x=135;x<340;x++){const i=idx(x,y);if(bIdx[i]<0&&passZ(x,y)&&!seen.has(i))shut.push([x,y])}ok('no ground in the town is closed off',!shut.length,shut.length)}
 
  // ---- one window, one of the dead
  const W1=usable.filter(w=>bIdx[w.i]>=0&&HC1.some(H=>H.b===w.b)),H1=HC1.find(H=>H.look==='pyramid122'),w0=(H1.b.wins||[]).find(winPass);

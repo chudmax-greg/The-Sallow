@@ -195,4 +195,7 @@
 - Painted glass decides where windows are (`glassOf`, `winW`/`winE`). Boarded windows, and windows of a room something was shut up in, stay closed. None inside Warwick's wall.
 - A door takes `DOOR_CFG.hits` blows, fewer each time it has been beaten in. Opening always goes through `waySet` and `z.open`.
 - Clutter is solid through `CLUT`, not the map, so saves and ground are unchanged. 1 blocks sight, 2 is low. Add a line to the list in `street-clutter.js`; it drops anything that would block a door or leave a one-square slot. It must look left behind, never laid out as cover.
+- A kind is `[wide, 1 or 2, deep]`; 0 is litter you walk over. The deep ones jut into the street so the player can end up with his back to something. Every corner stays open on a side and the dead can reach into it: run `tools/tests/corners.js`.
+- The town fell apart in 1932 and has stood more than fifty years since. Nothing made after 1932, nothing that looks fresh: `aged()` in `render/clutter-art.js` grays the wood and grows moss and weeds on every piece. Tall pieces go half clear when the player is behind them.
+- Main Street tells three things, and the game never explains them: the barricade that failed (west), the soldiers at the bank corner, the cars that never got out (east). Who the soldiers were facing is left open; it must not point to a cause.
 - Test with `tools/tests/ways_in.js`.

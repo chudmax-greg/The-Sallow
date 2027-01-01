@@ -256,7 +256,7 @@ Noah's aim: the feel of Resident Evil 4's fights without the kicks. Its tension 
 ## Places to fight in (1 January 2027)
 
 Noah asked whether level design was part of the combat's problem. It was: 2% of Main Street had anything solid on it, doors opened in a second and windows were paint.
-- **Streets:** about 60 things left lying in Hollow Creek (wagons, crates, household goods, fallen awnings, a telegraph pole). The average clear line on Main Street went from 44 feet to 33.
+- **Streets:** Noah wanted to find himself with his back to a wall, and fifty years of debris: about 165 things lie in Hollow Creek now. Wrecked cars, downed poles, tractors, rubbish heaps, barricades people built, and at the bank corner sandbags, wire, an Army truck and spent brass. All of it dated 1932 or before and weathered since. Kinds and places are in `world/street-clutter.js`, pictures in `render/clutter-art.js`.
 - **Doors:** hold one of the dead about 4 seconds, two about 3, a brute under 2, and less each time.
 - **Windows:** the dead break them and climb in over 1.7 seconds. Hurt one half way and it falls back out. The player can raise one and climb through; it stays open behind him.
 - **Furniture:** at a shut door, the Move furniture key (B) shoves something against it. It holds 4 to 13 blows.

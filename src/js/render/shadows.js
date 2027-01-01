@@ -44,7 +44,7 @@ function castShadows(cx,cy,pB){shK=0;if(P.lvl||CHEAT.bright||!SHADE.sun)return;c
   for(const p of poles)if(p.x>cx-260&&p.x<cx+LW+260&&p.y>cy-140&&p.y<cy+LH+60){const [x,y]=scr(p.x,p.y);put(W2.POLE,x-20,y-152,40,156,x,y)}
   for(const m of mills)if(m.x>cx-420&&m.x<cx+LW+420&&m.y>cy-200&&m.y<cy+LH+80){const [x,y]=scr(m.x,m.y);put(W2.MILLS[Math.floor(now*3+m.ph)%4],x-48,y-236,96,240,x,y)}
   nearCars(cx-300,cy-300,cx+LW+300,cy+LH+200,c=>{if(!day)return;const [x,y]=scr(c.tx*TS,(c.ty+(c.h?1:3))*TS+TS),s=W2.CARS2[(c.v+c.tx)%5][c.h?0:1];shBox(x+4,x+s.lw*2-16,y-(c.h?26:90),y-2,34,SX,SY)});
-  nearClutter(cx-400,cy-120,cx+LW+300,cy+LH+120,s=>{const [im,x,y]=clutterAt(s);put(im,x,y,im.width,im.height,x+im.width/2,y+im.height-3)});
+  nearClutter(cx-400,cy-120,cx+LW+300,cy+LH+120,s=>{if(s.flat)return;const [im,x,y]=clutterAt(s);put(im,x,y,im.width,im.height,x+im.width/2,y+im.height-3)});
   const who=(im,X,Y,w,h,x,y)=>{if(im&&w)put(im,X,Y,w,h,x,y)};
   if(day&&!P.dead&&P._sil&&!(pB>=0)){const s=P._sil,[x,y]=scr(P.x,P.y);who(s[0],s[1]+old[0]-cx,s[2]+old[1]-cy,s[5]||46,s[6]||72,x,y)}
   for(const z of Z){if(z.x<cx-180||z.x>cx+LW+180||z.y<cy-120||z.y>cy+LH+60)continue;const bi=bIdx[idx(z.x/TS|0,z.y/TS|0)];if(bi>=0&&!(lamp&&bi===pB))continue;if(z._live===false&&seesClear(z.x,z.y))continue;const s=shOf(z);if(!s)continue;const [x,y]=scr(z.x,z.y);who(s.img,x+s.dx,y+s.dy,s.w,s.h,x,y)}

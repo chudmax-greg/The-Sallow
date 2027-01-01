@@ -46,7 +46,7 @@ function render(){zoomTick();sprBudget=performance.now()+4;buildLights();
   for(const pu of pumps)if(vis(pu.x,pu.y,80))addE(pu.ty,()=>{const [x,y]=scr(pu.x,pu.y);lc.drawImage(W2.PUMP,x-14,y-84,28,88)},pu.y);
   for(const m of mills)if(m.x>cx-80&&m.x<cx+vw+80&&m.y>cy-20&&m.y<cy+vh+240)addE(m.ty,()=>{const [x,y]=scr(m.x,m.y);const fr=W2.MILLS[Math.floor(now*3+m.ph)%4];lc.drawImage(fr,x-48,y-236,96,240)},m.y);
   nearStruct(cx-420,cy-420,cx+vw+420,cy+vh+560,st=>{const bx=(st.x+st.w/2)*TS,byy=(st.y+st.h)*TS,spr=STRUCT_SPR[st.kind],k=STRUCT_K[st.kind]||1;if(!spr||bx<cx-spr.lw*k||bx>cx+vw+spr.lw*k||byy<cy-10||byy-spr.lh*k>cy+vh+40)return;addE(st.y+st.h-1,()=>{const [x,y]=scr(bx,byy);lc.drawImage(spr,Math.round(x-spr.lw*k/2),Math.round(y-spr.lh*k+4),spr.lw*k,spr.lh*k)},byy-1)});
-  nearClutter(cx-260,cy-60,cx+vw+60,cy+vh+120,s=>addE(s.y,()=>drawClutter(s),(s.y+1)*TS-6));
+  nearClutter(cx-260,cy-60,cx+vw+60,cy+vh+120,s=>addE(s.y,()=>drawClutter(s),(s.y+1)*TS-(s.flat?40:6)));
   for(const s of stations)if(!s.hidden&&vis(s.x,s.y))addE(s.y/TS|0,()=>drawStation(s),s.y);
   for(const t of torches)if(vis(t.x,t.y,80))addE(t.y/TS|0,()=>drawTorch(t),t.y);
   for(const s of STREET_SIGNS)if(vis(s.x,s.y,90))addE(s.ty,()=>drawStreetSign(s),s.y);
