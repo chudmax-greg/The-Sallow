@@ -233,3 +233,7 @@
 - Anything that can be voted for is a line in `VELL_BUY` and has to change something real. A new one needs its effect written too.
 - People in Vell get money from the harvest and the chest (`vellDay`, `vellMeeting`), not from `refreshTrade`, except the trader. They eat from the shared store (`VELL.food`).
 - No rent and no levy once he has a place in Vell, has given Prudence the key and owns nothing in Warwick (`leftWarwick`).
+
+## Before sending a build
+- Raise `BUILD` in `ui/menu-and-saves.js`. It shows on the main menu, so Noah can tell which one he has.
+- Test anything the player does with real key presses, with the movement key still down (`tools/tests/held_keys.js`). Calling the function from a test is not enough: windows passed every test and never once worked for somebody walking into them.

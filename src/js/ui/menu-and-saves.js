@@ -2,6 +2,8 @@
 // five save slots. SLOT is the one being played; automatic saves go there.
 // MAP_ID is a fingerprint of the map: saves point at containers, doors and buildings by number, so a save from a different map can't be used.
 const SAVE_V=3,SLOTS=5,slotKey=n=>'sallow_save_'+n;
+const BUILD=18;   // raise by one for every exe that goes to Noah
+document.getElementById('mmBuild').textContent=`Build ${BUILD}`;
 let DOOR0=null,MAP_ID='',SLOT=0,NEW_SLOT=0,saveWarned=false;
 function captureBase(){DOOR0=doorOpen.slice();let h=0;for(const c of containers)h=(Math.imul(h,31)+c.ty*MW+c.tx)|0;for(const b of buildings)h=(Math.imul(h,31)+b.y*MW+b.x)|0;for(const st of STAIRS)h=(Math.imul(h,31)+st.ty*MW+st.tx)|0;MAP_ID=`${containers.length}.${buildings.length}.${h}`}
 const ttlEl=document.getElementById('ttl'),ledeEl=document.getElementById('lede'),noteEl=document.getElementById('menuNote'),contBtn=document.getElementById('btnCont'),saveBtn=document.getElementById('btnSave'),menuBtn=document.getElementById('btnMenu'),ccBack=document.getElementById('ccBack');

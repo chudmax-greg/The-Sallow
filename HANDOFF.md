@@ -93,6 +93,11 @@ Written 19 December 2026, at the end of a long Claude working session. This docu
 - Not built yet, offered: neighbors coming to look for you, what the law looks like there, and Vell hearing about what you did in Warwick.
 - Rules in AGENTS.md. Test with `tools/tests/vell.js` (`PART=rules|weeks|pics`).
 
+## Windows and furniture never worked in real play (January 1, build 18)
+- Raising a window or shoving furniture was cancelled by the movement key, and everybody walks into a window holding it. Noah found it; the tests called the functions directly and passed. Now only walking off (34 px) or being hit stops them (`P.action.hold`).
+- The main menu shows the build number, bottom right. The old "PACK TEST 8" label is gone.
+- `tools/tests/held_keys.js` presses real keys with the movement key down.
+
 ## The one-night test (branch `one-night`)
 - **What it is:** a new game starts at dusk on day 3 with rent due by seven, $6, and one job on the board. `npcs/one-night.js` holds the whole night, `world/night-house.js` the empty house. Built on the bent road and blood trails from `tense-road`.
 - **An event runs on a clock** whether or not anybody sees it: `house` (he is in there), `road` (just gone, out on the highway), `gone` (morning, and a notice goes up), or `dead`. Times and money are in `NIGHT_CFG`.

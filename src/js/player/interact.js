@@ -39,8 +39,10 @@ function getInteract(){let best=null,bd=1e9;const consider=(o,d,lim,kind,label)=
   if(W[0].brand)consider({kind:'heat'},Math.hypot(P.x-FIRE.x,P.y-FIRE.y),60,'station',P.brandHot>now?'Heat the branding iron again':'Heat the branding iron in the fire');
   const tx=P.x/TS|0,ty=P.y/TS|0;
   for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const x=tx+ox,y=ty+oy;if(tAt(x,y)===T.DOOR)consider({tx:x,ty:y},Math.hypot(x*TS+16-P.x,y*TS+16-P.y)+6,46,BARS.has(idx(x,y))?'bar':'door',BARS.has(idx(x,y))?barLabel(BARS.get(idx(x,y))):doorOpen[idx(x,y)]?'Close the door':'Open the door')}
-  if(WINS.size)for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const w=WINS.get(idx(tx+ox,ty+oy));if(w&&(w.ax==='y'?!ox&&oy:ox&&!oy))consider(w,Math.hypot(w.x*TS+16-P.x,w.y*TS+16-P.y)+8,50,'window',BROKE.has(w.i)?'Climb through the window':'Raise the window and climb through')}
+  if(WINS.size)for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const w=WINS.get(idx(tx+ox,ty+oy));if(w&&(w.ax==='y'?!ox&&oy:ox&&!oy))consider(w,Math.hypot(w.x*TS+16-P.x,w.y*TS+16-P.y)+(leaning(ox,oy)?-40:8),50,'window',BROKE.has(w.i)?'Climb through the window':'Raise the window and climb through')}
   return best}
+// walking straight at it: then that is the thing you mean, whatever else is in reach
+function leaning(ox,oy){const x=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),y=(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);return x===ox&&y===oy}
 function interact(){if(OFFER){resolveOffer(true);return}if(P.climb||P.action||P.dead||P.atk||P.dodge||P.grabs.length)return;if(DICE&&DICE.phase==='pick'){if(lastDice)rollDice(lastDice);return}const it=getInteract();if(!it)return;const o=it.o;
   if(it.kind==='lost'){startAction('search',1.4,'Searching',()=>searchLost(o));return}
   if(it.kind==='night'){nightUse(o);return}

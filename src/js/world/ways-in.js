@@ -38,7 +38,7 @@ function deadClimb(z,dt){const c=z.climb;if(z.stun>.05||z.downT>0||z.kneelT>now|
   if(c.t>=1){z.climb=null;c.w.by=null;z.repath=0;z.path=[];z.atkCd=Math.max(z.atkCd||0,.7);sfx('thud',.7,z.x,z.y)}return true}
 // you: raise the sash, or step through where it is already open
 function useWindow(w){const go=()=>{const [,m,b]=winRun(w,P);if(!passZ(b.x/TS|0,b.y/TS|0)){msg('Something is in the way on the other side.');return}P.climb={a:{x:P.x,y:P.y},m,b,t:0};P.action={kind:'climb',t:0,dur:WIN_CFG.mine,label:'Climbing through',done(){}};sfx('cloth',.7);makeNoise(P.x,P.y,P.crouch?40:80,false)};
-  if(BROKE.has(w.i)){go();return}startAction('search',WIN_CFG.raise,'Raising the window',()=>{winSmash(w,'up');sfx('creak',.5);makeNoise(P.x,P.y,45,false);go()})}
+  if(BROKE.has(w.i)){go();return}if(startAction('search',WIN_CFG.raise,'Raising the window',()=>{winSmash(w,'up');sfx('creak',.5);makeNoise(P.x,P.y,45,false);go()}))P.action.hold={x:P.x,y:P.y}}
 function climbTick(dt){const c=P.climb;if(!c)return;if(P.dead){P.climb=null;return}c.t=Math.min(1,c.t+dt/WIN_CFG.mine);const h=c.t<.5,k=h?c.t*2:c.t*2-1,p=h?c.a:c.m,q=h?c.m:c.b;P.x=p.x+(q.x-p.x)*k;P.y=p.y+(q.y-p.y)*k;if(c.t>=1)P.climb=null}
 // ---- furniture against a door. P.shoving: what is on the move right now
 const SHOVE=new Set('Cupboard Icebox Table Bookcase Settee OvalTable Armchair WritingDesk Couch SteamerTrunk PackCrate OilBarrel Bench Sewing Hoosier Sideboard DiningTable NightStand Bureau Wardrobe GlassCase CafeTable Keg Workbench FeedBin SchoolDesk Cabinet Shelf Bookshelf Crate Trunk Dresser Washstand Desk Footlocker'.split(' ')),DRAGGED=[];
@@ -62,7 +62,7 @@ function shoveDoor(){const S=shoveOffer();if(!S||P.action||P.atk||P.dodge||P.gra
   for(const [,o,spots] of S.L.slice(0,4))for(const [x,y] of spots.slice(0,3)){const h={x:o.x,y:o.y,art:o.art};pieceMove(o,x,y);rebuildSolid(S.H);const px=P.x,py=P.y;for(let k=0;k<6;k++)resolve(P,false);const ok=reachable(S.H)>=was;P.x=px;P.y=py;   /* counted from where it would push you to */
     pieceMove(o,h.x,h.y);rebuildSolid(S.H);if(!ok)continue;
     const hp=pieceHp(o),dur=.7+hp/60+Math.hypot(x-o.x,y-o.y)/200,act={o,h,x,y,S,hp};SHOVE_AT=-9;
-    if(!startAction('search',dur,`Shoving the ${pieceWord(o)}`,()=>{P.shoving=null;shoveDone(act)}))return true;act.a=P.action;P.shoving=act;sfx('thunk',.5,o.x,o.y);makeNoise(P.x,P.y,120,false);return true}
+    if(!startAction('search',dur,`Shoving the ${pieceWord(o)}`,()=>{P.shoving=null;shoveDone(act)}))return true;act.a=P.action;P.action.hold={x:P.x,y:P.y};P.shoving=act;sfx('thunk',.5,o.x,o.y);makeNoise(P.x,P.y,120,false);return true}
   msg('Nothing in here will go against it without shutting you in.');return true}
 function dragOf(o){let d=DRAGGED.find(d=>d.o===o);if(!d)DRAGGED.push(d={o,x:o.x,y:o.y,tx:o.tx,ty:o.ty,art:o.art});return d}
 function shoveDone({o,h,x,y,S,hp}){pieceMove(o,h.x,h.y);const d=dragOf(o);wedge(S.H,d,S.tile,S.side,x,y,hp,[P.x,P.y]);sfx('thunk',.9,x,y);makeNoise(x,y,110,false);msg(`The ${pieceWord(o)} is against the door. It will not hold for good.`)}
