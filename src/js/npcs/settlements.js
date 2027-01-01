@@ -1,9 +1,9 @@
 // ---------- other settlements: people, work, shops and their own rules ----------
 Object.assign(LINES,{
-  vellElder:["Vell shares its water and its harvest. We do not share trouble.","You are welcome at our table, long as you work and keep the peace.","The co-op votes on the levy. We vote on who sits at the table too."],
+  vellElder:["Vell shares its water and its harvest. We do not share trouble.","You are welcome at our table, long as you work and keep the peace.","Nobody here is made to pay. There is a chest by the church, and there is a slate."],
   vellTrader:["Eggs, flour, clean water. Fair prices, no haggling over pennies.","The co-op sets the price. I just count the tins.","Bring us seed or cloth and we will deal."],
   vellFarmer:["Ground here is good. It is the people who make it worth planting.","We watered the beans before dawn. You are up early or late.","If you want a share of the harvest, pick up a hoe."],
-  vellGuard:["We keep watch on the crossroads. No trouble here.","Strangers can rest by the barn if they show manners.","I know every face in Vell. Yours is new. State your business.","The co-op voted to buy the watch another rifle. Now they are voting on who carries it."],
+  vellGuard:["We keep watch on the crossroads. No trouble here.","Strangers can rest by the barn if they show manners.","I know every face in Vell. Yours is new. State your business."],
   vellCook:["Stew is on at midday. Bring your own bowl.","Clean water and hot food cure most bad moods.","Do not put your hands in the pot."],
   northCaptain:["Northgate holds the north road. State your name and trade.","We do not open the gate after dark. Not for you, not for the Mayor's cousin.","One wrong move and my watch will put you in the ditch."],
   northTrader:["Powder, cartridges, tinned food. Pay first, talk after.","The Captain sets the toll. I set the prices. Both are fair if you have coin.","We do not extend credit to strangers."],
@@ -136,6 +136,7 @@ function makeSettlements(){
     if(s.rest){const rb=bs[0]||null,rt=(rb&&tileFromInner(rb,2))||settlerSpot(d,0,2);stations.push({x:rt.x,y:rt.y,kind:'rest',place:s.name,fee:s.restFee,label:`Sleep at ${s.restLabel}`,settle:1})}
     if(s.water){const ws=settlerSpot(d,2,-2);stations.push({x:ws.x,y:ws.y,kind:'water',label:'Draw clean water from the well',settle:1})}
   }
+  vellSync();
 }
 function settlerWatch(n,dt){n.scanT=(n.scanT||0)+dt;if(n.scanT<.45)return;n.scanT=0;const s=SETTLEMENTS.find(x=>x.name===n.settlement);if(!s)return;
   let danger=null,dd=1e9;for(const z of Z){if(z.dormant)continue;if(Math.hypot(z.x-s.cx,z.y-s.cy)>s.threatR)continue;const pd=Math.hypot(z.x-n.x,z.y-n.y);if(pd<dd&&pd<430){dd=pd;danger=z}}

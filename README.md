@@ -97,6 +97,7 @@ If an edit has a typing mistake in the code, the build stops, names the file and
 | `social.js` | Personalities, friendships, memory, rumors | 9 KB |
 | `voices.js` | How each person in Warwick talks, what they want, what they think of the Mayor | 35 KB |
 | `the-ring.js` | The Mayor, the bank and half the watch: collections, the gate, who is worn down and who leaves | 22 KB |
+| `vell.js` | Vell: the chest, the weekly count and vote, being let in, your rows, what gets built | 32 KB |
 | `standing.js` | What you have done, who has heard, what they make of it, crime and the cage | 20 KB |
 | `conversation.js` | What you can say to people and what they say back; favors, requests, the Mayor's errands | 35 KB |
 | `stories.js` | The pieces rumors are built from, the loot that matches, and what camps look like | 15 KB |

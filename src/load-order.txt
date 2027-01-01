@@ -78,6 +78,7 @@ npcs/happenings.js
 economy/taxes.js
 economy/property.js
 player/survival.js
+npcs/vell.js
 npcs/settlements.js
 items/chest.js
 items/furniture.js

@@ -49,6 +49,7 @@ function render(){zoomTick();sprBudget=performance.now()+4;buildLights();
   nearWild(cx-120,cy-60,cx+vw+60,cy+vh+120,s=>addE(s.y,()=>drawClutter(s),(s.y+1)*TS-6));
   nearClutter(cx-260,cy-60,cx+vw+60,cy+vh+120,s=>addE(s.y,()=>drawClutter(s),(s.y+1)*TS-(s.flat?40:6)));
   for(const s of stations)if(!s.hidden&&vis(s.x,s.y))addE(s.y/TS|0,()=>drawStation(s),s.y);
+  vellExtras(addE,cx,cy,vw,vh);
   for(const t of torches)if(vis(t.x,t.y,80))addE(t.y/TS|0,()=>drawTorch(t),t.y);
   for(const s of STREET_SIGNS)if(vis(s.x,s.y,90))addE(s.ty,()=>drawStreetSign(s),s.y);
   addE(FIRE.y/TS|0,drawFire,FIRE.y);

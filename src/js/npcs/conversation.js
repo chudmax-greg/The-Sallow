@@ -24,6 +24,7 @@ const DEED_SAY={
   stood:{up:['You sent the collector away from {t}. I saw a few people smile about that.','Somebody finally said no for {t}. I hope you know what you started.'],dn:['You made trouble with the watch over {t}. They take it out on all of us, you know.']},bought:{dn:['You hurt {t}, and then you paid for it not to have happened. So that is what we are now.']},
   rundown:{up:['I heard what you said about {t}. Somebody had to.'],dn:['I heard what you said about {t}. Say it to their face next time.']},
   gave:{up:['You helped {t}. That got back to me.','I heard about you and {t}. That was kind.']},home:{up:['You brought {t} home. I won\'t forget that.','You went out and got {t}. Nobody else did.']},word:{up:['I read about you in the Herald. All true, Cordell says.']},
+  chest:{dn:['You took the lot. In front of people. We would have given you some, you know.','That chest was the watch\'s pay. I hope you needed it more than they did.']},
   stole:{dn:['You were handed something for {t}, and you kept it. Don\'t ask me to carry anything for you.']},
   hurt:{dn:['I know what you did to {t}. Stand back from the counter.','You put your hands on {t}. I don\'t know why you are in here.']},kill:{dn:['You killed {t}. You are standing there and you killed {t}.','{t} is in the ground. Say what you want and go.']}};
 const SELF_SAY={squeeze:'You got your money. What else is there?',cover:'You paid my levy. Nobody has ever done that. I think about it.',lied:'He has not been back round. Thank you.',gag:'The page is blank where it was. I left the space.',print:'Somebody asked me for a second copy. Nobody has ever asked me for a second copy.',against:'I hear I am a thief. You might have told me yourself.',backs:'I hear you put in a word for me. That gets back, you know. The good ones too.',expose:'You.',rundown:'I heard what you said about me.',stood:'They will be back. But I slept last night.',bought:'How much was I worth?',stole:'Where is it?',hurt:'You have got some nerve.',gave:'I have not forgotten.',home:'I am still here because of you.'};
@@ -33,11 +34,12 @@ function tkGreet(n){const s=STAND.said[n.name],r=s&&newsById(s.id);if(s)delete S
   if(STAND.n['late '+n.name]){delete STAND.n['late '+n.name];return'You said you would bring me something. I waited.'}
   const a=STAND.asks[n.name];if(a&&a.k==='item'&&Math.random()<.4)return`Any luck with ${itName(a.it,a.n)}?`;
   const o=n.opinion||0,d=daily('hi '+n.name);if(!d.on&&!ailLine(n)){if(o>=STAND_CFG.friend){d.set();return voiceOf(n).hi}if(o<=STAND_CFG.cold){d.set();return voiceOf(n).no}}
+  if(n.settlement==='Vell'&&!ailLine(n)){const t=vellSay(n);if(t)return t}
   return talkLine(n)}
 // ---- what you can say
 function tkRoot(n){const O=[],S=STAND,nm=n.name,o=n.opinion||0,ww=ofWarwick(n),v=voiceOf(n),a=S.asks[nm];
   if(refuses(n)){O.push(...tkSorry(n));O.push({t:'(Leave.)',f:closeTrade});return O}
-  tkRound(n,O);tkErrand(n,O);tkMark(n,O);
+  if(n.settlement==='Vell')tkVell(n,O);tkGiveUp(n,O);tkRound(n,O);tkErrand(n,O);tkMark(n,O);
   for(const from in S.asks){const q=S.asks[from];if(q.k==='parcel'&&q.to===nm)O.push({t:`${firstOf(from)} asked me to give you this.`,f:()=>tkParcelGive(n,from,q)})}
   if(a&&a.k==='item'&&invCount(a.it)>=a.n)O.push({t:`I brought you ${itName(a.it,a.n)}.`,f:()=>tkBring(n,a)});
   if(a&&a.k==='parcel'&&a.kept)O.push({t:`About what you gave me. I kept it. Here is the $${a.cash} back.`,off:P.cash<a.cash,sub:P.cash<a.cash?`You have $${P.cash}`:'',f:()=>{P.cash-=a.cash;n.cash=(n.cash||0)+a.cash;delete S.asks[nm];regard(n,-12);sfx('coins');tkSay('I see. At least you told me. I will carry the next one myself.')}});

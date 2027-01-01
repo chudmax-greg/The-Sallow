@@ -87,6 +87,12 @@ Written 19 December 2026, at the end of a long Claude working session. This docu
 - **Measured over 18 days, twice:** about $24 a week is taken, the levy goes from $4 to $5 in week two, half the town shrugs, five or six people are worn down, and one of them leaves around day 20. Nobody starves and no guard quits.
 - **Not done:** the other settlements have no government to compare it with yet. Noah wants them less corrupt and weaker.
 
+## Vell (January 1)
+- Noah wanted the opposite of Warwick: donations instead of taxes, so a shakier government, but nobody robs you, and real reasons to live there. First version: the chest, the votes and the land, plus a free bowl from the shared pot.
+- Five on watch, one homemade rifle. Votes can add a second rifle, cans on a wire, a ditch, two lamps, and a lock if somebody empties the chest.
+- Not built yet, offered: neighbors coming to look for you, what the law looks like there, and Vell hearing about what you did in Warwick.
+- Rules in AGENTS.md. Test with `tools/tests/vell.js` (`PART=rules|weeks|pics`).
+
 ## The one-night test (branch `one-night`)
 - **What it is:** a new game starts at dusk on day 3 with rent due by seven, $6, and one job on the board. `npcs/one-night.js` holds the whole night, `world/night-house.js` the empty house. Built on the bent road and blood trails from `tense-road`.
 - **An event runs on a clock** whether or not anybody sees it: `house` (he is in there), `road` (just gone, out on the highway), `gone` (morning, and a notice goes up), or `dead`. Times and money are in `NIGHT_CFG`.

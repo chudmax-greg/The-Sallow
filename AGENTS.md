@@ -223,4 +223,13 @@
 - The money is real. `skimLevy` takes its cut before wages, so a short chest means the lowest paid go without and the levy rises. Collectors walk to somebody and take it out of their pocket (`roundTick`).
 - What it costs people is `STAND.strain` (0 to 100). It changes what they say, what they think of the Mayor, and in the end somebody packs and really lives in another settlement (`settleIn`). At most three.
 - The front page does not fix Warwick. Quill stays, some of the money comes back, and it starts again smaller two weeks later. Do not add a way to win this.
-- Later, for other settlements: cleaner, and weakly governed. Slow to decide, few guards, rules nobody can enforce. Vell (Noah): plenty of guards, badly armed. Five on watch, one homemade rifle and the rest with farm tools. Don't hand them good guns.
+- Later, for other settlements: cleaner, and weakly governed. Slow to decide, rules nobody can enforce. Vell (Noah): plenty of guards, badly armed. Five on watch, one homemade rifle and the rest with farm tools. Don't hand them good guns.
+
+## Vell (`npcs/vell.js`)
+- Noah's rules: nobody has to pay, the government runs on donations, and it must not feel like it is falling apart. The player is one neighbor with one vote. He can never be mayor or elder, and nobody waits for him to decide.
+- The chest is real money. At the count (day 4, 11, 18...) at six: people give, the watch is paid, then lamp oil, then what was voted for, then supper. With nobody helping, about two weeks in three are good and about one in fifteen is thin (`PART=weeks node tools/tests/vell.js`). Keep it near that.
+- A thin week puts up to two of the watch in the fields (`VELL.off`, `settlerGuard` 0) until the next count. Nothing worse.
+- He gets in by a vote, after work or giving on two different days, and can be voted out. A vote can go against him. He can talk one person round once per meeting.
+- Anything that can be voted for is a line in `VELL_BUY` and has to change something real. A new one needs its effect written too.
+- People in Vell get money from the harvest and the chest (`vellDay`, `vellMeeting`), not from `refreshTrade`, except the trader. They eat from the shared store (`VELL.food`).
+- No rent and no levy once he has a place in Vell, has given Prudence the key and owns nothing in Warwick (`leftWarwick`).

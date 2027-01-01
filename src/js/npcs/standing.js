@@ -47,6 +47,7 @@ function judgeDeed(n,r){const t=r.t,tie=t?tieOf(n,t):'',me=n.name===t,L=ofWarwic
     case 'bought':return me?-20:inRing(n)?0:-6-near*20;                // you paid the watch to forget something
     case 'rundown':return me?-14:near>0?-6*near:tie==='rival'?3:0;   // you ran somebody down behind their back
     case 'gave':return me?0:4+near*9;case 'home':return me?0:5+near*12;case 'word':return 7;
+    case 'chest':return n.settlement==='Vell'?-38:-12;
     case 'stole':return me?0:-14-near*14;
     case 'hurt':return me?0:-12-near*26+(tie==='rival'?-2:0);case 'kill':return-36-Math.max(0,near)*45}
   return 0}
@@ -58,14 +59,14 @@ function judgeNews(n,r){if(!r.deed||n.dead)return;n.judged=n.judged||[];if(n.jud
   if(LAW_DEED[r.deed]&&n.guard&&ofWarwick(n)&&r.v===1)lawHears(r)}
 function standTick(dt){if(!started||P.dead){if(P.dead&&STAND.law&&STAND.law.defy)STAND.law=null;return}
   standT-=dt;if(standT<=0){standT=2;for(const n of G)for(const id of n.knownNews||[])if(!(n.judged||[]).includes(id)){const r=newsById(id);if(r&&r.deed)judgeNews(n,r)}}
-  gossip();lawTick(dt);roundTick(dt);ringGate();mutter(dt)}
-function standDay(){ringDay();for(const nm in STAND.asks){const a=STAND.asks[nm],n=byName(nm);if(!n){delete STAND.asks[nm];continue}
+  gossip();vellTick(dt);lawTick(dt);roundTick(dt);ringGate();mutter(dt)}
+function standDay(){ringDay();vellDay();for(const nm in STAND.asks){const a=STAND.asks[nm],n=byName(nm);if(!n){delete STAND.asks[nm];continue}
     if(a.k==='parcel'&&a.kept){if(day>=a.day+2){const to=byName(a.to);for(const q of [n,to])if(q)regard(q,-32);deed('stole',{t:n.name,by:[n,to].filter(Boolean),text:`${n.first} sent ${to?to.first:a.to} something by that one from Pine Street. It never got there.`,alt:`That one from Pine Street robbed ${n.first} blind.`});delete STAND.asks[nm]}}
     else if(day>a.day+STAND_CFG.promise){regard(n,-7);STAND.n['late '+nm]=1;delete STAND.asks[nm];STAND.day['ask '+nm]=day}}
   const e=STAND.err;if(e&&day>e.day+4){const q=quill();STAND.err=null;STAND.errDay=day;if(e.k==='letter'){STAND.paper=1;if(q)regard(q,-30);msg('The Mayor will have noticed by now that his letter never arrived.')}else if(q)regard(q,-10)}
   for(const n of G)if((n.opinion||0)<0&&n.opinion>-45)n.opinion=Math.min(0,n.opinion+.5)}   // small grudges wear off in time. Big ones do not
 // ---- the Mayor's money. Somebody is taking some of it, and it is really gone from the treasury and really in their account
-function levyDue(due){if(STAND.waive>0){STAND.waive--;msg('Your name is not on the levy list this week.');return Math.max(0,due-TAX.levy)}const q=quill();if(STAND.mark>=2){STAND.mark--;STAND.extra=TAX.levy;msg('You paid the levy. The book at the hall says you did not, so you pay it again.');learn('book','Paid the levy twice. The book says I only paid once.');return due+TAX.levy}if(q&&(q.opinion||0)<=-40){msg('The Mayor has marked your levy up by half.');return due+Math.ceil(TAX.levy*.5)}return due}
+function levyDue(due){if(leftWarwick())return Math.max(0,due-TAX.levy);if(STAND.waive>0){STAND.waive--;msg('Your name is not on the levy list this week.');return Math.max(0,due-TAX.levy)}const q=quill();if(STAND.mark>=2){STAND.mark--;STAND.extra=TAX.levy;msg('You paid the levy. The book at the hall says you did not, so you pay it again.');learn('book','Paid the levy twice. The book says I only paid once.');return due+TAX.levy}if(q&&(q.opinion||0)<=-40){msg('The Mayor has marked your levy up by half.');return due+Math.ceil(TAX.levy*.5)}return due}
 // the front page. It gets some of the money back. It does not get rid of anybody: the town still needs its wall, and half of it would rather not know
 function printExpose(){const T=[quill(),whit()].filter(Boolean),ed=shaw();if(!T.length)return 0;let m=0;for(const n of T){const x=Math.min(Math.round(STAND.took*RING_CFG.share[n.role==='mayor'?'mayor':'banker']),npcMoney(n));npcPay(n,x);m+=x}TAX.treasury+=m;TAX.levy=Math.max(2,TAX.levy-2);STAND.mood+=.25;STAND.done=1;STAND.quiet=day+14;STAND.mark+=3;STAND.paper=0;STAND.err=null;roundEnd();
   if(ed)regard(ed,30);const town=G.filter(n=>ofWarwick(n)&&!n.dead&&!n.lostId),by=town.filter(n=>n===ed||inRing(n)||Math.random()<.45);

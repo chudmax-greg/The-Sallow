@@ -143,6 +143,7 @@ function updNPC(n,dt){
   if(n.hunger>=1){if((n.inv.food||0)>0){n.inv.food--;n.hunger=0;n.hp=Math.min(n.maxHp,n.hp+6)}
     else if(inOutpost(n)&&!n.settlement&&supMeal(n)){n.hunger=0;n.hp=Math.min(n.maxHp,n.hp+4)}
     else if(SUP.on&&SUP.farms[n.settlement]){}   // farm families eat their own grain (supply.js)
+    else if(n.settlement==='Vell'&&vellMeal(n)){n.hunger=0;n.hp=Math.min(n.maxHp,n.hp+4)}
     else if(n.settler&&npcPay(n,6)){n.hunger=0;n.hp=Math.min(n.maxHp,n.hp+4);const boss=G.find(g=>g.settlement===n.settlement&&g.leader);if(boss)boss.cash=(boss.cash||0)+6}
     else if(n.scav){n.hp-=dt*SURV.starve*n.maxHp/100;if(n.hp<=0){n.lostMsg=1;addNews(`${n.name} starved on the road.`,`${n.name} went out and never came back.`,null,TOWN.cx*TS,TOWN.cy*TS,600);witness(n.x,n.y,`${n.name} goes down in the road and does not get up.`);npcDie(n,0,'starved');return}}}
   // a scavenger works the whole shift: a full pack sends them home on time, a light one keeps them out late

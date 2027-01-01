@@ -56,7 +56,7 @@ function packTold(pk){if(pk.told)return;const w=Math.hypot(pk.x/TS-TOWN.cx,pk.y/
   else if(Math.random()<.7)sendNews(t,t.replace(pk.goal,fake),1+w/400)}
 // a pack and a place meet while you are somewhere else. Who wins depends on how many there are, who is armed, the walls and the hour
 function packMeets(pk,d,dt){pk.rd-=dt;if(pk.rd>0)return;pk.rd=9;pk.rounds++;const folk=livingAt(d.name),home=d.name==='Warwick';if(!home&&!folk.length){pk.wait=R(60,200);pk.route=[];return}
-  const wall=home?1:d.way===1?1.5:d.name==='Northgate'?1.7:1.1,def=home?13:folk.reduce((s,n)=>s+(n.settlerGuard&&GUNS[n.gun]?2.6:GUNS[n.gun]?1.5:.5)*Math.max(.2,n.hp/n.maxHp),0)*wall,atk=pk.n*(.7+.5*dangerAt(d.lx||TOWN.cx,d.ly||TOWN.cy))*(1.3-.3*daylight());
+  const wall=home?1:d.way===1?1.5:d.name==='Northgate'?1.7:d.name==='Vell'&&vellHas('wire')?1.35:1.1,def=home?13:folk.reduce((s,n)=>s+(n.settlerGuard&&GUNS[n.gun]?2.6:GUNS[n.gun]?1.5:n.settlerGuard&&MELEE[n.gun]?1:.5)*Math.max(.2,n.hp/n.maxHp),0)*wall,atk=pk.n*(.7+.5*dangerAt(d.lx||TOWN.cx,d.ly||TOWN.cy))*(1.3-.3*daylight());
   if(pk.rounds===1)pk.n0=pk.n;const size=packWord(pk.n0).toLowerCase(),walk=3+Math.hypot(d.lx-TOWN.cx,d.ly-TOWN.cy)/250;pk.n-=Math.max(1,Math.round(def*(.2+Math.random()*.3)));
   if(!home&&Math.random()<.72*atk/(atk+def*1.9)){const wt=n=>(n.settlerGuard&&GUNS[n.gun]?.35:GUNS[n.gun]?.8:MELEE[n.gun]?1.4:2.4);let tw=0;for(const n of folk)tw+=wt(n);let rr=Math.random()*tw,v=folk[0];for(const n of folk){rr-=wt(n);if(rr<=0){v=n;break}}   // the unarmed are the likeliest to be caught
     const armed=folk.some(n=>GUNS[n.gun]),deadly=pk.killedAt!==d.name&&Math.random()<(armed?.3:.55);
