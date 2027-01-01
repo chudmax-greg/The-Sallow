@@ -12,10 +12,10 @@ const roadPt=x=>({x:x*TS+16,y:(roadRow(x)+1)*TS+16});
 const NIGHT_X={trail:414,pack:397,stand:411};
 // ---- setting it up
 function nightLookOf(){const l=npcLook('m',{pack:0,lantern:0});return Object.assign(l,{top:'greatcoat',topC:'#26231f',head:'widebrim',headC:'#1a1715',shirtC:'#6a6250',scarf:null,eyewear:'none',bandolier:false,gloves:'work'})}
-function nightCast(){const ok=n=>!n.dead&&!n.settlement&&!n.guard&&!n.scav&&['resident','labourer','laundress','clerk','carpenter','seamstress','printer'].includes(n.role)&&inOutpost(n);
+function nightCast(){const ok=n=>!n.dead&&!n.settlement&&!n.guard&&!n.scav&&['resident','labourer','laundress','clerk','carpenter','seamstress'].includes(n.role)&&inOutpost(n);
   const L=G.filter(ok).filter(n=>kinOf(n)),w=L.flatMap(n=>n.rentArrears?[n,n]:[n]);   /* anybody ordinary, and a little more often somebody behind on the rent */
   return w.length?pick(w):G.find(ok)}
-function nightStart(){loadKnow();day=NIGHT_CFG.day;clock=NIGHT_CFG.start;lastBanditDay=day;PROP_STATE.day=day;PROP_STATE.nextNpcRentDay=Math.max(PROP_STATE.nextNpcRentDay,day+5);npcSnap();updDuties(999);
+function nightStart(){loadKnow();loadStand();day=NIGHT_CFG.day;clock=NIGHT_CFG.start;lastBanditDay=day;PROP_STATE.day=day;PROP_STATE.nextNpcRentDay=Math.max(PROP_STATE.nextNpcRentDay,day+5);npcSnap();updDuties(999);
   Object.assign(RENT,{weekly:NIGHT_CFG.rent,balance:NIGHT_CFG.rent,dueDay:day+1,nextChargeDay:day+8,overdueSince:null,evicted:false,warnStage:0,feeDay:0,history:[{day:day-6,type:'charge',amount:NIGHT_CFG.rent,note:'Weekly rent for Pine Street Cottage.'}]});
   P.x=P.lx=B_AT.x-30;P.y=P.ly=B_AT.y+58;P.cash=NIGHT_CFG.cash;BANK_BAL=0;P.hunger=.5;P.thirst=.52;P.firstGun=1;
   INV.slots.fill(null);for(const [k,n] of [['bandages',1],['food',1],['water',1],['brick',1]])invAdd(k,n);W[1]=makeAnyGun('rev',{...freshGunState({id:'rev'}),cond:55,loaded:3});P.rounds=0;invAdd('rounds',2);

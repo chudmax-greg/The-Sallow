@@ -205,3 +205,14 @@
 - Main Street tells three things, and the game never explains them: the barricade that failed (west), the townspeople's last stand at the bank corner, the cars that never got out (east).
 - No soldiers, ever, anywhere in the county: no Army trucks, guns, camps or wreckage. Nobody came, and people do not know why. One old helmet from the Great War at the bank corner is somebody's father's.
 - Test with `tools/tests/ways_in.js`.
+
+## Talking, and what people think of you (`npcs/voices.js`, `npcs/standing.js`, `npcs/conversation.js`)
+- `VOICE` has a page for everybody in Warwick: how they like to be answered, what is on their mind, what they think of the Mayor (`q`, -1 to 1), what they need, what they say when they help you. Anybody new in town needs one; without it they get a `TEMPER`.
+- Everything you say has to change something: what they think of you, what you know, what you have, or what gets round town. No lines that only fill space, and no option whose cost is hidden when a friend would mention it.
+- Use `deed(kind, {t, by, x, y, text, alt})` for anything the player does that people would talk about. It is news: those there know it first and it travels by word of mouth (`gossip`, `updRumors`). Nobody may react to something they have not heard. What each person makes of it is one line in `judgeDeed`, and what they say about it is `DEED_SAY`.
+- `n.opinion` now matters: prices (`buyK`, `sellK`), favors at 25 (`favOf`), the gate at night, refusing to serve at -50 (`refuses`). There is always a way back (`tkSorry`).
+- Working for the Mayor: one errand is small, and each one after it weighs more (`QUILL_DEED`).
+- Who takes the levy money is rolled each playthrough (`STAND.thief`, the Mayor or the banker) and the money really moves (`skimLevy`). People only suspect; the letter is the only proof. No line may give the answer away.
+- Crime: `crimeSeen` needs a witness, or a victim who lived. The watch acts once a guard has heard. `lawStop` must always leave a way to settle it.
+- Memory lines (`remember`) are records, never speech. Do not show them.
+- People do not know the player's name or sex: they say "that one from Pine Street". Test with `tools/tests/talk.js` (`PART=talk|quill|law|spread|pics`).

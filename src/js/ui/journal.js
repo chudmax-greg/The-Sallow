@@ -99,7 +99,7 @@ function renderJournal(){const $=i=>document.getElementById(i),hp=MENU.tab==='he
   else if(JR.tab==='leads'){const st={open:'Not checked',true:'True',late:'Picked over',false:'Nothing there',mine:'You got it first'};
     h=P.leads.map((l,i)=>ln(`${l.state==='open'||l.state==='true'?escH(l.text):`<s>${escH(l.text)}</s>`}<small>${escH(l.who)}, day ${l.day}</small>`,`<span class="${l.state==='open'?'red':''}">${st[l.state]}</span>${l.state==='open'?`<button class="bt" data-lead="${i}">Show on map</button>`:''}`,l.state==='open'?'':'old')).join('')||'<p>No rumors yet. Ask people for news.</p>';
     const T=Object.entries(P.trust);if(T.length)h+='<h2>Who to believe</h2>'+T.map(([n,[a,b]])=>ln(escH(n),`<span>right ${a}, wrong ${b}</span>`)).join('')}
-  else if(JR.tab==='owed')h=owedHTML();
+  else if(JR.tab==='owed'){const pr=promises();h=(pr.length?'<h2>Promised</h2>'+pr.map(([a,b])=>ln(`<b>${escH(a)}</b>`,`<span class="dim">${escH(b)}</span>`)).join('')+'<h2>Money</h2>':'')+owedHTML()}
   else{const L=JR.note!=null?[JR.note,...P.notes.filter(n=>n!==JR.note)]:P.notes;h=L.map(n=>`<div class="jn"><b>${escH(NOTES[n][0])}</b><span>${escH(NOTES[n][1])}</span></div>`).join('')||'<p>No notes yet. Search the dead and old houses.</p>'}
   $('jrB').innerHTML=h;$('jrB').scrollTop=0}
 jrEl.addEventListener('click',e=>{const b=e.target.closest('button[data-j]');if(b){JR.tab=b.dataset.j;JR.note=null;renderJournal();return}const m=e.target.closest('button[data-lead]');if(m){const l=P.leads[+m.dataset.lead];if(l)showOnMap(l.x,l.y);return}

@@ -13,6 +13,7 @@ addEventListener('keydown',e=>{if(HC_OVER){location.reload();return}const code=k
   if(benchOpen&&/^Digit[1-8]$/.test(code)){craft(+code.slice(5)-1);return}
   if(benchOpen&&code==='Escape'){closeBench();return}
   if(typeof CIVIC!=='undefined'&&CIVIC&&(code==='Escape'||code==='KeyE')){closeCivic();return}
+  if(TRADE&&TRADE.mode==='talk'&&/^Digit[1-9]$/.test(code)){tkPick(+code.slice(5)-1);return}
   if(TRADE&&(code==='Escape'||code==='KeyE')){closeTrade();return}
   if(BOUNTY.open&&(code==='Escape'||code==='KeyE')){closeBounty();return}
   if(code==='F2'){e.preventDefault();toggleCheat();return}

@@ -13,10 +13,10 @@ function meleePeople(atk,w,wear){let hit=false;const x=P.x,y=P.y;
     sfx((MELEE[w.id]||w).cls==='sharp'?'slash':'hit',.9,n.x,n.y);if(wt>=4||atk.chg>.6)sfx('crunch',.6,n.x,n.y);hitStop=Math.max(hitStop,wt>=4?.06:.035);shake=Math.max(shake,wt>=4?4:2);
     hitPerson(n,dmg,a,4+Math.min(14,wt*2.2));hit=true}
   return hit}
-function hitPerson(n,dmg,a,push){if(n.dead||!G.includes(n))return;YOU_HIT=1;try{hurtNPC(n,dmg,a)}finally{YOU_HIT=0}P.fightT=now;
+function hitPerson(n,dmg,a,push){if(n.dead||!G.includes(n))return;YOU_HIT=1;try{hurtNPC(n,dmg,a)}finally{YOU_HIT=0}P.fightT=now;if(!n.dead&&G.includes(n))crimeSeen(n,false);
   if(n.dead||!G.includes(n)){peopleSaw(n);return}
   if(push)moveCircle(n,Math.cos(a)*push,Math.sin(a)*push,false);if(!n.pf||n.pf.mode!=='fight'||dmg>18){n.pfWind=0;n.aimT=0;n.aimTarget=null}n.pfStun=now+clamp(dmg/70,.15,.6);provoke(n)}
-function peopleSaw(){/* who saw it, and who they tell, is the next part */}
+const peopleSaw=n=>crimeSeen(n,true);   // who saw it, and who they tell, is in standing.js
 const pfArmed=n=>GUNS[n.gun]?'gun':MELEE[n.gun]?'melee':'';
 function provoke(n){const first=!n.pf,c=n.soul?n.soul.courage:.5,arm=pfArmed(n),hp=n.hp/(n.maxHp||100),guard=n.guard||n.settlerGuard;
   if(TRADE&&TRADE.n===n)closeTrade();if(CIVIC&&CIVIC.n===n)closeCivic();n.talkT=0;

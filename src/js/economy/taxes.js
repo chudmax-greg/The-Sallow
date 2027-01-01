@@ -4,12 +4,12 @@ function taxWeek(){return Math.floor((Math.max(1,day)-1)/7)}
 function taxRate(role){return{banker:6,trader:6,mayor:5,doctor:4,arms:4,tinker:4,barkeep:4,produce:3,guard:3,farmer:2,preacher:2,resident:2,scav:0,landlord:6,grocer:5,butcher:4,clothier:4,gunsmith:5,blacksmith:4,printer:2,registrar:2,seamstress:1,labourer:1,clerk:1,carpenter:2,laundress:1,hallkeeper:1}[role]??2}
 function payFee(amt){if(P.cash>=amt){P.cash-=amt;return true}const rest=amt-P.cash;if(BANK_BAL>=rest){P.cash=0;BANK_BAL-=rest;return true}return false}
 function countyPay(gross){const fee=Math.round(gross*TAX.fee);let net=gross-fee,debtPaid=0;if(TAX.debt>0){debtPaid=Math.min(TAX.debt,net);TAX.debt-=debtPaid;net-=debtPaid;TAX.treasury+=debtPaid;TAX.collected+=debtPaid}TAX.treasury+=fee;TAX.collected+=fee;BANK_BAL+=net;return{net,fee,debtPaid}}
-function checkTax(){const w=taxWeek();if(w<=TAX.week){if(w<TAX.week)TAX.week=w;return}TAX.week=w;TAX.lastWeek=w;TAX.collected=0;TAX.spent=0;
+function checkTax(){standDay();const w=taxWeek();if(w<=TAX.week){if(w<TAX.week)TAX.week=w;return}TAX.week=w;TAX.lastWeek=w;TAX.collected=0;TAX.spent=0;
   let npcTotal=0,grudges=0;
   for(const n of G){if(n.dead||n.settler)continue;const due=Math.round(taxRate(n.role)*TAX.levy/4);if(due<=0)continue;if(npcPay(n,due)){npcTotal+=due;n.taxPain=(n.taxPain||0)+1}else{n.taxDebt=(n.taxDebt||0)+due;n.taxPain=(n.taxPain||0)+2;grudges++;n.opinion=(n.opinion||0)-1}if(n.taxPain>1&&n.taxPain%2===0)grudges++}
   TAX.treasury+=npcTotal;TAX.collected+=npcTotal;
-  let due=TAX.debt+TAX.levy,paid=0;let c=Math.min(P.cash,due);P.cash-=c;due-=c;paid+=c;if(due>0){const b=Math.min(BANK_BAL,due);BANK_BAL-=b;due-=b;paid+=b}TAX.debt=due;TAX.treasury+=paid;TAX.collected+=paid;
-  const stip=payPublic();
+  let due=levyDue(TAX.debt+TAX.levy),paid=0;let c=Math.min(P.cash,due);P.cash-=c;due-=c;paid+=c;if(due>0){const b=Math.min(BANK_BAL,due);BANK_BAL-=b;due-=b;paid+=b}TAX.debt=due;TAX.treasury+=paid;TAX.collected+=paid;
+  const stip=payPublic();skimLevy();
   let wall=0;const nr=WALL_REPAIRS.find(r=>r.id==='north');if(nr&&!nr.fixed){wall=Math.min(6,Math.floor(TAX.treasury));TAX.treasury-=wall;TAX.wallFund=(TAX.wallFund||0)+wall;TAX.spent+=wall}
   mayorDecides();
   msg(`The weekly levy is collected: $${paid} from you and $${npcTotal} from Warwick folk. $${stip} paid out in town wages${wall?`, $${wall} to the north wall fund`:''}.${TAX.debt>0?` You still owe $${TAX.debt}.`:''}`);

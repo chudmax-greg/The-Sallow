@@ -28,21 +28,19 @@ function addNews(text,alt,src,x,y,rad){const r={id:NEWS_SEQ++,text,alt:alt||text
   return r}
 function rumorText(n,r){if(r.lead)return n.newsAlt&&n.newsAlt[r.id]||r.text;const alt=n.newsAlt&&n.newsAlt[r.id];const useAlt=alt&&((n.soul&&n.soul.courage<.45&&Math.random()<.65)||(n.soul&&n.soul.greed>.65&&Math.random()<.5));return useAlt?alt:r.text}
 function socialLine(n,fb){n.soul=n.soul||makeSoul(n);const s=n.soul,op=n.opinion||0;
-  if(n.lastTalkDay!==day){n.lastTalkDay=day;n.opinion=clamp(op+1,-100,100);remember(n,'talk',`Player spoke to me on day ${day}.`)}
-  if(n.knownNews&&n.knownNews.length&&Math.random()<.28+s.sociability*.38){const id=pick(n.knownNews),r=NEWS.find(x=>x.id===id);if(r){n.li++;const lead=(s.courage<.45||s.greed>.65)?pick(['I heard this, and I believe it:','Don\'t spread it, but','Word is:']):pick(['Heard this:','They say:','Word round here is:']);return `${lead} ${rumorText(n,r)}`}}
+  if(n.knownNews&&n.knownNews.length&&Math.random()<.28+s.sociability*.38){const id=pick(n.knownNews),r=NEWS.find(x=>x.id===id);if(r&&!r.deed){n.li++;const lead=(s.courage<.45||s.greed>.65)?pick(['I heard this, and I believe it:','Don\'t spread it, but','Word is:']):pick(['Heard this:','They say:','Word round here is:']);return `${lead} ${rumorText(n,r)}`}}
   if(n.attitude==='hostile'&&Math.random()<.35)return pick(['Keep walking. I\'m not talking to you.','You\'ve got nerve, standing there.','Say your piece and get off our ground.']);
   if(n.attitude==='suspicious'&&Math.random()<.25)return pick(['You\'re a stranger. Strangers cost us.','State your business plain.','We watch outsiders here. Don\'t forget it.']);
   if(n.attitude==='friendly'&&Math.random()<.22)return pick(['You\'re welcome here, long as you work and keep the peace.','Sit a spell. We don\'t get many honest faces.','We share water and grain. We don\'t share lies.']);
   if(op>=22&&Math.random()<.32)return pick(['You\'ve been square with me. That counts.','I\'ll put in a good word for you. Don\'t make me regret it.','You\'re all right. For an outsider.']);
   if(op<=-22&&Math.random()<.36)return pick(['Don\'t push your luck with me.','I haven\'t forgotten how you carry yourself.','Keep away from my people.']);
-  if(n.mem&&n.mem.length&&Math.random()<.22){const m=n.mem[n.mem.length-1];if(m&&m.line)return m.line}
   const L=fb||LINES[n.role]||LINES.resident;return L[(n.li++)%L.length]}
 function updRumors(dt){if(!started)return;smallTalk(dt);RUMOR_T-=dt;if(RUMOR_T>0)return;RUMOR_T=4;if(clock<6||clock>=22.5)return;
   for(let i=0;i<G.length;i++){const a=G[i];if(a.dead||a.talkT>0||a.escort&&now<a.escort)continue;
     for(let j=i+1;j<G.length;j++){const b=G[j];if(b.dead)continue;if(Math.hypot(a.x-b.x,a.y-b.y)>76)continue;
       const aNew=(a.knownNews||[]).filter(id=>!(b.knownNews||[]).includes(id)),bNew=(b.knownNews||[]).filter(id=>!(a.knownNews||[]).includes(id));
       const speak=aNew.length&&(!bNew.length||(a.soul.sociability>=b.soul.sociability))?a:b,hear=speak===a?b:a;const pool=(speak.knownNews||[]).filter(id=>!(hear.knownNews||[]).includes(id));if(!pool.length||Math.random()>.35)continue;
-      const id=pick(pool),r=NEWS.find(x=>x.id===id);if(!r)continue;overhear(speak,hear,r);if(r.lead){if(speak.newsAlt&&speak.newsAlt[id]){hear.knownNews=hear.knownNews||[];hear.knownNews.push(id);hear.newsAlt=hear.newsAlt||{};hear.newsAlt[id]=speak.newsAlt[id]}else giveLead(hear,r,false);continue}hear.knownNews=hear.knownNews||[];if(!hear.knownNews.includes(id))hear.knownNews.push(id);
+      const id=pick(pool),r=NEWS.find(x=>x.id===id);if(!r||r.deed&&Math.random()>.06)continue;overhear(speak,hear,r);if(r.lead){if(speak.newsAlt&&speak.newsAlt[id]){hear.knownNews=hear.knownNews||[];hear.knownNews.push(id);hear.newsAlt=hear.newsAlt||{};hear.newsAlt[id]=speak.newsAlt[id]}else giveLead(hear,r,false);continue}hear.knownNews=hear.knownNews||[];if(!hear.knownNews.includes(id))hear.knownNews.push(id);
       if((speak.soul.greed>.65||speak.soul.courage<.4)&&Math.random()<.55){hear.newsAlt=hear.newsAlt||{};hear.newsAlt[id]=r.alt||r.text}
       speak.toldNews=speak.toldNews||[];if(!speak.toldNews.includes(id))speak.toldNews.push(id);if(speak.rel&&speak.rel[hear.name])remember(hear,'talk',`${speak.first} told me: ${r.text}`)}}}
 

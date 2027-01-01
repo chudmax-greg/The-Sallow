@@ -105,6 +105,9 @@ zombies/follower.js
 world/drifter-marks.js
 npcs/the-fallen.js
 npcs/one-night.js
+npcs/voices.js
+npcs/standing.js
+npcs/conversation.js
 items/looting.js
 items/workbench.js
 ui/dice-panel.js
