@@ -33,11 +33,11 @@ const houseOpen=H=>outDoors(H).some(([x,y])=>doorOpen[idx(x,y)]&&!BARS.has(idx(x
 const postNow=p=>{const k=townKill[p.id];return Math.max(0,postWho(p).length-(k?k.n:0)+(k?k.add||0:0))};
 const postRoom=p=>{const q=TOWN_POSTS[p.n];if(Array.isArray(q[1]))return p.id==='main'||p.id==='nw main'?4:1;return p.H&&houseOpen(p.H)?Math.max(1,postWho(p).length):0};
 for(const p of TOWN_DEAD.values()){const q=TOWN_POSTS[p.n];if(!Array.isArray(q[1]))p.H=HOUSES.find(H=>H.look===q[1])}
-function townFull(town='hc'){let has=0,was=0;for(const p of TOWN_DEAD.values()){if(p.town!==town)continue;has+=postNow(p);was+=postWho(p).length}return{has,was}}
+function townFull(town='hc'){let has=0,was=0;for(const p of TOWN_DEAD.values()){if(p.town!==town||HABITS[p.id])continue;has+=postNow(p);was+=postWho(p).length}return{has,was}}
 function townHour(g,L){const {has,was}=townFull(L.id),short=1-has/Math.max(1,was);if(short<=0)return;
   let near=0,loud=0;for(const c of L.ring)near+=cellFull(c)*(cellPop(c)>0?1:0);near/=L.ring.length;for(const c of L.cells)loud+=cellLoud[c];
   if(Math.random()<MIG.town*L.ring.length*near*short*(1+Math.min(3,loud)))townArrive(g,L)}
-function townArrive(g,TN=LAID[0]){const L=[...TOWN_DEAD.values()].filter(p=>p.town===TN.id&&p.tiles.length&&postNow(p)<postRoom(p)).map(p=>[p.H?1:3,p]);if(!L.length)return false;let r=Math.random()*L.reduce((s,q)=>s+q[0],0),p=L[0][1];for(const [w,q] of L){r-=w;if(r<=0){p=q;break}}
+function townArrive(g,TN=LAID[0]){const L=[...TOWN_DEAD.values()].filter(p=>p.town===TN.id&&!HABITS[p.id]&&p.tiles.length&&postNow(p)<postRoom(p)).map(p=>[p.H?1:3,p]);if(!L.length)return false;let r=Math.random()*L.reduce((s,q)=>s+q[0],0),p=L[0][1];for(const [w,q] of L){r-=w;if(r<=0){p=q;break}}
   const S=TN.ring.filter(c=>cellHas(c)>=.3);if(!S.length)return false;let rr=Math.random()*S.reduce((s,c)=>s+cellHas(c)*(ROADC[c]?3:1),0),c=S[0];for(const q of S){rr-=cellHas(q)*(ROADC[q]?3:1);if(rr<=0){c=q;break}}
   if(p.on){const goal=navTile(p),real=cellOn[c]?calmOne(c):null;let z=real;if(!z){const at=cellTile(c,g,900);if(!at)return false;z=newZombie(at.x,at.y)}z.cell=null;z.post=p.id;z.path=[];z.trek=goal}
   cellKill[c]++;const k=townKill[p.id]||(townKill[p.id]={n:0,gen:0,day});k.add=(k.add||0)+1;return true}

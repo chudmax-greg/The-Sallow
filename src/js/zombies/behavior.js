@@ -7,7 +7,8 @@ function startGrab(z){if(P.dead||z.grabbing||!Z.includes(z)||CHEAT.god||!grabOpe
   fl2(z,'GRABBED','#e0442c');shake=Math.max(shake,4);sfx('hurt');if(P.action&&['search','heal','reload'].includes(P.action.kind)){P.action=null;msg('Interrupted!')}
   if(P.grabs.length===1)msg(`It has you! ${kn('shove')} to shove free.`);refreshCombatState()}
 function releaseGrab(z){if(z.grabbing)P.grabImm=now+GRAB_CFG.free;z.grabbing=false;z.warnBite=0;const i=P.grabs.indexOf(z);if(i>=0)P.grabs.splice(i,1);z.atkCd=Math.max(z.atkCd,.9);refreshCombatState()}
-function alertNear(src){if(src.hp<=0)return;const t=src.tgt&&zTgtLive(src.tgt)?src.tgt:null;for(const z of Z){if(z===src||z.state==='chase'||z.state==='flee')continue;if(t===P&&!z.dormant&&packMates(z,src)&&Math.hypot(z.x-src.x,z.y-src.y)<330){z.state='chase';z.tgt=P;z.prey=null;z.lastSeen=now;z.lk={x:P.x,y:P.y};z.path=[];z.mark=1;continue}   // the ones it goes about with come too
+function alertNear(src){if(src.hp<=0)return;const t=src.tgt&&zTgtLive(src.tgt)?src.tgt:null;for(const z of Z){if(z===src||z.state==='chase'||z.state==='flee'||t===P&&src.hab&&z.hab&&z.post===src.post&&z.state==='wander')continue;   /* they turn round first: habitMind */
+    if(t===P&&!z.dormant&&packMates(z,src)&&Math.hypot(z.x-src.x,z.y-src.y)<330){z.state='chase';z.tgt=P;z.prey=null;z.lastSeen=now;z.lk={x:P.x,y:P.y};z.path=[];z.mark=1;continue}   // the ones it goes about with come too
     if(t===P&&Math.hypot(z.x-src.x,z.y-src.y)<240){if(!z.dormant){z.aw=Math.max(z.aw||0,.55);zSuspect(z,src.x,src.y)}continue}if(Math.hypot(z.x-src.x,z.y-src.y)<300){z.state='chase';z.tgt=t;z.prey=t&&t!==P?t:null;z.lastSeen=now-1;z.lk=t?{x:t.x,y:t.y}:{x:src.x,y:src.y};z.path=[];z.repath=Math.random()*.3;z.mark=1;if(t&&G.includes(t))t.threatT=now+25}}}
 function steer(z,tx,ty,speed,dt){const a=Math.atan2(ty-z.y,tx-z.x);z.dir+=angDiff(a,z.dir)*Math.min(1,dt*8);moveCircle(z,Math.cos(a)*speed*dt,Math.sin(a)*speed*dt,true)}
 function followPath(z,speed,dt){
@@ -120,6 +121,7 @@ function updZ(z,dt){if(!Z.includes(z))return;z.inside=SAFE[idx(clamp(z.x/TS|0,0,
     else if(pd<170&&los(z.x,z.y,tx,ty)){z.path=[];steer(z,tx,ty,Math.min(52,24+pd*.4)*spd,dt)}
     else{z.repath-=dt;if(z.repath<=0||!z.path.length){z.repath=1.5;z.path=findPath(z.x,z.y,tx,ty)||[]}followPath(z,48*spd,dt)}
   }else if(z.held&&heldMind(z,dt)){
+  }else if(z.hab&&habitMind(z,dt)){
   }else{
     if(z.trek){if(!followPath(z,44*spd,dt)&&!(z.idle>0&&(z.idle-=dt)>0))trekOn(z)}
     else if(z.idle>0){z.idle-=dt;z.dir+=Math.sin(now+z.id)*dt*.6}

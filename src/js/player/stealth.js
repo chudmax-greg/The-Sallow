@@ -30,14 +30,14 @@ function zAwareOfP(z,geo,d,range){const dt=clamp(now-(z.awT??now),0,.25);z.awT=n
   if(z.state==='chase'&&z.tgt===P&&now-z.lastSeen<1.5){z.aw=1;return geo}   // already hunting you: plain sight
   if(z.state==='chase'&&z.tgt===P)z.aw=Math.min(z.aw||0,.3);   // out of sight a moment: coming round the corner, it has to pick you out again
   if(geo){const smart=STEALTH_CFG.smart[z.profile]||1,near=clamp(1.2-d/range,.2,1);
-    z.aw=Math.min(1,(z.aw||0)+dt*STEALTH_CFG.rate*PVIS*near*smart*(z.hunt?SEARCH_CFG.sharp:1)*(d<STEALTH_CFG.touch?3:1));if(z.hunt&&d<SEARCH_CFG.bump)z.aw=Math.min(1,z.aw+dt*1.6)}   // one that is looking for you and all but treads on you will find you
+    z.aw=Math.min(1,(z.aw||0)+dt*STEALTH_CFG.rate*PVIS*near*smart*(z.hunt?SEARCH_CFG.sharp:1)*(habBusy(z)?HAB_CFG.aware:1)*(d<STEALTH_CFG.touch?3:1));if(z.hunt&&d<SEARCH_CFG.bump)z.aw=Math.min(1,z.aw+dt*1.6)}   // one that is looking for you and all but treads on you will find you
   else z.aw=Math.max(0,(z.aw||0)-dt*STEALTH_CFG.forget);
   if(z.aw>=1)return true;
   if(geo&&z.aw>STEALTH_CFG.suspect&&!z.dormant)zSuspect(z,P.x,P.y);
   return false}
 // it stops, turns toward what it thinks it saw or heard, and comes to look. No markers: its body and a sound tell you
 function zSuspect(z,x,y){if(z.state==='chase'||z.state==='flee')return;
-  if(z.state!=='investigate'||!z.target||Math.hypot(z.target.x-x,z.target.y-y)>60){z.state='investigate';z.target={x,y};z.path=[];z.lookT=0;z.triedPath=false;z.hearAt=now+.9}
+  if(z.state!=='investigate'||!z.target||Math.hypot(z.target.x-x,z.target.y-y)>60){z.state='investigate';z.target={x,y};z.path=[];z.lookT=0;z.triedPath=false;z.hearAt=now+.9;if(z.hab)habStir(z)}
   if(now-(z.susT||-99)>7){z.susT=now;z.heardT=now;sfx('moan',.32,z.x,z.y)}}
 function zSees(z,t){if(t!==P)return zSeesGeo(z,t);
   const d=Math.hypot(P.x-z.x,P.y-z.y),nt=1-daylight();let range=P.lampOn&&nt>.5?300+110*nt:STEALTH_CFG.dayRange*(1-nt)+STEALTH_CFG.nightRange*nt;range*=wxSight();   /* fog and rain hide you */

@@ -25,6 +25,7 @@ function zedPose(z,d){const arm1=z.zx.oneArm?1:0;
   if(z.moving){if(hunt){const l=Math.floor(z.walk/ZED_CFG.run)%8,o={...ex,ang:l<4?4:-3,hy:l%4===2?1:0};return armed?{...base,leg:l+1,o}:{id:'fists',up:'pj',leg:l+1,o}}
     const l=ZED_STEP[Math.floor(z.walk/ZED_CFG.wander+z.id*5)%12];return{...base,leg:l,o:{...ex,hy:l%4===3?1:0}}}
   if(hunt)return armed?{...base,leg:0,o:{...ex,stoop:1}}:{id:'fists',up:'pj',leg:0,o:ex};
+  if(z.hab&&z.hab.on){const p=habitPose(z);if(p)return p}
   const t=now/2.6+z.id*.37,g=Math.floor(t),r=Math.abs(Math.sin(g*12.9898+z.id*78.233)*43758.5453)%1,u=t-g;
   if(!armed&&!arm1&&r<ZED_CFG.sick)return{id:'hoe',up:'af',o:{hy:u*6%2<1?0:1}};
   return{...base,leg:0,o:{...ex,hy:1,ang:r>.6&&u>.3&&u<.38?8:0}}}
@@ -55,7 +56,7 @@ function drawZombie(z){if(z.hideUntil>now)return;if(z.fresh&&z.dormant&&!z.riseT
     if(z.dormant){if(z.riseT)u=clamp(z.riseT/.7,0,1)}
     else{let D=ZED.down.get(z);if(!D||now-D.seen>.3)ZED.down.set(z,D={at:now,seen:now});D.seen=now;u=Math.min(clamp((now-D.at)/.3,.25,1),clamp(z.downT/C.down,0,1))}
     const p=zedFlat(z),up=z.dormant&&!z.riseT;if(!up)p.o={...p.o,dead:0};const c=zedGet(z,F,p,zedLieDir(z));if(c)zedLie(z,c,x-s*C.mid*u*sc+(z.riseT?R(-1,1):0),y+6*u,s,u);return}
-  fshadow(x,y);const d=dir8(z.dir),p=zedPose(z,d);let c=zedGet(z,F,p,d);if(!c)return;if(z.kneelT>now||z.climb)c=zedKneel(c,Math.cos(z.dir));let ox=0,oy=0;
+  fshadow(x,y);const d=dir8(z.dir),p=zedPose(z,d);let c=zedGet(z,F,p,d);if(!c)return;if(z.kneelT>now||z.climb)c=zedKneel(c,Math.cos(z.dir));let ox=z.hab?habSway(z):0,oy=0;
   if(z.stun>0&&(z.rx==='stagger'||z.rx==='knockback')){const u=z.rxDur>0?clamp(z.stun/z.rxDur,0,1):1,a=Number.isFinite(z.flinchA)?z.flinchA:z.dir;ox=Math.cos(a)*7*u;oy=Math.sin(a)*4*u}
   else if(z.snapT>now&&Number.isFinite(z.flinchA)){const u=clamp((z.snapT-now)/.22,0,1)**2;ox=Math.cos(z.flinchA)*5*u;oy=Math.sin(z.flinchA)*3*u}
   else if(z.atk>0&&z.atk0>0){const u=clamp(1-z.atk/z.atk0,0,1),k=z.atkK==='grab'?1:-1,w=Math.sin(u*Math.PI*.5);ox=Math.cos(z.dir)*4*w*k+(u>.62&&u<.9?Math.sin(now*55+z.id):0);oy=Math.sin(z.dir)*2*w*k}

@@ -102,6 +102,7 @@ zombies/migration.js
 world/tall-grass.js
 npcs/traces.js
 zombies/follower.js
+zombies/habits.js
 world/drifter-marks.js
 npcs/the-fallen.js
 npcs/one-night.js

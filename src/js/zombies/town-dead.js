@@ -23,8 +23,8 @@ const TOWN_POSTS=[
   ['hotel','hotel108','L',[[.55,''],[.45,'s']]],
   ['hotel up','hotel108','h',[[.35,''],[.5,'s'],[.15,'aa']]],
   ['hotel b','hotel108','B',[[.8,''],[.2,'aa']]],
-  ['church','church109','N',[[.3,''],[.4,'sss'],[.3,'ssss']]],
-  ['school','school110','R',[[.625,''],[.175,'aa'],[.2,'ss']]],
+  ['church','church109','N',[[.15,''],[.3,'hhhh'],[.55,'hhhhh']]],
+  ['school','school110','W',[[.8,''],[.2,'s']]],
   // ---- houses. Upstairs is not a sure thing any more
   ['h111','pyramid111b','A',[[.6,''],[.4,'s']]],['h112','shotgun112b','k',[[.925,''],[.075,'aa']]],['h113','tenant113b','l',[[.7,''],[.3,'s']]],['h114','foursquare114b','B',[[.675,''],[.2,'s'],[.125,'aa']]],
   ['h121','queen121','h',[[.55,''],[.45,'s']]],['h121u','queen121','D',[[.9,''],[.1,'aa']]],['h122','pyramid122','B',[[.85,''],[.15,'s']]],['h123','gablefront123','k',[[.8,''],[.2,'s']]],
@@ -44,6 +44,9 @@ const TOWN_POSTS=[
   ['nw four','foursquare244','d',[[.475,''],[.35,'s'],[.175,'aa']]],['nw four up','foursquare244','A',[[.7,''],[.3,'s']]],
   ['nw t263','tenant263','A',[[.6,''],[.4,'s']]],['nw g264','gablefront264m','a',[[.6,''],[.25,'s'],[.15,'aa']]],['nw g264 up','gablefront264m','B',[[.6,''],[.4,'s']]],
   ['nw depot','depot271','K',[[.5,''],[.35,'ss'],[.15,'aa']]],['nw t272','tenant272m','A',[[.775,''],[.225,'aa']]])}
+// ---- the ones still doing what they used to (habits.js). Last, so the rolls above stay as they were
+TOWN_POSTS.push(['hab smith','smithy102','I',[[.35,''],[.65,'h']]],['hab shop','general103','S',[[.35,''],[.65,'h']]],['hab school','school110','R',[[.35,''],[.65,'h']]],['hab door','gablefront123','a',[[.4,''],[.6,'h']]],
+  ['hab table','queen121','k',[[.4,''],[.6,'h']]],['hab cradle','tenant113b','l',[[.4,''],[.6,'h']]],['hab rake',[288,1485,297,1488],[[.35,''],[.65,'h']]]);
 // the towns laid out this way. A post belongs to the first one whose box it is in
 const LAID=[{id:'hc',box:[HC.D.x0-8,HC.D.y0-8,HC.D.x1+8,HC.D.y1+8]},{id:'nw',box:TOWN.lost}],laidAt=(x,y)=>LAID.find(({box:[a,b,c,d]})=>x>=a&&x<=c&&y>=b&&y<=d);
 const TOWN_DEAD=new Map(),TOWN_UPS=new Set(),townKill={};
@@ -59,11 +62,11 @@ function postWho(p){const k=townKill[p.id];let r=hh(p.n+3,57+(k?k.gen||0:0),P.lo
 function postSpot(p,asleep,by){let best=null;const L=by?p.tiles.filter(k=>Math.hypot(k%MW*TS+16-by.x,(k/MW|0)*TS+16-by.y)<115):null;for(let t=0;t<60;t++){const k=pick(L&&L.length>3?L:p.tiles);if(FURNT[k]&2)continue;const s=navPt(k%MW,k/MW|0);best=best||s;
     if(Z.some(z=>Math.hypot(z.x-s.x,z.y-s.y)<34)||asleep&&t<45&&(STAIRS.some(q=>Math.hypot(q.x-s.x,q.y-s.y)<90)||[0,1,-1,MW,-MW,2,-2,2*MW,-2*MW].some(d=>map[k+d]===T.DOOR)))continue;return s}return best}
 function townDead(g){for(const p of TOWN_DEAD.values()){const d=Math.hypot(p.x-g.x,p.y-g.y),K=townKill[p.id];
-    if(!p.on&&d<1100){p.on=1;      
+    if(!p.on&&d<1100){p.on=1;if(HABITS[p.id]){habWake(p);continue}
       const who=postWho(p)+'a'.repeat(K?K.add||0:0),want=who.length-(K?K.n:0)-Z.reduce((n,z)=>n+(z.post===p.id),0);let ld=null;   // the ones awake outside keep together
       for(let i=0;i<want;i++){const s=who[i]==='s',at=p.tiles.length&&postSpot(p,s,!p.H&&!s?ld:null);if(!at)break;const z=newZombie(at.x,at.y);z.post=p.id;if(!s){if(ld)z.mob=ld.id;else ld=z}if(p.up!=null)z.up=p.up;z.idle=R(0,3);if(s)makeDormant(z);if(i===0)grassPost(p);if(!p.H)cameIn(z.x,z.y)}}
     else if(p.on&&d>1900){p.on=0;for(let i=Z.length-1;i>=0;i--){const z=Z[i];if(z.post===p.id&&!z.grabbing&&Math.hypot(z.x-g.x,z.y-g.y)>1500)Z.splice(i,1)}}}}
-const postKill=z=>{if(!z.post)return;const k=townKill[z.post]||(townKill[z.post]={n:0,gen:0});k.n++;k.day=day};
+const postKill=z=>{if(!z.post)return;const k=townKill[z.post]||(townKill[z.post]={n:0,gen:0});k.n++;k.day=day;habGone(z)};
 // left alone, they keep to where they were. One that has been drawn off walks back
 function postMind(z){const p=TOWN_DEAD.get(z.post);if(!p||!p.tiles.length)return false;const ld=z.mob?Z.find(o=>o.id===z.mob&&Math.hypot(o.x-z.x,o.y-z.y)<700):null,near=ld?p.tiles.filter(k=>Math.hypot(k%MW*TS+16-ld.x,(k/MW|0)*TS+16-ld.y)<100):null,A=near&&near.length>3?near:p.tiles;for(let t=0;t<6;t++){const k=pick(A),x=k%MW,y=k/MW|0;if(FURNT[k]&2||Math.hypot(x*TS-z.x,y*TS-z.y)>420&&t<4)continue;const s=navPt(x,y),w=findPath(z.x,z.y,s.x,s.y);if(w&&w.length){z.path=w;return true}}return false}
 const saveTownDead=()=>JSON.parse(JSON.stringify(townKill));
