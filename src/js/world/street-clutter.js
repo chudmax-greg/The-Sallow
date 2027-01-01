@@ -1,17 +1,17 @@
 // ---------- what is left lying in the streets of Hollow Creek ----------
 // An empty street is a bad place to fight and a dull one to walk down. These break the sight lines and give you something to keep between you and them.
 // It has to look like a town that came apart in 1932 and has been left to the weather for more than fifty years since. Nothing newer than 1932, nothing that looks fresh. Never lay them out like cover.
-// Three things happened here and the street still shows them: a barricade at the west end that did not hold, soldiers at the bank corner, and the cars that never got out to the east. Who the soldiers were facing is not said anywhere.
+// Three things happened here and the street still shows them: a barricade at the west end that did not hold, the townspeople's last stand at the bank corner, and the cars that never got out to the east. Nobody came to help.
 // A clutter square is solid without changing the map (CLUT, core/setup.js), so saves and the painted ground stay as they were. 1 hides what is behind it, 2 is low: you can see and shoot over it.
 // A kind is [squares wide, 1 or 2, squares deep]. The deep ones stick out into a street, so there are corners to be backed into. Every corner is open on at least one side.
 // Each line: column, row (the row its feet stand on), kind. Gaps between things are two squares or more, or none at all.
-const CLUTTER_KIND={wagon:[3,1],tipped:[3,1],goods:[3,1],crateheap:[2,1],casks:[2,2],beams:[3,2],trough:[2,2],poledown:[6,2],endwagon:[2,1,3],lumber:[2,2,3],rubble:[4,2,2],treedown:[5,2,2],boards:[5,2],boardside:[1,2,3],wreck:[4,1,2],wreckover:[4,1,2],wreckend:[2,1,3],truck:[5,1,2],tractor:[3,1,2],garbage:[3,2,2],sandbags:[4,2],sandside:[1,2,3],wire:[4,2],barricade:[4,1],barside:[2,1,3],poleacross:[1,2,4],gunpost:[2,2],cans:[2,0],brass:[2,0],tires:[2,0]},STREET_THINGS=[];
+const CLUTTER_KIND={wagon:[3,1],tipped:[3,1],goods:[3,1],crateheap:[2,1],casks:[2,2],beams:[3,2],trough:[2,2],poledown:[6,2],endwagon:[2,1,3],lumber:[2,2,3],rubble:[4,2,2],treedown:[5,2,2],boards:[5,2],boardside:[1,2,3],wreck:[4,1,2],wreckover:[4,1,2],wreckend:[2,1,3],truck:[5,1,2],tractor:[3,1,2],garbage:[3,2,2],sacks:[4,2],sackside:[1,2,3],wire:[4,2],barricade:[4,1],barside:[2,1,3],poleacross:[1,2,4],desk:[2,2],cans:[2,0],brass:[2,0],helmet:[1,0],tires:[2,0]},STREET_THINGS=[];
 (()=>{const MAIN=1490,ELM=1425;
   const L=[
     /* the barricade across the west road, and the hole in it */
     [152,MAIN-3,'barside'],[152,MAIN+4,'barside'],[143,MAIN,'wire'],[146,MAIN+4,'wire'],[162,MAIN+2,'wreckover'],[147,MAIN+2,'cans'],[155,MAIN-1,'tires'],
-    /* the soldiers at the bank corner */
-    [231,MAIN,'sandbags'],[235,MAIN+2,'sandside'],[231,MAIN+1,'gunpost'],[240,MAIN+1,'truck'],[224,MAIN+3,'wire'],[246,MAIN+3,'sandside'],[247,MAIN+3,'sandbags'],[237,MAIN+5,'sandbags'],[254,MAIN-1,'wire'],[233,MAIN+2,'brass'],[238,MAIN-1,'brass'],[248,MAIN+1,'brass'],[244,MAIN+3,'brass'],
+    /* the bank corner, where the town fell back to: sacks from the lumber yard and the feed store, a truck across the road, a desk out of the bank */
+    [231,MAIN,'sacks'],[235,MAIN+2,'sackside'],[231,MAIN+1,'desk'],[240,MAIN+1,'truck'],[224,MAIN+3,'wire'],[246,MAIN+3,'sackside'],[247,MAIN+3,'sacks'],[237,MAIN+5,'sacks'],[254,MAIN-1,'wire'],[233,MAIN+2,'brass'],[236,MAIN,'helmet'],[238,MAIN-1,'brass'],[248,MAIN+1,'brass'],[244,MAIN+3,'brass'],
     /* the cars that tried for the east road */
     [279,MAIN+1,'wreck'],[285,MAIN+2,'wreckend'],[289,MAIN+1,'wreckover'],[295,MAIN,'wreck'],[306,MAIN+2,'wreckend'],[310,MAIN+1,'wreck'],[317,MAIN+2,'wreckover'],[324,MAIN+1,'wreck'],[331,MAIN+2,'wreckend'],[283,MAIN-1,'tires'],[303,MAIN+3,'tires'],[314,MAIN-1,'cans'],
     /* wires down everywhere */
@@ -26,7 +26,7 @@ const CLUTTER_KIND={wagon:[3,1],tipped:[3,1],goods:[3,1],crateheap:[2,1],casks:[
     /* the shops: awnings down, and what people dropped */
     [191,MAIN-2,'crateheap'],[196,MAIN+1,'poledown'],[206,MAIN-3,'beams'],[210,MAIN-1,'casks'],[219,MAIN+2,'goods'],[222,MAIN-2,'trough'],[226,MAIN-1,'tipped'],
     /* the bank: a run on it, then something worse */
-    [260,MAIN+5,'sandbags'],[237,MAIN,'crateheap'],[245,MAIN-3,'casks'],[256,MAIN-1,'tipped'],[261,MAIN-3,'beams'],[260,MAIN+2,'crateheap'],[266,MAIN-1,'goods'],[268,MAIN+3,'trough'],
+    [260,MAIN+5,'sacks'],[237,MAIN,'crateheap'],[245,MAIN-3,'casks'],[256,MAIN-1,'tipped'],[261,MAIN-3,'beams'],[260,MAIN+2,'crateheap'],[266,MAIN-1,'goods'],[268,MAIN+3,'trough'],
     /* out past the church, where the last ones got away */
     [283,MAIN+1,'wagon'],[291,MAIN-1,'goods'],[295,MAIN+2,'crateheap'],[307,MAIN-1,'casks'],[311,MAIN+1,'poledown'],[322,MAIN+1,'tipped'],
     /* the green */
