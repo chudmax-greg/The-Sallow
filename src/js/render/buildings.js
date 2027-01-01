@@ -334,7 +334,7 @@ function drawItem(it){const [x,y]=scr(it.x,it.y);rect(x-8,y+3,16,2,'rgba(0,0,0,.
   if(Math.floor(now*2)%2){rect(x+6,y-6,1,3,'#fff2c8');rect(x+5,y-5,3,1,'#fff2c8')}}
 function visPoly(ox,oy,Rad){const pts=[],N=360;for(let k=0;k<N;k++){const a=k/N*Math.PI*2,dx=Math.cos(a),dy=Math.sin(a);let mx=Math.floor(ox/TS),my=Math.floor(oy/TS);const ddx=Math.abs(TS/dx),ddy=Math.abs(TS/dy);let sx,sy,stx,sty;
     if(dx<0){stx=-1;sx=(ox-mx*TS)/-dx}else{stx=1;sx=((mx+1)*TS-ox)/(dx||1e-9)}if(dy<0){sty=-1;sy=(oy-my*TS)/-dy}else{sty=1;sy=((my+1)*TS-oy)/(dy||1e-9)}
-    let dd=0,hit=false,cropN=0,yStep=0;for(let g=0;g<40;g++){if(sx<sy){dd=sx;sx+=ddx;mx+=stx;yStep=0}else{dd=sy;sy+=ddy;my+=sty;yStep=1}if(dd>Rad)break;const t=tAt(mx,my);if(t===T.WALL||t===T.PAL||t===T.STRUCT||(t===T.DOOR&&!doorOpen[idx(mx,my)])){hit=true;break}if(t===T.CROP&&++cropN>=3){hit=true;break}}
+    let dd=0,hit=false,cropN=0,yStep=0;for(let g=0;g<40;g++){if(sx<sy){dd=sx;sx+=ddx;mx+=stx;yStep=0}else{dd=sy;sy+=ddy;my+=sty;yStep=1}if(dd>Rad)break;const t=tAt(mx,my);if(t===T.WALL&&!BROKE.has(idx(mx,my))||t===T.PAL||t===T.STRUCT||(t===T.DOOR&&!doorOpen[idx(mx,my)])){hit=true;break}if(t===T.CROP&&++cropN>=3){hit=true;break}}
     if(hit&&yStep&&dy<0){const hb=buildings[bIdx[idx(mx,my)]];if(hb&&hb.face&&dd<Rad&&(my===hb.y+hb.h-1||hb.wingB&&my===hb.wingB.y+hb.wingB.h-1)){const hx=ox+dx*dd,L=pts.front||(pts.front=new Map());L.set(hb,1);if(hb.wingB)L.set(hb.wingB,1)}}   // where you can see a house front
     const L2=hit?Math.min(Rad,dd+(dy<0?62+WEX:12)):Rad;pts.push(ox+dx*L2,oy+dy*L2)}return pts}
 

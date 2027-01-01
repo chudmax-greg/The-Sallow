@@ -114,4 +114,5 @@ Object.assign(PIECES,{
 function frontWindows(b,x,y,px,T){if(b.wingB&&y!==b.y+b.h-1)b=b.wingB;if(!b.face||y!==b.y+b.h-1)return;const D=daylight();for(const [cx,k] of b.frontWin)if(((cx+20)/TS|0)===x-b.x){const X=px-(x-b.x)*TS+cx-20,g=(a,q)=>`rgb(${a.map((v,i)=>v+(q[i]-v)*D|0).join()})`;
   rect(X-1,T+3,42,24,INK);rect(X,T+4,40,22,'#9c8862');rect(X,T+4,40,1,'#c4ae82');rect(X+4,T+8,32,14,g([44,58,78],[176,190,176]));rect(X+18,T+8,4,14,'#9c8862');for(const q of [6,24])for(let r=0;r<5;r++)rect(X+q+5-r,T+10+r,3,1,g([60,78,102],[214,220,196]));
   const wr=b.spec&&b.spec.wear||0;if(wr&&!k){const G=g([44,58,78],[176,190,176]);for(const [q,s2] of [[4,1],[22,2]]){const r=hh(cx,s2,b.spec.seed+5);if(r>.3+wr*.2)continue;rect(X+q,T+8,14,14,g([20,26,30],[92,106,84]));for(let j=0;j<14;j++){const u=hh(j>>1,s2,cx)*5|0;rect(X+q+j,T+8,1,1+u,G);if(j<4||j>10)rect(X+q+j,T+22-u,1,u,G)}}}
+  frontHole(b,cx,X,T);
   if(k)for(const [q,r] of [[5,8],[22,11]]){rect(X+q-1,T+4,r+2,22,INK);rect(X+q,T+5,r,20,'#6e5236');rect(X+q,T+5,1,20,'#94724e');rect(X+q+3,T+7,1,1,INK)}}}

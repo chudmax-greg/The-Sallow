@@ -70,6 +70,7 @@ function infAttackContact(z,t,cfg){
 function infBeginAttack(z,t,kind){
   if(!z||!Z.includes(z)||!t||!zTgtLive(t))return false;
   if(t===P&&(P.dead||CHEAT.ghost))return false;
+  if(z.climb||holeBetween(z.x,z.y,t.x,t.y))return false;
   if(z.dormant||z.atk>0||z.lunge||z.grabbing||z.stun>0||z.downT>0||z.daze>0)return false;
   if((z.atkCd||0)>0)return false;
   if(z.hesT>now)return false;

@@ -104,7 +104,7 @@ function roomDoor0(x,y,px,py,open){if(STEEL.has(idx(x,y))){vaultDoor(px,py,open)
 function sideWindow(x,y,px,T){for(const R0 of roomsIn.get(bIdx[idx(x,y)])||[])for(const E of [0,1]){const V=E?R0.winE:R0.winW;if(!V||x!==(E?R0.x+R0.w:R0.x-1)||!V.some(w=>Math.floor(R0.y+w+.3)===y))continue;const D=daylight(),Y=T-14,mixc=(a,b)=>`rgb(${a.map((v,i)=>v+(b[i]-v)*D|0).join()})`,G=mixc([44,58,78],[176,190,176]),G2=mixc([60,78,102],[214,220,196]);
     const F='#9c8862',L='#c4ae82',S2='#6d5b3e',sx=E?px-4:px+32;if(R0.tall){rect(E?px-5:px-2,Y-16,39,20,INK);rect(px-1,Y-15,33,20,F);rect(px-1,Y-15,33,1,L);rect(px+2,Y-11,27,17,INK);rect(px+3,Y-10,11,13,G);rect(px+17,Y-10,11,13,G);for(let k=0;k<5;k++){rect(px+10-k,Y-8+k,3,1,G2);rect(px+24-k,Y-8+k,3,1,G2)}rect(sx,Y-15,4,19,L);rect(sx,Y-15,1,19,S2);rect(sx+3,Y-15,1,19,S2)}rect(E?px-5:px-2,Y+(R0.tall?6:2),39,R0.tall?39:43,INK);rect(px-1,Y+3,33,41,F);rect(px-1,Y+3,33,1,L);
     rect(px+2,Y+7,27,33,INK);for(const [gx,gy] of [[3,8],[17,8],[3,25],[17,25]]){rect(px+gx,Y+gy,11,14,G);for(let k=0;k<6;k++)rect(px+gx+7-k,Y+gy+2+k,3,1,G2)}rect(px+14,Y+7,3,33,F);rect(px+14,Y+7,1,33,L);rect(px+3,Y+22,25,3,F);rect(px+3,Y+22,25,1,L);
-    const wr=R0.made&&R0.made.wear||0;if(wr)wornWindow(px+3,Y+8,x*31+y,wr,G,D);
+    const wr=R0.made&&R0.made.wear||0;if(wr)wornWindow(px+3,Y+8,x*31+y,wr,G,D);sideHole(idx(x,y),px,Y);
     rect(sx,Y+3,4,41,L);rect(sx,Y+3,1,41,S2);rect(sx+3,Y+3,1,41,S2)}}
 // a side door standing open: seen face on, full height, like any other door in the house
 // drawn hinged on its left edge, knob on the right; mirrored when the wall is on its right

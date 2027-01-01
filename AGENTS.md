@@ -187,3 +187,12 @@
 - Danger climbs across the open corner only (`EA_DANGER` in `world/county.js`): about 0.03 at Warwick, 0.25 at Hollow Creek, 0.54 at Millbrook, up to about 0.7 at the far river bank.
 - The county map washes out the far side. News from towns across the water still reaches Warwick as rumor; that is on purpose.
 - To open more of the map later: take a crossing out of the blown list (or set `EA.on=0` to open everything) and widen `EA_DANGER.span`.
+
+## Windows, doors, furniture and street clutter (`world/ways-in.js`, `world/street-clutter.js`)
+- Every safe place has a flaw. Nothing the player does to a door or window may hold for good, and nothing may wall him in (`reachable`, `wedgeGives`).
+- A window is still a wall on the map. `WINS` holds the ones that can be climbed through, `BROKE` the ones standing open. An open one lets sight, light and bullets through but not feet: use `holeBetween()` before letting anything walk or hit in a straight line.
+- Only the dead plan walks through windows: call `deadPath(z,x,y)` for them, `findPath` for everybody else. `wayCost` sends the next one round when somebody is already at a door.
+- Painted glass decides where windows are (`glassOf`, `winW`/`winE`). Boarded windows, and windows of a room something was shut up in, stay closed. None inside Warwick's wall.
+- A door takes `DOOR_CFG.hits` blows, fewer each time it has been beaten in. Opening always goes through `waySet` and `z.open`.
+- Clutter is solid through `CLUT`, not the map, so saves and ground are unchanged. 1 blocks sight, 2 is low. Add a line to the list in `street-clutter.js`; it drops anything that would block a door or leave a one-square slot. It must look left behind, never laid out as cover.
+- Test with `tools/tests/ways_in.js`.

@@ -45,7 +45,7 @@ function glassOf(b){let L=GLASS_AT.get(b);if(L)return L;L=[];const S=b.spec,W=b.
 // how far down the front of a house its porch roof hangs
 const porchHides=b=>b.face===1?FRONT.porchLip-6:b.face===2?BUNG.beam-BUNG.out-8:b.spec&&b.spec.porch?b.spec.porch.beam-b.spec.porch.out-8:999;
 // painted straight onto the wall, so the porch roof, the posts and whoever walks past all stand in front of it
-function lampPanes(b){if(!LAMPS.on.has(b))return;const a=winGlow();if(a<=.02)return;const [px,py]=scr(b.x*TS,(b.y+b.h)*TS);glassOf(b).forEach(([x,w,y,h,k],i)=>{const s=a*flameOf(b,i),X=px+Math.round(x),Y=py+y;
+function lampPanes(b){winHoles(b);if(!LAMPS.on.has(b))return;const a=winGlow();if(a<=.02)return;const [px,py]=scr(b.x*TS,(b.y+b.h)*TS);glassOf(b).forEach(([x,w,y,h,k],i)=>{const s=a*flameOf(b,i),X=px+Math.round(x),Y=py+y;
   if(k==='shop')shopPane(b,X,Y,w,s,b.spec.seed);
   else if(k==='arch'){lc.save();lc.globalCompositeOperation='lighter';lc.globalAlpha=.5*s;const c=X+w/2;for(let j=3;j<h;j++){const r=Math.round(w/2*Math.min(1,Math.sqrt(j/(w*.95))))-2;if(r>0)rect(c-r,Y+j,r*2,1,'#d08a3a')}lc.restore()}
   else if(k==='light'){lc.save();lc.globalAlpha=s;rect(X,Y,Math.round(w),h,'#cf8c3c');rect(X,Y,Math.round(w),2,'#f0c070');lc.restore()}

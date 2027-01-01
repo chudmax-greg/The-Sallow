@@ -56,6 +56,7 @@ const SFX={
   door:(t,v,p)=>{tn(t,.28,{w:'sawtooth',f:230,f2:330,v:.03*v,lp:1200,a:.05,pan:p});tn(t+.2,.2,{w:'sawtooth',f:330,f2:210,v:.025*v,lp:1100,pan:p});tn(t,.02,{w:'square',f:700,v:.05*v,pan:p})},
   doorshut:(t,v,p)=>{nz(t,.14,{f:220,v:.4*v,pan:p});tn(t+.01,.02,{w:'square',f:800,v:.05*v,pan:p})},
   bash:(t,v,p)=>{nz(t,.12,{f:260,v:.42*v,pan:p});nz(t,.06,{type:'bandpass',f:900,v:.12*v,pan:p})},
+  glass:(t,v,p)=>{nz(t,.16,{type:'highpass',f:2600,v:.34*v,pan:p});nz(t,.05,{f:700,v:.3*v,pan:p});for(let i=0;i<9;i++)tn(t+rnd(.03,.5),.07,{w:'triangle',f:rnd(2300,5200),v:.05*v,pan:p})},
   crash:(t,v,p)=>{nz(t,.6,{f:1200,f2:200,v:.55*v,pan:p});for(let i=0;i<5;i++)tn(t+rnd(.02,.35),.06,{w:'triangle',f:rnd(1800,3200),v:.07*v,pan:p})},
   step_grass:STEP(2300,.8,.07,.09,90),step_dirt:STEP(900,.9,.06,.11,110),step_road:STEP(1600,1.2,.035,.09,130),step_wood:(t,v,p)=>{tn(t,.08,{w:'triangle',f:rnd(120,150),f2:90,v:.1*v,pan:p});nz(t,.05,{type:'bandpass',f:600,v:.07*v,pan:p})},
   step_crop:STEP(3400,.6,.13,.1,0),step_gravel:STEP(2200,.7,.08,.11,100),
@@ -75,7 +76,7 @@ const SFX={
   bird:(t,v,p)=>{tn(t,.07,{f:2600,f2:3400,v:.022*v,pan:p});tn(t+.09,.06,{f:3200,f2:2400,v:.018*v,pan:p})},
   crackle:(t,v,p)=>nz(t,rnd(.008,.03),{type:'highpass',f:rnd(1500,3500),v:rnd(.04,.11)*v,pan:p}),
   creak:(t,v,p)=>tn(t,.9,{w:'sawtooth',f:140,f2:190,v:.022*v,lp:600,a:.3,pan:p})};
-const SFX_RANGE={pistol:1400,revolver:1400,rifle:1800,shotgun:1500,smg:1400,flare:900,bell:3000,toll:3200,moan:1000,crash:1000,zdie:800,crackle:520,creak:700,chirp:900,bird:900};
+const SFX_RANGE={pistol:1400,revolver:1400,rifle:1800,shotgun:1500,smg:1400,flare:900,bell:3000,toll:3200,moan:1000,crash:1000,glass:950,zdie:800,crackle:520,creak:700,chirp:900,bird:900};
 const SFX_GAP={zhurt:.06,hit:.03,slash:.03,crunch:.05,snarl:.08,zstep:.04,moan:.4,door:.08,crackle:.01,heart:.2,coins:.06,clink:.05,ammo:.06,pickup:.05,click:.02};
 const OLD={rev:'revolver',shot:'shotgun',guard:'rifle',thud:'hit',tele:'snarl',groan:'moan',loot:'pickup',bone:'crunch'};
 function sfx(k,vol=1,x,y){if(!AC||MUTED||VOICES>70)return;k=OLD[k]||k;let pan=0;if(x!=null){const d=Math.hypot(x-P.x,y-P.y);vol*=clamp(1-d/(SFX_RANGE[k]||750),0,1);pan=clamp((x-P.x)/520,-1,1)*.75}if(vol<.02)return;

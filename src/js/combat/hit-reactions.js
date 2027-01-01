@@ -76,7 +76,7 @@ function applyMeleeLocation(z,locName,dmg,poiseDmg,p,loc){
 
 // down on one knee: helpless for a moment, and lower, so its head is lower too
 const KNEEL={drop:15};
-const zDrop=z=>z.kneelT>now?KNEEL.drop:0;
+const zDrop=z=>z.kneelT>now||z.climb?KNEEL.drop:0;
 function kneel(z,t){if(z.crawler||z.downT>0||z.dormant)return;z.kneelT=Math.max(z.kneelT||0,now+t);z.atk=0;z.lunge=null;z.atkK=null;z.atkD=null;z.atkTarget=null;z.recT=0;z.atkCd=Math.max(z.atkCd||0,t+.3);fl2(z,'ON ITS KNEE','#d8cfbd');sfx('thud',.5,z.x,z.y)}
 
 // ---- aimed melee: where the cursor sits on a zombie picks the part you swing at. The head counts if the cursor was on it at any

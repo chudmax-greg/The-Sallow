@@ -33,20 +33,20 @@ function barAct(b){const mine=barSide(b)===b.side,x=(b.tile%MW)*TS+16,y=(b.tile/
   if(b.t==='chain'){if(b.key&&P['k_'+b.key]){startAction('search',1,'Unlocking',()=>{sfx('clink');barOff(b);msg('The padlock drops open.')});return}
     if(invCount('cutters')>0){startAction('search',1.6,'Cutting the chain',()=>{sfx('clink');makeNoise(x,y,70,false);barOff(b);msg('The chain slides to the floor.')});return}
     sfx('clink',.6);makeNoise(x,y,40,false);msg(`${b.tag||'Chained and padlocked.'} You need the key or bolt cutters.`);return}
-  if(b.t==='wedge'){if(mine){startAction('search',2.4,b.hide?'Sliding it aside':'Dragging it clear',()=>{if(b.hide)msg('There is a door behind it.');makeNoise(x,y,70,false);sfx('thunk',.5,x,y);hurtBar(b,b.max)});return}
+  if(b.t==='wedge'){if(mine){startAction('search',b.mine?1.4:2.4,b.hide?'Sliding it aside':'Dragging it clear',()=>{if(b.hide)msg('There is a door behind it.');makeNoise(x,y,70,false);sfx('thunk',.5,x,y);b.calm=b.mine;hurtBar(b,b.max)});return}
     if(P.st<15){msg('You have no wind left for that.');return}startAction('search',.6,'Shoving',()=>{P.st=Math.max(0,P.st-26);P.stDelay=.8;shake=Math.max(shake,4);sfx('bash',.9,x,y);makeNoise(x,y,210,true);hurtBar(b,b.max/3+1);if(b.hp>0)msg('Something heavy grinds back an inch.')});return}
   if(!mine){sfx('thunk',.5,x,y);makeNoise(x,y,50,false);msg('Nailed shut from the other side. Find another way in, or break it down.');return}
   const k=bestPry(),[dur,n]=k?PRY[k]:[4.5,60];if(!k&&P.st<20){msg('Your hands are done for now. Catch your breath.');return}
   startAction('search',dur,k?'Prying a plank':'Working it with your hands',()=>{if(!k)P.st=Math.max(0,P.st-18);sfx('thunk',.7,x,y);sfx('rip',.4);makeNoise(x,y,n,false);hurtBar(b,b.max/3+.1);if(b.hp<=0){items.push({x:P.x+R(-8,8),y:P.y+8,kind:'board'});msg('The last plank comes away.')}})}
 // take some of the strength out of one; at nothing it gives
 function hurtBar(b,n){const k0=b.hp;b.hp=Math.max(0,b.hp-n);const x=(b.tile%MW)*TS+16,y=(b.tile/MW|0)*TS+16;if(b.piece&&b.to){placePiece(b);rebuildSolid(b.H)}
-  if(b.hp>0)return;barOff(b);if(k0>0){sfx('bash',1,x,y);if(b.t==='wedge'){doorOpen[b.tile]=1;sfx('door',1,x,y)}}}
+  if(b.hp>0)return;barOff(b);if(k0>0){sfx('bash',1,x,y);if(b.t==='wedge'&&!b.calm){doorOpen[b.tile]=1;sfx('door',1,x,y)}}if(b.mine)wedgeGives(b)}
 function placePiece(b){const t=1-b.hp/b.max;b.piece.x=Math.round(b.piece.x0+b.to[0]*t);b.piece.y=Math.round(b.piece.y0+b.to[1]*t)}
 function smashBar(env,w){const b=BARS.get(idx(Math.floor(env.x/TS),Math.floor(env.y/TS)));if(!b)return;
   if(b.t==='planks'){makeNoise(env.x,env.y,300,true);hurtBar(b,w.dmg||8);for(let i=0;i<6;i++)parts.push({x:env.x,y:env.y-14,vx:R(-60,60),vy:R(-60,10),l:R(.2,.5),c:'#7a5c3e'});if(b.hp<=0)msg('The planks split. That was loud.')}
   else if(!(b.told>now)){b.told=now+6;msg(b.t==='chain'?'The chain only rattles. You need the key or bolt cutters.':'Something heavy is behind it. Put your shoulder to it.')}}
 // one of the dead at a barred door
-function zHitBar(z,b){const x=(b.tile%MW)*TS+16,y=(b.tile/MW|0)*TS+16;sfx('bash',.8,x,y);floatAt(x,y-20,'thud','#cfc6b4');
+function zHitBar(z,b){const x=(b.tile%MW)*TS+16,y=(b.tile/MW|0)*TS+16;sfx('bash',.8,x,y);floatAt(x,y-20,b.mine&&b.hp<b.max*.4?'giving way':'thud','#cfc6b4');if(b.mine&&b.hp<b.max*.4)capt('door','a door giving way',x);
   /* shut in for years and only curious: it bangs a few times and gives up. Once it knows you are there it means it */
   if(z.held&&z.state!=='chase'){z.thuds=(z.thuds||0)+1;if(z.thuds>2+Math.random()*3){z.thuds=0;z.path=[];z.open=0;z.state='wander';z.idle=1.5;z.triedPath=false}return}
   hurtBar(b,z.r>12?16:9)}

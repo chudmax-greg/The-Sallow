@@ -13,7 +13,7 @@ const zedArmed=z=>!!(z.weapon&&HERO_ART[z.weapon]&&!z.crawler&&!z.zx.oneArm);
 // ---- which frame one of them is in, from the same state the fight itself runs on
 function zedPose(z,d){const arm1=z.zx.oneArm?1:0;
   if(z.crawler)return{id:'hoe',up:'af',o:{crawl:1,hy:z.moving?Math.floor(z.walk/7)%2:0,shout:z.atk>0||z.grabbing||z.recT>0?1:0}};
-  if(z.kneelT>now){const ar=zedArmed(z);return ar?{id:z.weapon,up:null,o:{armed:1,stoop:1}}:arm1?{id:'fists',up:null,o:{arm1,stoop:1}}:{id:'fists',up:'pj',o:{stoop:1}}}
+  if(z.kneelT>now||z.climb){const ar=zedArmed(z);return ar?{id:z.weapon,up:null,o:{armed:1,stoop:1}}:arm1?{id:'fists',up:null,o:{arm1,stoop:1}}:{id:'fists',up:'pj',o:{stoop:1}}}
   const armed=zedArmed(z),bare={id:'fists',up:null},A=(up,o)=>({id:z.weapon,up,o:{armed:1,...o}}),two=armed&&HERO_ART[z.weapon].f==='two';
   const grab=arm1?{id:'fists',up:'pj',o:{arm1,shout:1}}:{id:'hoe',up:'as',o:{shout:1}};
   if(z.grabbing||z.lunge)return armed&&!z.grabbing?A(two?'ah':'hq',{shout:1}):grab;
@@ -55,7 +55,7 @@ function drawZombie(z){if(z.hideUntil>now)return;if(z.fresh&&z.dormant&&!z.riseT
     if(z.dormant){if(z.riseT)u=clamp(z.riseT/.7,0,1)}
     else{let D=ZED.down.get(z);if(!D||now-D.seen>.3)ZED.down.set(z,D={at:now,seen:now});D.seen=now;u=Math.min(clamp((now-D.at)/.3,.25,1),clamp(z.downT/C.down,0,1))}
     const p=zedFlat(z),up=z.dormant&&!z.riseT;if(!up)p.o={...p.o,dead:0};const c=zedGet(z,F,p,zedLieDir(z));if(c)zedLie(z,c,x-s*C.mid*u*sc+(z.riseT?R(-1,1):0),y+6*u,s,u);return}
-  fshadow(x,y);const d=dir8(z.dir),p=zedPose(z,d);let c=zedGet(z,F,p,d);if(!c)return;if(z.kneelT>now)c=zedKneel(c,Math.cos(z.dir));let ox=0,oy=0;
+  fshadow(x,y);const d=dir8(z.dir),p=zedPose(z,d);let c=zedGet(z,F,p,d);if(!c)return;if(z.kneelT>now||z.climb)c=zedKneel(c,Math.cos(z.dir));let ox=0,oy=0;
   if(z.stun>0&&(z.rx==='stagger'||z.rx==='knockback')){const u=z.rxDur>0?clamp(z.stun/z.rxDur,0,1):1,a=Number.isFinite(z.flinchA)?z.flinchA:z.dir;ox=Math.cos(a)*7*u;oy=Math.sin(a)*4*u}
   else if(z.snapT>now&&Number.isFinite(z.flinchA)){const u=clamp((z.snapT-now)/.22,0,1)**2;ox=Math.cos(z.flinchA)*5*u;oy=Math.sin(z.flinchA)*3*u}
   else if(z.atk>0&&z.atk0>0){const u=clamp(1-z.atk/z.atk0,0,1),k=z.atkK==='grab'?1:-1,w=Math.sin(u*Math.PI*.5);ox=Math.cos(z.dir)*4*w*k+(u>.62&&u<.9?Math.sin(now*55+z.id):0);oy=Math.sin(z.dir)*2*w*k}

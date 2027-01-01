@@ -40,6 +40,7 @@ function drawHUD(){ctx.textBaseline='alphabetic';if(tableOpen())return;   /* a m
   drawBubbles();drawPlaces();
   if(EAR.lv>.15&&!P.dead)text('Listening'+'.'.repeat(1+(now*1.6|0)%3),VW/2,VH-152,`rgba(216,204,176,${EAR.lv.toFixed(2)})`,600,15,'center');
   const it=!DICE&&!OFFER&&!POP&&!benchOpen&&!TRADE&&!CHEST&&!JR.open&&!P.dead&&!P.action&&getInteract();if(it){ctx.font=F(600,16);const t=`[${kn('interact')}] ${it.label}`,tw2=ctx.measureText(t).width+30;panel(VW/2-tw2/2,VH-140,tw2,34);text(t,VW/2,VH-117,BONE,600,16,'center')}
+  const so=!DICE&&!OFFER&&!POP&&!TRADE&&!CHEST&&!JR.open&&!P.dead&&!P.action&&shoveOffer();if(so){ctx.font=F(600,16);const t=`[${kn('arrange')}] Shove the ${so.word} against the door`,tw2=ctx.measureText(t).width+30;panel(VW/2-tw2/2,VH-180,tw2,34);text(t,VW/2,VH-157,BONE,600,16,'center')}
   if(!P.dead)for(const n of G.filter(n=>dist(P,n)<120).sort((a,b)=>dist(P,a)-dist(P,b)).slice(0,3)){const d=dist(P,n);if(!los(P.x,P.y-20,n.x,n.y-20))continue;const [sx,sy]=toS(n.x,n.y-86);if(sx<0||sx>VW||sy<0||sy>VH)continue;ctx.globalAlpha=clamp((120-d)/40,0,1);text(n.name,sx,sy-14,BONE,600,13,'center');text(n.title,sx,sy+1,DIM,400,12,'center');ctx.globalAlpha=1}
   {const maxW=Math.min(720,VW-40),strips=(JOB.active||BOUNTY.active)&&!topStrips&&!P.dead&&!P.lvl;let lines=[];
     const recent=P.dead?[]:msgs.filter(m=>m.a<=now&&now-m.a<m.d).slice(-4);for(const m of recent){if(m.wf!==maxW){m.wf=maxW;m.wl=wrapText(m.t,maxW)}for(const l of m.wl)lines.push([l,clamp(m.d-(now-m.a),0,1)])}

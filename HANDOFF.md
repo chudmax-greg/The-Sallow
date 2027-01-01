@@ -252,3 +252,13 @@ Noah's aim: the feel of Resident Evil 4's fights without the kicks. Its tension 
 - **Still true:** a player who never misses and has the ammunition can shoot a group of three before it reaches him. Misses, scarce rounds and noise are what stop that, not the dead.
 - **Cheats (F2):** "A pair", "Three together", "Five together" put a group a little way off, already after you.
 - **Not done:** guards' and other people's bullets do not make the dead kneel or fold yet. The director, thrown bricks, the torch carrier, habits and the new ways of approaching are still only talked about.
+
+## Places to fight in (1 January 2027)
+
+Noah asked whether level design was part of the combat's problem. It was: 2% of Main Street had anything solid on it, doors opened in a second and windows were paint.
+- **Streets:** about 60 things left lying in Hollow Creek (wagons, crates, household goods, fallen awnings, a telegraph pole). The average clear line on Main Street went from 44 feet to 33.
+- **Doors:** hold one of the dead about 4 seconds, two about 3, a brute under 2, and less each time.
+- **Windows:** the dead break them and climb in over 1.7 seconds. Hurt one half way and it falls back out. The player can raise one and climb through; it stays open behind him.
+- **Furniture:** at a shut door, the Move furniture key (B) shoves something against it. It holds 4 to 13 blows.
+- **Loops:** every building in the town has at least two ways out, counting windows.
+- **Not done:** townspeople do not use windows or block doors. The clutter is only in Hollow Creek. Smashed windows cannot be boarded up.

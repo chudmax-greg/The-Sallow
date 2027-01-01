@@ -30,6 +30,7 @@ world/the-county.js
 world/early-access.js
 world/road-bends.js
 world/night-house.js
+world/street-clutter.js
 render/door-paths.js
 render/ground.js
 audio/audio.js
@@ -136,6 +137,7 @@ render/shop-furniture.js
 render/room-maker.js
 render/building-fronts.js
 render/town-art.js
+render/clutter-art.js
 render/doors-seen.js
 render/render.js
 render/lamplight.js
@@ -143,6 +145,7 @@ render/shadows.js
 render/puddles.js
 render/post.js
 render/vision.js
+world/ways-in.js
 render/grass-art.js
 render/mark-art.js
 ui/hud.js

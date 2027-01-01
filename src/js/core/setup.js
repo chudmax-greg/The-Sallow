@@ -46,8 +46,10 @@ const STAIRS=[],UPZ=[],BREACH={on:false,pt:null,at:null,clearT:0,infest:0},FIRE=
   // where Warwick is. While the county is being made this is the old site, which everything was laid out around; world/new-warwick.js then moves it. Anything that runs in play reads TOWN, never WX0
   TOWN={x0:TWX0,y0:TWY0,x1:MW,y1:WY1,cx:WX0+26,cy:WY0},nearW=(x,y,w=0,h=0)=>x+w>=TOWN.x0-8&&x<=TOWN.x1+8&&y+h>=TOWN.y0-9&&y<=TOWN.y1+10;
 const tAt=(x,y)=>(x<0||y<0||x>=MW||y>=MH)?T.WALL:map[idx(x,y)];
+// things lying in the street (1 tall, 2 low), windows that can be climbed through, the ones standing open, and doors that have been beaten on. world/street-clutter.js and world/ways-in.js
+const CLUT=new Uint8Array(MW*MH),WINS=new Map(),BROKE=new Set(),DOORS=new Map();
 const wallish=t=>t===T.WALL||t===T.DOOR||t===T.PAL;
-function solidT(x,y,forZ,sight){const t=tAt(x,y);if(t===T.WALL||t===T.PAL||t===T.CAR||t===T.TREE||t===T.STRUCT||t===T.VOID)return true;if(t===T.FENCE||t===T.WATER)return !sight;if(t===T.DOOR&&!doorOpen[idx(x,y)])return true;return forZ&&(t===T.OUT||(SAFE[idx(x,y)]===1&&!BREACH.on))}
+function solidT(x,y,forZ,sight){const t=tAt(x,y),c=x<0||y<0||x>=MW||y>=MH?0:CLUT[idx(x,y)];if(c&&(c===1||!sight))return true;if(t===T.WALL&&sight&&BROKE.size&&BROKE.has(idx(x,y)))return false;if(t===T.WALL||t===T.PAL||t===T.CAR||t===T.TREE||t===T.STRUCT||t===T.VOID)return true;if(t===T.FENCE||t===T.WATER)return !sight;if(t===T.DOOR&&!doorOpen[idx(x,y)])return true;return forZ&&(t===T.OUT||(SAFE[idx(x,y)]===1&&!BREACH.on))}
 const solidPt=(x,y)=>solidT(Math.floor(x/TS),Math.floor(y/TS),false,true);
 function passZ(x,y){if(x<0||y<0||x>=MW||y>=MH)return false;if(SAFE[idx(x,y)]&&!BREACH.on||FURNT[idx(x,y)]&2)return false;const t=map[idx(x,y)];return t===T.GROUND||t===T.ROAD||t===T.FLOOR||t===T.DOOR||t===T.DIRT||t===T.FIELD||t===T.CROP||t===T.RAIL||t===T.FORD||t===T.BRIDGE}
 

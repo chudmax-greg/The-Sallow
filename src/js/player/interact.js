@@ -39,8 +39,9 @@ function getInteract(){let best=null,bd=1e9;const consider=(o,d,lim,kind,label)=
   if(W[0].brand)consider({kind:'heat'},Math.hypot(P.x-FIRE.x,P.y-FIRE.y),60,'station',P.brandHot>now?'Heat the branding iron again':'Heat the branding iron in the fire');
   const tx=P.x/TS|0,ty=P.y/TS|0;
   for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const x=tx+ox,y=ty+oy;if(tAt(x,y)===T.DOOR)consider({tx:x,ty:y},Math.hypot(x*TS+16-P.x,y*TS+16-P.y)+6,46,BARS.has(idx(x,y))?'bar':'door',BARS.has(idx(x,y))?barLabel(BARS.get(idx(x,y))):doorOpen[idx(x,y)]?'Close the door':'Open the door')}
+  if(WINS.size)for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const w=WINS.get(idx(tx+ox,ty+oy));if(w&&(w.ax==='y'?!ox&&oy:ox&&!oy))consider(w,Math.hypot(w.x*TS+16-P.x,w.y*TS+16-P.y)+8,50,'window',BROKE.has(w.i)?'Climb through the window':'Raise the window and climb through')}
   return best}
-function interact(){if(OFFER){resolveOffer(true);return}if(P.action||P.dead||P.atk||P.dodge||P.grabs.length)return;if(DICE&&DICE.phase==='pick'){if(lastDice)rollDice(lastDice);return}const it=getInteract();if(!it)return;const o=it.o;
+function interact(){if(OFFER){resolveOffer(true);return}if(P.climb||P.action||P.dead||P.atk||P.dodge||P.grabs.length)return;if(DICE&&DICE.phase==='pick'){if(lastDice)rollDice(lastDice);return}const it=getInteract();if(!it)return;const o=it.o;
   if(it.kind==='lost'){startAction('search',1.4,'Searching',()=>searchLost(o));return}
   if(it.kind==='night'){nightUse(o);return}
   if(it.kind==='job'){if(o.go)startAction('search',o.dur,o.act,o.go);return}
@@ -55,9 +56,10 @@ function interact(){if(OFFER){resolveOffer(true);return}if(P.action||P.dead||P.a
   if(it.kind==='vagrant'){const v=o.v,k=P.booze>0?'booze':P.drugs>0?'drugs':null;if(!k){popup(v.name,`"${pick(['Spare a drink?','Got anything for the pain?'])}" You have no bottle and no laudanum on you. "Then we have nothing to talk about."`);return}
     P[k]--;v.calm=now+180;v.warn=0;popup(v.name,`You hand over ${k==='booze'?'the bottle':'the laudanum'}. ${v.first} goes quiet and stops asking for a while.`);sfx('loot');return}
   if(it.kind==='npc'){openTrade(o);return}if(it.kind==='stairs'){useStairs(o);return}if(it.kind==='item'&&o.kind==='cash'){items.splice(items.indexOf(o),1);P.cash+=o.n;sfx('coins');msg(`Picked up $${o.n}. You're carrying $${P.cash}.`);return}
+  if(it.kind==='window'){useWindow(o);return}
   if(it.kind==='bar'){barAct(BARS.get(idx(o.tx,o.ty)));return}
   if(it.kind==='door'){const i=idx(o.tx,o.ty);if(doorOpen[i]){const rx=o.tx*TS,ry=o.ty*TS;const blocked=[P,...Z,...G].some(e=>{const cx=clamp(e.x,rx,rx+TS),cy=clamp(e.y,ry,ry+TS);return Math.hypot(e.x-cx,e.y-cy)<e.r});if(blocked){msg("Something's in the doorway.");return}}
-    doorOpen[i]^=1;sfx(doorOpen[i]?'door':'doorshut',W[0].pry?.4:1);makeNoise(P.x,P.y,W[0].pry?20:70,false)}
+    doorOpen[i]^=1;if(!doorOpen[i])doorShut(i);sfx(doorOpen[i]?'door':'doorshut',W[0].pry?.4:1);makeNoise(P.x,P.y,W[0].pry?20:70,false)}
   else if(it.kind==='item'){items.splice(items.indexOf(o),1);sfx(o.kind==='scrap'?'clink':['rounds','rifle','shells','arrows','flares','powder'].includes(o.kind)?'ammo':o.kind==='bandages'?'cloth':o.kind==='oil'?'slosh':o.kind==='food'?'can':'pickup');
     const nm=MELEE[o.kind]?MELEE[o.kind].name:'';
     if(o.kind==='pack'){items.push(o);pickupPack(o)}

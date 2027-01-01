@@ -2,7 +2,7 @@
 const ACTIONS=[['up','Move up','KeyW','KeyW'],['left','Move left','KeyA','KeyA'],['down','Move down','KeyS','KeyS'],['right','Move right','KeyD','KeyD'],
   ['sprint','Sprint (makes noise)','ShiftLeft','ShiftLeft'],['crouch','Crouch: slow and quiet. Shows the eye: how much you stand out','KeyV','KeyC'],['dodge','Dodge (costs stamina, can\'t be hit mid-hop)','Space','Space'],['shove','Shove, and break free of a grab. Also Use, when you find something','KeyF','KeyF'],  ['block','Block (hold, with a melee weapon out)','KeyQ','KeyQ'],['stow','Put your weapon away, or draw it (faster on foot)','KeyZ','KeyZ'],
   ['reload','Reload, or clear a jam','KeyR','KeyR'],['throw','Throw a brick','KeyG','KeyG'],['interact','Talk, search, open, take','KeyE','KeyE'],['leave','Leave what you found','KeyX','KeyX'],
-  ['heal','Use a bandage','KeyH','KeyH'],['lamp','Lantern on or off','KeyL','KeyL'],['arrange','Arrange furniture (in your own home)','Arrange','KeyB'],['inv','Pack, health, journal, map','Tab','Tab'],
+  ['heal','Use a bandage','KeyH','KeyH'],['lamp','Lantern on or off','KeyL','KeyL'],['arrange','Move furniture: shove it against a shut door, or arrange your own home','Arrange','KeyB'],['inv','Pack, health, journal, map','Tab','Tab'],
   ['mute','Sound on or off','KeyM','F4']];
 const KEYS_AT='sallow_keys_v2',BIND={};let LISTEN=null;
 function defaultKeys(){for(const a of ACTIONS)BIND[a[0]]=a[3]}

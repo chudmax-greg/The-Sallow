@@ -18,8 +18,8 @@ function wayClear(x1,y1,x2,y2,r){for(const z of SOLID_ZONES)if(Math.max(x1,x2)>z
     const n=Math.ceil(Math.hypot(x2-x1,y2-y1)/6)||1;for(let i=1;i<n;i++){const x=x1+(x2-x1)*i/n,y=y1+(y2-y1)*i/n,l=BOXAT.get(idx(x/TS|0,y/TS|0));if(l)for(const b of l){const dx=x-clamp(x,b.x0,b.x1),dy=y-clamp(y,b.y0,b.y1);if(dx*dx+dy*dy<r*r)return false}}return true}return true}
 const navPt=(x,y)=>NAVPT.get(idx(x,y))||{x:x*TS+16,y:y*TS+16};
 // the dead go around: path to the target, cutting corners where the way is open. false when there is nothing in the way
-function goAround(z,tx,ty,speed,dt){if(wayClear(z.x,z.y,tx,ty,z.r-1))return false;
-  z.repath-=dt;if(z.repath<=0||!z.path.length){z.repath=.35+Math.random()*.15;z.path=findPath(z.x,z.y,tx,ty)||[]}
+function goAround(z,tx,ty,speed,dt){if(wayClear(z.x,z.y,tx,ty,z.r-1)&&!holeBetween(z.x,z.y,tx,ty))return false;
+  z.repath-=dt;if(z.repath<=0||!z.path.length){z.repath=.35+Math.random()*.15;if(!(z.open>0))z.path=deadPath(z,tx,ty)||[]}
   while(z.path.length>1&&footLine(z.x,z.y,z.path[1].x,z.path[1].y,z.r-.5)&&map[idx(z.path[0].x/TS|0,z.path[0].y/TS|0)]!==T.DOOR)z.path.shift();
   return followPath(z,speed,dt)}
 // set down the boxes for one house, then work out where in each tile there is still room to stand
