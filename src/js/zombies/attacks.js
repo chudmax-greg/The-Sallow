@@ -48,7 +48,7 @@ function infChooseAttack(z,t,d,isPlayer){
   if(z.kind==='brute')return arm?'heavy':'swipe';
   if(z.kind==='runner'){if(isPlayer&&d>60&&d<135&&(z.lungeCd||0)<now)return 'lunge';return 'swipe'}
   const armed=z.weapon&&arm;
-  if(armed&&(z.weapon==='machete'||z.weapon==='pipe'||z.weapon==='hammer'))return z.weapon==='machete'?'armed_machete':'armed_pipe';
+  if(armed&&(z.weapon==='machete'||z.weapon==='pipe'))return z.weapon==='machete'?'armed_machete':'armed_pipe';
   if(arm&&!z.weapon&&isPlayer&&grabOpen()){
     const gc=z.style==='grabber'?.62:z.style==='flailer'?.12:z.profile==='aggressive'?.44:z.profile==='intelligent'?.38:.34;
     if(Math.random()<(playerOpen()?Math.min(.9,gc*2):gc))return 'grab';
