@@ -15,6 +15,7 @@ function byHouse(x,y){for(let j=-5;j<=1;j++)for(let i=-3;i<=3;i++)if(bIdx[idx(cl
 const rutLine=(W,along,side)=>W/2+side*Math.min(20,W/2-10)+2.5*Math.sin(along*.013)+1.2*Math.sin(along*.041+side);
 function grassBlock(bx,by){const key=by*4096+bx;let e=GBLK.get(key);if(e)return e;e={g:[],b:[],c:[],p:[]};for(let k=0;k<32;k++){e.g.push([]);e.b.push([]);e.c.push([])}
   for(let r=0;r<32;r++)for(let q=0;q<32;q++){const x=bx*32+q,y=by*32+r;if(x>=MW||y>=MH_W)continue;const t=map[idx(x,y)];
+    if(WILD[idx(x,y)]>70&&!TALL[idx(x,y)]&&t!==T.BRIDGE&&t!==T.CAR){const w=WILD[idx(x,y)]/255,q=hh(x,y,631)<w*.75?1+(hh(x,y,632)*3*w|0):0;for(let k=0;k<q;k++)e.g[r].push({x:x*TS+4+(hh(x,y,633+k)*25|0),y:y*TS+6+(hh(x,y,637+k)*25|0),v:hh(x,y,641+k)*6|0})}
     if(t===T.CROP){e.c[r].push({x:x*TS+16,y:y*TS+30,v:(x*7+y*13)%6});continue}if(t===T.DIRT){if(hh(x,y,91)<.2){const q=roadAt(x,y),al=q?(q.h?x:y)*TS+16:0,ac=q?rutLine(q.W,al,hh(x,y,92)<.5?-1:1)-q.off:0;if(q?q.off===TS||q.W<=TS*2:!byHouse(x,y))e.p.push({x:q&&!q.h?x*TS+ac:x*TS+16,y:q&&q.h?y*TS+ac:y*TS+16,v:q?(q.h?0:1):2,k:hh(x,y,93)*3|0,low:hh(x,y,94)})}continue}
     if(t!==T.GROUND||TALL[idx(x,y)])continue;{const k=y*CORNW+x;if((Math.abs(ROAD_D[k])+Math.abs(ROAD_D[k+1])+Math.abs(ROAD_D[k+CORNW])+Math.abs(ROAD_D[k+CORNW+1]))<290||RIV_D[k]+RIV_D[k+CORNW+1]<14)continue}
     const h=k=>hh(x,y,60+k),g=vnoise(x,y,5),bare=bareAt(x*TS+16,y*TS+16),n=bare>.5?0:g>.45?1+(h(0)*2.5|0):(h(0)<.2?1:0);for(let k=0;k<n;k++)e.g[r].push({x:x*TS+4+(h(1+k)*25|0),y:y*TS+6+(h(5+k)*25|0),v:h(9+k)*6|0});
@@ -39,6 +40,7 @@ function paintChunk(ci,budgetMs){
     /* the county's own roads and the river are drawn from how far each pixel is from them, over plain ground */
     const ck0=ty*CORNW+tx,cor=ty<MH_W&&tx<MW,ow=cor&&ROADT[idx(tx,ty)],wet=t===T.WATER||t===T.FORD,A1=cor?[ROAD_D[ck0],ROAD_D[ck0+1],ROAD_D[ck0+CORNW],ROAD_D[ck0+CORNW+1]]:0,A2=cor?[RIV_D[ck0],RIV_D[ck0+1],RIV_D[ck0+CORNW],RIV_D[ck0+CORNW+1]]:0,
       hasR=cor&&(ow||base===T.GROUND&&!wet)&&Math.min(...A1.map(Math.abs))<110,hasW=cor&&(wet||base===T.GROUND||ow)&&Math.min(...A2)<24,span=t===T.BRIDGE?SPAN.get(idx(tx,ty))||1:0;
+    const wl=cor&&base!==T.FLOOR?WILD[idx(tx,ty)]/255:0,cb=COB[idx(tx,ty)]>0;
     const rowOff=Math.floor(hh(tx,ty,4)*64),road=base===T.DIRT&&!ow?roadAt(tx,ty):null,dp=base===T.GROUND?pathTile(tx,ty):null;
     for(let py=ty*32;py<ty*32+32;py++)for(let px=tx*32;px<tx*32+32;px++){const o=((py-cy0)*cw+(px-cx0))*4,h1=ph(px,py);let r,g2,b;
       if(base===T.GROUND||ow){const gm=clamp((n1(px,py)*.65+n2(px,py)*.35-.36)*3.4,0,1),m=.8+.3*n3(px,py)+(h1-.5)*.14;
@@ -76,6 +78,8 @@ function paintChunk(ci,budgetMs){
       else if(base===T.OUT){const m=.84+.26*n2(px,py)+(h1-.5)*.16;r=96*m;g2=80*m;b=56*m;if(h1<.02){r=140;g2=120;b=72}}
       else if(base===T.VOID){r=5;g2=5;b=6}
       else{r=g2=b=40}
+      /* a road nobody uses: grass in the joints first, then over the lot */
+      if(wl){const nz=n2(px,py)*.5+n3(px,py)*.32+n1(px,py)*.18,jt=cb&&((px+((py/5|0)%2)*4&7)===0||py%5===0);let k=clamp((nz-(.72-.4*wl))*7,0,1)*.9;if(jt&&wl>.2)k=Math.max(k,.35+.45*wl);if(k>0){const m=.78+.34*n3(px,py)+(h1-.5)*.16,y=h1<.16?24:h1>.9?-16:0;r+=((76+y)*m-r)*k;g2+=((72+y)*m-g2)*k;b+=((44+y*.6)*m-b)*k}}
       D[o]=r;D[o+1]=g2;D[o+2]=b;D[o+3]=255}}
     J.tx=J.tx0;J.ty++;
   }
@@ -92,6 +96,7 @@ function paintChunk(ci,budgetMs){
 }
 function decalTile(x,y){const i=idx(x,y),t=map[i],px=x*32,py=y*32,s=shade[i],P2=(x2,y2,w,h,c)=>fr(x2,y2,w,h,c);
     const base=COB[i]?T.ROAD:t===T.DOOR&&(buildings[bIdx[i]]||{}).house?T.FLOOR:floorBase(t);
+    if(y<MH_W&&WILD[i]>60&&base!==T.FLOOR&&t!==T.BRIDGE)for(let k=0;k<WILD[i]/22;k++){const gx=px+R(0,31),gy=py+R(4,31),hgt=R(2,7);P2(gx,gy-hgt,1,hgt,fpick(['#695f3d','#45402a','#786c47','#5c5535','#5d6038']));if(Math.random()<.4)P2(gx+1,gy-hgt+1,1,hgt-1,'#504a30')}
     if(t===T.WATER||t===T.FORD||t===T.BRIDGE||y<MH_W&&ROADT[i])return;
     if(t===T.FLOOR&&artOf(buildings[bIdx[i]],x,y))return;
     if(base===T.GROUND){const g=vnoise(x,y,5),dp=pathTile(x,y);if(bareAt(px+16,py+16)>.5||dp&&wornAt(dp,px+16,py+16)>.2){if(Math.random()<.3)for(let k=0;k<R(1,4);k++)P2(px+R(1,29),py+R(1,29),R(1,3),1,fpick(['#6a5a42','#3e3326','#7a6a50']));return}

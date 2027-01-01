@@ -32,10 +32,10 @@ function ruinWin(f,cx,y,h,bd,kind,t,lo,S){const wr=S.wear||0,r=hh(cx,y|0,S.seed+
 function gnaw(f,x0,x1,y,h,key,wr){for(let x=Math.round(x0);x<x1;x+=3){const w=Math.min(3,x1-x),g=vnoise(x/21+key,(y|0)+3,1),b=vnoise(x/13+key*2,(y|0)+9,1);if(g>.74-wr*.1)f(x,y+1,w,h-1,GREYWOOD[(x/29|0)&3]);else if(hh(x,y|0,key)<.05*wr)f(x,y+2,w,h-3,'#6d675b');
     const e=(b-(.93-wr*.055))*h*9;if(e>0){const q=Math.min(h,Math.ceil(e));f(x,y+h-q,w,q,'#17110d');if(q<h)f(x,y+h-q-1,w,1,'#4f4232')}}}
 // what grows on it: creeper up the walls, weeds along the foot
-function overgrow(f,OX,OY,W,H,S,key){const wr=S.wear,C=['#3d5a2a','#34502a','#4a6632','#2e4422'],runs=3+wr*3;for(let k=0;k<runs;k++){const side=hh(k,61,key);let x=side<.38?OX+2+hh(k,62,key)*34|0:side<.76?OX+W-3-(hh(k,62,key)*34|0):OX+(hh(k,62,key)*W|0);const e=OY-16-(hh(k,63,key)*H*(.35+.2*wr)|0);
+function overgrow(f,OX,OY,W,H,S,key){const wr=S.wear,C=['#3d5a2a','#34502a','#4a6632','#2e4422'],runs=3+wr*(wr>1?6:3);for(let k=0;k<runs;k++){const side=hh(k,61,key);let x=side<.38?OX+2+hh(k,62,key)*34|0:side<.76?OX+W-3-(hh(k,62,key)*34|0):OX+(hh(k,62,key)*W|0);const e=OY-16-(hh(k,63,key)*H*(.35+(wr>1?.27:.2)*wr)|0);
     for(let y=OY-1;y>e;y--){f(x,y,1,1,'#2a3420');if(hh(y,k,65)<.6)f(x-4+(hh(y,k,66)*8|0),y,3,2,C[(hh(y,k,67)*4)|0]);if(hh(y,k,68)<.32)x+=hh(y,k,69)<.5?-1:1}
     if(side<.76)for(let j=0;j<14*wr;j++)f(x-13+(hh(j,k,70)*26|0),e-9+(hh(j,k,71)*20|0),4,3,C[(hh(j,k,72)*4)|0])}
-  for(let x=OX-4;x<OX+W+4;x+=2){const q=vnoise(x/22+key,9,1);if(q<.42)continue;const l=3+(q-.42)*[0,18,30,40][wr]*hh(x,64,key)*2|0;f(x,OY-l,1,l,['#4a5a30','#5a6a38','#3d4a28','#6e7446'][x&3])}}
+  for(let x=OX-4;x<OX+W+4;x+=2){const q=vnoise(x/22+key,9,1);if(q<.42)continue;const l=3+(q-.42)*[0,18,42,56][wr]*hh(x,64,key)*2|0;f(x,OY-l,1,l,['#4a5a30','#5a6a38','#3d4a28','#6e7446'][x&3])}}
 // a porch that has lost a post: which one, and how far the roof has come down over it
 function porchRuin(b){const S=b.spec,p=S.porch;if(p.ruin)return p.ruin;const wr=S.wear||0,dc=dcOf(b),X=[];for(let k=0;k<p.posts;k++){let x=p.x0+4+(p.x1-p.x0-34)*k/(p.posts-1);if(Math.abs(x+13-dc)<34)x=x+13<dc?dc-50:dc+24;X.push(Math.round(x))}
   let gone=-1;if(wr>1){let bd=70;X.forEach((x,k)=>{const d=Math.abs(x+13-dc)+hh(k,S.seed,33)*40;if(d>bd){bd=d;gone=k}})}const A=gone<0?0:[0,0,9,17][wr],c=gone<0?0:X[gone]+13,L=(p.x1-p.x0)*.42;return p.ruin={X,gone,sag:x=>A?Math.round(A*Math.exp(-(((x-c)/L)**2)*2.2)):0}}

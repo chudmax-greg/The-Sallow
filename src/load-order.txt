@@ -31,6 +31,7 @@ world/early-access.js
 world/road-bends.js
 world/night-house.js
 world/street-clutter.js
+world/wild-roads.js
 render/door-paths.js
 render/ground.js
 audio/audio.js

@@ -1370,10 +1370,10 @@ function ruinWin(f,cx,y,h,bd,kind,t,lo,S){const wr=S.wear||0,r=hh(cx,y|0,S.seed+
 function gnaw(f,x0,x1,y,h,key,wr){for(let x=Math.round(x0);x<x1;x+=3){const w=Math.min(3,x1-x),g=vnoise(x/21+key,(y|0)+3,1),b=vnoise(x/13+key*2,(y|0)+9,1);if(g>.74-wr*.1)f(x,y+1,w,h-1,GREYWOOD[(x/29|0)&3]);else if(hh(x,y|0,key)<.05*wr)f(x,y+2,w,h-3,'#6d675b');
     const e=(b-(.93-wr*.055))*h*9;if(e>0){const q=Math.min(h,Math.ceil(e));f(x,y+h-q,w,q,'#17110d');if(q<h)f(x,y+h-q-1,w,1,'#4f4232')}}}
 // what grows on it: creeper up the walls, weeds along the foot
-function overgrow(f,OX,OY,W,H,S,key){const wr=S.wear,C=['#3d5a2a','#34502a','#4a6632','#2e4422'],runs=3+wr*3;for(let k=0;k<runs;k++){const side=hh(k,61,key);let x=side<.38?OX+2+hh(k,62,key)*34|0:side<.76?OX+W-3-(hh(k,62,key)*34|0):OX+(hh(k,62,key)*W|0);const e=OY-16-(hh(k,63,key)*H*(.35+.2*wr)|0);
+function overgrow(f,OX,OY,W,H,S,key){const wr=S.wear,C=['#3d5a2a','#34502a','#4a6632','#2e4422'],runs=3+wr*(wr>1?6:3);for(let k=0;k<runs;k++){const side=hh(k,61,key);let x=side<.38?OX+2+hh(k,62,key)*34|0:side<.76?OX+W-3-(hh(k,62,key)*34|0):OX+(hh(k,62,key)*W|0);const e=OY-16-(hh(k,63,key)*H*(.35+(wr>1?.27:.2)*wr)|0);
     for(let y=OY-1;y>e;y--){f(x,y,1,1,'#2a3420');if(hh(y,k,65)<.6)f(x-4+(hh(y,k,66)*8|0),y,3,2,C[(hh(y,k,67)*4)|0]);if(hh(y,k,68)<.32)x+=hh(y,k,69)<.5?-1:1}
     if(side<.76)for(let j=0;j<14*wr;j++)f(x-13+(hh(j,k,70)*26|0),e-9+(hh(j,k,71)*20|0),4,3,C[(hh(j,k,72)*4)|0])}
-  for(let x=OX-4;x<OX+W+4;x+=2){const q=vnoise(x/22+key,9,1);if(q<.42)continue;const l=3+(q-.42)*[0,18,30,40][wr]*hh(x,64,key)*2|0;f(x,OY-l,1,l,['#4a5a30','#5a6a38','#3d4a28','#6e7446'][x&3])}}
+  for(let x=OX-4;x<OX+W+4;x+=2){const q=vnoise(x/22+key,9,1);if(q<.42)continue;const l=3+(q-.42)*[0,18,42,56][wr]*hh(x,64,key)*2|0;f(x,OY-l,1,l,['#4a5a30','#5a6a38','#3d4a28','#6e7446'][x&3])}}
 // a porch that has lost a post: which one, and how far the roof has come down over it
 function porchRuin(b){const S=b.spec,p=S.porch;if(p.ruin)return p.ruin;const wr=S.wear||0,dc=dcOf(b),X=[];for(let k=0;k<p.posts;k++){let x=p.x0+4+(p.x1-p.x0-34)*k/(p.posts-1);if(Math.abs(x+13-dc)<34)x=x+13<dc?dc-50:dc+24;X.push(Math.round(x))}
   let gone=-1;if(wr>1){let bd=70;X.forEach((x,k)=>{const d=Math.abs(x+13-dc)+hh(k,S.seed,33)*40;if(d>bd){bd=d;gone=k}})}const A=gone<0?0:[0,0,9,17][wr],c=gone<0?0:X[gone]+13,L=(p.x1-p.x0)*.42;return p.ruin={X,gone,sag:x=>A?Math.round(A*Math.exp(-(((x-c)/L)**2)*2.2)):0}}
@@ -2365,13 +2365,17 @@ const openDist=d=>!!d&&openAt(d.lx??(d.x0+d.x1)/2,d.ly??(d.y0+d.y1)/2);
 // The highway from the north gate to Hollow Creek used to be ruled straight, so everything on it was in plain sight. Here it swings round old ground, and what is inside each swing blocks the view.
 // The old line through every bend is left as rough ground: walking straight on is shorter, and you cannot see through it.
 // BENDS: [first x, last x, how many rows it swings (minus is north)]. Keep them clear of farm fences and of the gate. Runs after the towns are laid out and calls nothing that would move the rest of the county.
-const BENDS=[[525,574,-9],[483,524,8],[409,444,-7],[388,408,7]],ROAD_Y=HWY[3],ROAD_WEST=346,ROAD_EAST=586;
+const BENDS=[[525,574,-9],[483,524,8],[409,444,-7],[388,408,7]],ROAD_Y=HWY[HWY.length-1],ROAD_WEST=346,ROAD_EAST=586;
 // top row of the road at this x
 function roadRow(x){for(const [a,b,k] of BENDS)if(x>=a&&x<=b){const e=Math.min((b-a)*.38,16),t=clamp(Math.min(x-a,b-x)/e,0,1);return Math.round(ROAD_Y+k*t*t*(3-2*t))}return ROAD_Y}
 const inBend=(x,y)=>{if(!BENDS.some(b=>x>=b[0]&&x<=b[1]))return false;const r=roadRow(x);return r<ROAD_Y?y>r+3&&y<=ROAD_Y+4:y<r-1&&y>=ROAD_Y-3};
 (()=>{const soft=k=>bIdx[k]<0&&[T.GROUND,T.DIRT,T.TREE].includes(map[k]);
   for(const [a,b] of BENDS)for(let x=a;x<=b;x++)for(let y=ROAD_Y;y<ROAD_Y+3;y++)if(map[idx(x,y)]===T.DIRT)map[idx(x,y)]=T.GROUND;
+  /* the county's road painter still has the old straight line down: take it up where the road swings */
+  for(const [a,b] of BENDS)for(let x=a;x<=b;x++)for(let y=ROAD_Y-6;y<=ROAD_Y+9;y++){if(x>a+1&&x<b-1)ROADT[idx(x,y)]=0;if(x>a+1&&x<b)ROAD_D[y*CORNW+x]=999}
   for(const [a,b] of BENDS)for(let x=a-1;x<=b+1;x++){const r=roadRow(x),q=roadRow(x-1),y0=Math.min(r,q),y1=Math.max(r,q)+2;for(let y=y0-1;y<=y1+1;y++){const k=idx(x,y);if(!soft(k))continue;if(y>=y0&&y<=y1)map[k]=T.DIRT;else if(map[k]===T.TREE)map[k]=T.GROUND}}
+  /* and put the new one down the same way, so the ruts follow the swing */
+  for(const [a,b,h] of BENDS){const e=Math.min((b-a)*.38,16),L=[];for(let x=a-1;x<=b+1;x+=.5){const t=clamp(Math.min(x-a,b-x)/e,0,1);L.push([x,ROAD_Y+1+h*t*t*(3-2*t)])}markRoad(L);for(let x=a;x<=b;x++)for(let y=ROAD_Y-12;y<ROAD_Y+14;y++)if(map[idx(x,y)]===T.DIRT&&Math.abs(y-roadRow(x)-1)<6)ROADT[idx(x,y)]=1}
   // two empty places on the old line. The road goes round them now, past the front door
   const E=[placeBuilding('cabin',498,1481,{seed:611,life:'poor',roofC:'shake',wear:3}),placeBuilding('lumber',392,1480,{seed:612,wear:3,paint:'#6b5d4c',trim:'#8b8370',roofC:'tin'})];
   const by=(x,y,m)=>E.some(e=>{const b=e.b;return x>=b.x-m&&x<b.x+b.w+m&&y>=b.y-m-2&&y<b.y+b.h+m+3});
@@ -2381,6 +2385,8 @@ const inBend=(x,y)=>{if(!BENDS.some(b=>x>=b[0]&&x<=b[1]))return false;const r=ro
     // in the bends: two broken lines of trees. Elsewhere: a stand here and there close to the road
     const clump=hh(x>>3,y>>2,611),odds=row?(edge<=3?.36:.13):edge<=5&&clump>.66?.24:0;
     if(odds&&hh(x,y,612)<odds&&!(y>=1493&&SETTLEMENTS_NEAR(x,y)))map[k]=T.TREE}})();
+// anything that walks by road takes the bends too, not the old line through the trees
+for(const n of ROADNET){const b=BENDS.find(b=>n.x>=b[0]&&n.x<=b[1]);if(b&&Math.abs(n.y-ROAD_Y-1)<2)n.y=roadRow(Math.round(n.x))+1}
 // the two farms people live on: their yards stay open
 function SETTLEMENTS_NEAR(x,y){return DISTRICTS.some(d=>d.way&&x>=d.x0-3&&x<=d.x1+3&&y>=d.y0-3&&y<=d.y1+3)}
 // ---------- the empty house north of the highway ----------
@@ -2454,6 +2460,44 @@ const CLUTTER_KIND={wagon:[3,1],tipped:[3,1],goods:[3,1],crateheap:[2,1],casks:[
     for(let j=top;j<=y&&ok;j++)for(const [a,b] of [[x-1,x-2],[x+w,x+w+1]])if(!solid(idx(a,j))&&solid(idx(b,j)))ok=false;
     if(!ok)continue;for(let j=top;j<=y;j++)for(let i=0;i<w;i++){CLUT[idx(x+i,j)]=c;FURNT[idx(x+i,j)]|=2}STREET_THINGS.push({x,y,w,d,kind,v:hh(x,y,31)})}})();
 const nearClutter=makeNear(STREET_THINGS,s=>s.x*TS,s=>s.y*TS);
+// ---------- what fifty years without anybody did to the roads ----------
+// Roads that join places where people still live are kept open by the wagons that use them. Nobody keeps any of the others, and the grass has most of them back.
+// LIVING_ROADS is worked out from the places themselves: add a living place here and its road opens by itself. A road through a dead town stays open if somebody's route goes through it.
+// WILD says how far gone each road square is, 0 (used) to 255. It is paint, grass and brush: the map underneath is the same, so saves are too.
+const WILD=new Uint8Array(MW*MH_W),WILD_CFG={full:15,quiet:.42,gate:26},LIVING_ROADS=[];
+// 8-way distance to the nearest marked square, up to 255
+function farFrom(mark,x0,y0,x1,y1){const w=x1-x0+1,h=y1-y0+1,d=new Uint8Array(w*h).fill(255);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mark(idx(x+x0,y+y0)))d[y*w+x]=0;
+  const go=(k,n)=>{if(d[n]+1<d[k])d[k]=d[n]+1};for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=y*w+x;if(x)go(k,k-1);if(y){go(k,k-w);if(x)go(k,k-w-1);if(x<w-1)go(k,k-w+1)}}
+  for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const k=y*w+x;if(x<w-1)go(k,k+1);if(y<h-1){go(k,k+w);if(x<w-1)go(k,k+w+1);if(x)go(k,k+w-1)}}
+  return(x,y)=>x<x0||y<y0||x>x1||y>y1?255:d[(y-y0)*w+x-x0]}
+const isRoadT=k=>map[k]===T.ROAD||map[k]===T.DIRT||map[k]===T.CAR||map[k]===T.BRIDGE||COB[k]>0;
+// the part of the county you can reach
+const OPEN_BOX=(()=>{let a=MW,b=MH_W,c=0,d=0;for(let y=0;y<MH_W;y+=4)for(let x=0;x<MW;x+=4)if(OPEN_T[idx(x,y)]){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}return[Math.max(0,a-4),Math.max(0,b-4),Math.min(MW-1,c+4),Math.min(MH_W-1,d+4)]})();
+// where people live: the waystations and farms, Vell, and the held side of Warwick
+const LIVED=[...DISTRICTS.filter(d=>(d.way||d.name==='Vell')&&openDist(d)).map(d=>({n:d.name,x0:d.x0-4,y0:d.y0-4,x1:d.x1+4,y1:d.y1+4})),{n:'Warwick',x0:TOWN.x0-8,y0:TOWN.y0-8,x1:TOWN.x1+1,y1:TOWN.y1+8}];
+const livedAt=(x,y)=>LIVED.some(d=>x>=d.x0&&x<=d.x1&&y>=d.y0&&y<=d.y1);
+(()=>{const [X0,Y0,X1,Y1]=OPEN_BOX,start=(()=>{const a=NW.road.x/TS|0,b=NW.road.y/TS|0;for(let r=0;r<12;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(isRoadT(idx(a+i,b+j)))return idx(a+i,b+j)})();
+  /* walk every road out of Warwick, then follow it back from each living place */
+  const from=new Int32Array(MW*MH_W).fill(-1),Q=[start];from[start]=start;for(let q=0;q<Q.length;q++){const k=Q[q];for(const d of [1,-1,MW,-MW,MW+1,MW-1,-MW+1,-MW-1,2,-2,2*MW,-2*MW]){const n=k+d;if(n>0&&n<from.length&&from[n]<0&&OPEN_T[n]&&isRoadT(n)){from[n]=k;Q.push(n)}}}
+  const busy=new Uint8Array(MW*MH_W);for(const d of LIVED){if(d.n==='Warwick')continue;const cx=(d.x0+d.x1)/2,cy=(d.y0+d.y1)/2;let b=-1,bd=1e9;for(let y=d.y0-12;y<=d.y1+12;y++)for(let x=d.x0-12;x<=d.x1+12;x++){const k=idx(x,y);if(from[k]<0)continue;const q=Math.hypot(x-cx,y-cy);if(q<bd){bd=q;b=k}}
+    let n=0;const lvl=d.n==='Northfork'?1:2;if(b>=0)for(let k=b;k!==start;k=from[k]){busy[k]=Math.max(busy[k],lvl);n++}LIVING_ROADS.push([d.n,n])}
+  /* the farms trade with each other as well, not only with Warwick */
+  for(const [a,b] of [['Ames Farm','Doyle Farm']]){const A=LIVED.find(d=>d.n===a),B=LIVED.find(d=>d.n===b);if(!A||!B)continue;const hit=D=>{for(let y=D.y0-12;y<=D.y1+12;y++)for(let x=D.x0-12;x<=D.x1+12;x++)if(busy[idx(x,y)])return idx(x,y);return -1},p=hit(A),q=hit(B);if(p<0||q<0)continue;
+    const F=new Map([[p,p]]),L=[p];for(let i=0;i<L.length&&!F.has(q);i++)for(const d of [1,-1,MW,-MW,MW+1,MW-1,-MW+1,-MW-1]){const n=L[i]+d;if(!F.has(n)&&OPEN_T[n]&&isRoadT(n)){F.set(n,L[i]);L.push(n)}}
+    if(F.has(q))for(let k=q;k!==p;k=F.get(k))busy[k]=2}
+  const near2=farFrom(k=>busy[k]===2,X0,Y0,X1,Y1),near1=farFrom(k=>busy[k]===1,X0,Y0,X1,Y1);
+  for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const k=idx(x,y);if(!OPEN_T[k]||bIdx[k]>=0||!isRoadT(k)&&map[k]!==T.FIELD||livedAt(x,y))continue;
+    let w=clamp((near2(x,y)-3)/WILD_CFG.full,0,1);const q=near1(x,y);if(q<255)w=Math.min(w,WILD_CFG.quiet+clamp((q-3)/WILD_CFG.full,0,1)*(1-WILD_CFG.quiet));
+    /* the watch keeps the ground outside the east gate down so they can see over it */
+    if(y>TOWN.y0-4&&x>TOWN.x1)w=Math.min(w,clamp((x-TOWN.x1)/WILD_CFG.gate,0,1)**2);
+    WILD[k]=w*255|0}})();
+// ---- brambles over the dead roads (you push through them) and young trees up through the streets of Hollow Creek (you don't)
+const WILD_THINGS=[];
+(()=>{const [X0,Y0,X1,Y1]=OPEN_BOX,free=k=>bIdx[k]<0&&!CLUT[k]&&WILD[k]>0;
+  for(let y=Y0;y<Y1;y++)for(let x=X0;x<X1;x++){const k=idx(x,y),w=WILD[k];if(!w||map[k]===T.BRIDGE||!free(k)||!free(k+1)||map[k]===T.CAR)continue;if(hh(x>>3,y>>2,621)<.42)continue;if(hh(x,y,622)<.045*(w/255)**2)WILD_THINGS.push({x,y,w:2,d:1,kind:'briar',v:hh(x,y,623)})}
+  const doors=HOUSES.filter(H=>H.town===1).flatMap(H=>H.doors),solid=k=>CLUT[k]||bIdx[k]>=0||[T.CAR,T.STRUCT,T.FENCE,T.TREE].includes(map[k]);
+  for(let y=1418;y<1512;y++)for(let x=138;x<336;x++){const k=idx(x,y);if(hh(x,y,624)>.011||bIdx[k]>=0||solid(k)||![T.GROUND,T.ROAD,T.DIRT].includes(map[k])||doors.some(([a,b])=>Math.abs(a-x)<4&&Math.abs(b-y)<5))continue;let ok=true;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)if(solid(idx(x+i,y+j)))ok=false;if(!ok)continue;CLUT[k]=2;FURNT[k]|=2;WILD_THINGS.push({x,y,w:1,d:1,kind:'sapling',v:hh(x,y,625)})}})();
+const nearWild=makeNear(WILD_THINGS,s=>s.x*TS,s=>s.y*TS);
 // ---------- the ground outside a back or side door: a path worn by whoever used it, a doorstep, and sometimes what they left there ----------
 // A roof hides these doors (doors-seen.js), so the yard has to say there is one. No markers: only what a door that gets used does to the ground.
 // It is all paint. Nothing here blocks anyone, and it always comes out the same for the same door.
@@ -2500,6 +2544,7 @@ function byHouse(x,y){for(let j=-5;j<=1;j++)for(let i=-3;i<=3;i++)if(bIdx[idx(cl
 const rutLine=(W,along,side)=>W/2+side*Math.min(20,W/2-10)+2.5*Math.sin(along*.013)+1.2*Math.sin(along*.041+side);
 function grassBlock(bx,by){const key=by*4096+bx;let e=GBLK.get(key);if(e)return e;e={g:[],b:[],c:[],p:[]};for(let k=0;k<32;k++){e.g.push([]);e.b.push([]);e.c.push([])}
   for(let r=0;r<32;r++)for(let q=0;q<32;q++){const x=bx*32+q,y=by*32+r;if(x>=MW||y>=MH_W)continue;const t=map[idx(x,y)];
+    if(WILD[idx(x,y)]>70&&!TALL[idx(x,y)]&&t!==T.BRIDGE&&t!==T.CAR){const w=WILD[idx(x,y)]/255,q=hh(x,y,631)<w*.75?1+(hh(x,y,632)*3*w|0):0;for(let k=0;k<q;k++)e.g[r].push({x:x*TS+4+(hh(x,y,633+k)*25|0),y:y*TS+6+(hh(x,y,637+k)*25|0),v:hh(x,y,641+k)*6|0})}
     if(t===T.CROP){e.c[r].push({x:x*TS+16,y:y*TS+30,v:(x*7+y*13)%6});continue}if(t===T.DIRT){if(hh(x,y,91)<.2){const q=roadAt(x,y),al=q?(q.h?x:y)*TS+16:0,ac=q?rutLine(q.W,al,hh(x,y,92)<.5?-1:1)-q.off:0;if(q?q.off===TS||q.W<=TS*2:!byHouse(x,y))e.p.push({x:q&&!q.h?x*TS+ac:x*TS+16,y:q&&q.h?y*TS+ac:y*TS+16,v:q?(q.h?0:1):2,k:hh(x,y,93)*3|0,low:hh(x,y,94)})}continue}
     if(t!==T.GROUND||TALL[idx(x,y)])continue;{const k=y*CORNW+x;if((Math.abs(ROAD_D[k])+Math.abs(ROAD_D[k+1])+Math.abs(ROAD_D[k+CORNW])+Math.abs(ROAD_D[k+CORNW+1]))<290||RIV_D[k]+RIV_D[k+CORNW+1]<14)continue}
     const h=k=>hh(x,y,60+k),g=vnoise(x,y,5),bare=bareAt(x*TS+16,y*TS+16),n=bare>.5?0:g>.45?1+(h(0)*2.5|0):(h(0)<.2?1:0);for(let k=0;k<n;k++)e.g[r].push({x:x*TS+4+(h(1+k)*25|0),y:y*TS+6+(h(5+k)*25|0),v:h(9+k)*6|0});
@@ -2524,6 +2569,7 @@ function paintChunk(ci,budgetMs){
     /* the county's own roads and the river are drawn from how far each pixel is from them, over plain ground */
     const ck0=ty*CORNW+tx,cor=ty<MH_W&&tx<MW,ow=cor&&ROADT[idx(tx,ty)],wet=t===T.WATER||t===T.FORD,A1=cor?[ROAD_D[ck0],ROAD_D[ck0+1],ROAD_D[ck0+CORNW],ROAD_D[ck0+CORNW+1]]:0,A2=cor?[RIV_D[ck0],RIV_D[ck0+1],RIV_D[ck0+CORNW],RIV_D[ck0+CORNW+1]]:0,
       hasR=cor&&(ow||base===T.GROUND&&!wet)&&Math.min(...A1.map(Math.abs))<110,hasW=cor&&(wet||base===T.GROUND||ow)&&Math.min(...A2)<24,span=t===T.BRIDGE?SPAN.get(idx(tx,ty))||1:0;
+    const wl=cor&&base!==T.FLOOR?WILD[idx(tx,ty)]/255:0,cb=COB[idx(tx,ty)]>0;
     const rowOff=Math.floor(hh(tx,ty,4)*64),road=base===T.DIRT&&!ow?roadAt(tx,ty):null,dp=base===T.GROUND?pathTile(tx,ty):null;
     for(let py=ty*32;py<ty*32+32;py++)for(let px=tx*32;px<tx*32+32;px++){const o=((py-cy0)*cw+(px-cx0))*4,h1=ph(px,py);let r,g2,b;
       if(base===T.GROUND||ow){const gm=clamp((n1(px,py)*.65+n2(px,py)*.35-.36)*3.4,0,1),m=.8+.3*n3(px,py)+(h1-.5)*.14;
@@ -2561,6 +2607,8 @@ function paintChunk(ci,budgetMs){
       else if(base===T.OUT){const m=.84+.26*n2(px,py)+(h1-.5)*.16;r=96*m;g2=80*m;b=56*m;if(h1<.02){r=140;g2=120;b=72}}
       else if(base===T.VOID){r=5;g2=5;b=6}
       else{r=g2=b=40}
+      /* a road nobody uses: grass in the joints first, then over the lot */
+      if(wl){const nz=n2(px,py)*.5+n3(px,py)*.32+n1(px,py)*.18,jt=cb&&((px+((py/5|0)%2)*4&7)===0||py%5===0);let k=clamp((nz-(.72-.4*wl))*7,0,1)*.9;if(jt&&wl>.2)k=Math.max(k,.35+.45*wl);if(k>0){const m=.78+.34*n3(px,py)+(h1-.5)*.16,y=h1<.16?24:h1>.9?-16:0;r+=((76+y)*m-r)*k;g2+=((72+y)*m-g2)*k;b+=((44+y*.6)*m-b)*k}}
       D[o]=r;D[o+1]=g2;D[o+2]=b;D[o+3]=255}}
     J.tx=J.tx0;J.ty++;
   }
@@ -2577,6 +2625,7 @@ function paintChunk(ci,budgetMs){
 }
 function decalTile(x,y){const i=idx(x,y),t=map[i],px=x*32,py=y*32,s=shade[i],P2=(x2,y2,w,h,c)=>fr(x2,y2,w,h,c);
     const base=COB[i]?T.ROAD:t===T.DOOR&&(buildings[bIdx[i]]||{}).house?T.FLOOR:floorBase(t);
+    if(y<MH_W&&WILD[i]>60&&base!==T.FLOOR&&t!==T.BRIDGE)for(let k=0;k<WILD[i]/22;k++){const gx=px+R(0,31),gy=py+R(4,31),hgt=R(2,7);P2(gx,gy-hgt,1,hgt,fpick(['#695f3d','#45402a','#786c47','#5c5535','#5d6038']));if(Math.random()<.4)P2(gx+1,gy-hgt+1,1,hgt-1,'#504a30')}
     if(t===T.WATER||t===T.FORD||t===T.BRIDGE||y<MH_W&&ROADT[i])return;
     if(t===T.FLOOR&&artOf(buildings[bIdx[i]],x,y))return;
     if(base===T.GROUND){const g=vnoise(x,y,5),dp=pathTile(x,y);if(bareAt(px+16,py+16)>.5||dp&&wornAt(dp,px+16,py+16)>.2){if(Math.random()<.3)for(let k=0;k<R(1,4);k++)P2(px+R(1,29),py+R(1,29),R(1,3),1,fpick(['#6a5a42','#3e3326','#7a6a50']));return}
@@ -7494,22 +7543,27 @@ function trekOn(z){const T0=z.trek,dx=T0.x-z.x,dy=T0.y-z.y,d=Math.hypot(dx,dy);
 // Waist-high grass on open land nobody works. Whatever walks through it presses it flat, and it stands up again over about a day.
 // So a path is always there because something went that way: you, the living, or the dead. Do not draw one for show.
 // The dead who were already somewhere when you came get the path they came in on (cameIn), and it ends where they are.
-// Grass is kept in 16 px squares, stamped with the hour it was last walked on. GRASS_AREA is where it grows; widen that to cover more of the map.
-const GRASS_AREA=[40,1345,586,1531],TG_CFG={cover:.545,flat:11,low:19,bent:27};   // hours: flat until, then low, then bent, then as before
+// Grass is kept in 16 px squares, stamped with the hour it was last walked on. GRASS_AREA is where it grows: all of the county you can reach.
+// It stays back from places people live and from the roads between them (world/wild-roads.js), and nowhere else.
+const GRASS_AREA=OPEN_BOX,TG_CFG={cover:.485,flat:11,low:19,bent:27};   // hours: flat until, then low, then bent, then as before
 const TALL=new Uint8Array(MW*MH_W);
-(()=>{const [X0,Y0,X1,Y1]=GRASS_AREA,near=(x,y,m,f)=>{for(let j=-m;j<=m;j++)for(let i=-m;i<=m;i++)if(f(idx(clamp(x+i,0,MW-1),clamp(y+j,0,MH_W-1))))return true;return false};
+(()=>{const [X0,Y0,X1,Y1]=GRASS_AREA,far=m=>farFrom(m,X0,Y0,X1,Y1),dRoad=far(k=>isRoadT(k)&&WILD[k]<90&&bIdx[k]<0),dDoor=far(k=>map[k]===T.DOOR),dWall=far(k=>map[k]===T.PAL),dHome=far(k=>bIdx[k]>=0);
   const v=(x,y,c,k)=>{const fx=x/c,fy=y/c,ix=fx|0,iy=fy|0,tx=fx-ix,ty=fy-iy,s=t=>t*t*(3-2*t),a=hh(ix,iy,k),b=hh(ix+1,iy,k),d=hh(ix,iy+1,k),e=hh(ix+1,iy+1,k);return (a+(b-a)*s(tx))*(1-s(ty))+(d+(e-d)*s(tx))*s(ty)};
-  for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const k=idx(x,y);if(map[k]!==T.GROUND||bIdx[k]>=0)continue;
-    if(SETTLEMENTS.some(s=>Math.abs(s.cx/TS-x)<s.rx/TS+5&&Math.abs(s.cy/TS-y)<s.ry/TS+5))continue;
-    const n=v(x,y,17,71)*.62+v(x,y,6,72)*.38+(near(x,y,7,q=>map[q]===T.DIRT||map[q]===T.ROAD)?.05:0);if(n<TG_CFG.cover-(x>=ROAD_WEST?inBend(x,y)?.2:.05:0)||x>TOWN.x0-12&&y>1492||x>ROAD_WEST&&SETTLEMENTS_NEAR(x,y))continue;
-    if(near(x,y,1,q=>map[q]===T.ROAD||map[q]===T.DIRT||map[q]===T.DOOR||COB[q])||near(x,y,2,q=>bIdx[q]>=0||map[q]===T.PAL))continue;TALL[k]=1}})();
+  for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const k=idx(x,y),t=map[k],w=WILD[k];if(!OPEN_T[k]||bIdx[k]>=0||CLUT[k]||t!==T.GROUND&&(w<90||t===T.CAR||t===T.BRIDGE))continue;
+    if(dDoor(x,y)<=2||dWall(x,y)<=2||livedAt(x,y)||y>TOWN.y0-4&&x>TOWN.x1&&x<TOWN.x1+WILD_CFG.gate&&y<TOWN.y1+8)continue;
+    if(w){/* on a dead road: in islands, so there is still a way through. The road the player learns on stays readable */
+      if(v(x,y,7,73)*.6+v(x,y,3,74)*.4<(x>=ROAD_WEST&&x<=ROAD_EAST&&y>1440?.7:.66-.14*w/255))continue}
+    else{const rd=dRoad(x,y);if(rd<=1)continue;const n=v(x,y,17,71)*.62+v(x,y,6,72)*.38+(rd<8?-.03:0)+(dHome(x,y)<9?.05:0);if(n<TG_CFG.cover-(x>=ROAD_WEST&&x<=ROAD_EAST&&inBend(x,y)?.2:0))continue}
+    TALL[k]=31}
+  /* ragged edges: bits 1 to 4 say which quarters of the tile really have grass in them */
+  const G=TALL.slice();for(let y=Y0+1;y<Y1;y++)for(let x=X0+1;x<X1;x++){const k=idx(x,y);if(!G[k])continue;let m=31;for(let j=0;j<2;j++)for(let i=0;i<2;i++){const a=!G[k+(i?1:-1)],b=!G[k+(j?MW:-MW)];if((a||b)&&hh(x*2+i,y*2+j,77)<(a&&b?.85:.48))m&=~(2<<(j*2+i))}TALL[k]=m}})();
 const TGB=new Map(),tgKey=(cx,cy)=>(cy>>6)*4096+(cx>>6),tgI=(cx,cy)=>(cy&63)*64+(cx&63),isTall=(x,y)=>x>=0&&y>=0&&x<MW*TS&&y<MH_W*TS&&TALL[idx(x/TS|0,y/TS|0)]===1;
 function tgStamp(cx,cy,hr,d){if(!TALL[idx(cx>>1,cy>>1)])return;const k=tgKey(cx,cy);let b=TGB.get(k);if(!b)TGB.set(k,b={t:new Float32Array(4096),d:new Uint8Array(4096)});const i=tgI(cx,cy);if(hr>=b.t[i]){b.t[i]=hr;b.d[i]=d}}
 // press down everything under a body of this half-width
 function trample(x,y,a,r=11,hr=worldHr()){if(x<0||y<0||y>=MH_W*TS)return;const d=((Math.round(a/(Math.PI/4))%4)+4)%4,q=r+5;for(let cy=(y-q)>>4;cy<=(y+q)>>4;cy++)for(let cx=(x-q)>>4;cx<=(x+q)>>4;cx++)if(Math.hypot(cx*16+8-x,cy*16+8-y)<q)tgStamp(cx,cy,hr,d)}
 // 0 flat, 1 low, 2 bent, 3 standing. -1 where none grows
 let tgNow=0;
-function tgHeight(cx,cy){if(!TALL[idx(cx>>1,cy>>1)])return -1;const b=TGB.get(tgKey(cx,cy));if(!b)return 3;const t=b.t[tgI(cx,cy)];if(!t)return 3;const a=tgNow-t;return a<TG_CFG.flat?0:a<TG_CFG.low?1:a<TG_CFG.bent?2:3}
+function tgHeight(cx,cy){if(!(TALL[idx(cx>>1,cy>>1)]&2<<((cy&1)*2+(cx&1))))return -1;const b=TGB.get(tgKey(cx,cy));if(!b)return 3;const t=b.t[tgI(cx,cy)];if(!t)return 3;const a=tgNow-t;return a<TG_CFG.flat?0:a<TG_CFG.low?1:a<TG_CFG.bent?2:3}
 // ---- everybody who walks leaves one
 const tgAt=new WeakMap();let tgT=0;
 function tgWalk(o,r){const q=tgAt.get(o);if(!q){tgAt.set(o,{x:o.x,y:o.y});return}const dx=o.x-q.x,dy=o.y-q.y,d=Math.hypot(dx,dy);if(d<5)return;if(d<140&&(isTall(o.x,o.y)||isTall(q.x,q.y))){const a=Math.atan2(dy,dx),n=Math.ceil(d/9);for(let i=1;i<=n;i++)trample(q.x+dx*i/n,q.y+dy*i/n,a,r)}q.x=o.x;q.y=o.y}
@@ -11473,6 +11527,9 @@ const CLUTTER_ART=(()=>{const D='#17110d',W0='#6b5138',W1='#5b4632',GREY='#77695
       for(const [y,d] of [[30,4],[56,-3]])for(let x=0;x<126;x++){const Y=y+Math.round(x/126*d);f(x,Y,1,7,tone(W0,-4));f(x,Y,1,1,tone(W0,26));f(x,Y+6,1,1,tone(W0,-34))}f(52,46,11,8,'#14100e')}),
     barside:v=>inked(70,122,f=>{f(6,10,56,84,'#241b15');f(8,4,26,46,'#5f5a4c');f(8,4,26,2,'#827c6a');f(12,10,18,15,'#4c483d');f(12,29,18,15,'#4c483d');tin(f,32,10,32,40,v);for(const [y,a,b] of [[46,0,62],[56,8,68],[66,2,58],[76,6,66]]){board(f,a,y,b-a,9,y%4?W0:tone(W0,-10))}if(v<.5){line(f,18,46,10,22,4,W1,tone(W1,20));line(f,50,46,58,22,4,W1,tone(W1,20))}
       tin(f,4,84,26,34,v);f(30,80,34,38,'#6a5a46');f(30,80,34,2,'#8c795f');f(35,86,24,12,'#54462f');f(35,102,24,12,'#54462f');board(f,0,94,68,7,W0)}),
+    // grown up through a street nobody walks: brambles, and a stand of young trees
+    briar:v=>inked(70,44,f=>{for(let n=0;n<26;n++){const a=-2.9+hh(n,v*9|0,71)*2.7,l=18+hh(n,v*9|0,72)*22,x0=22+hh(n,v*9|0,73)*26,c=['#4a3b2c','#5b4936','#3c3024'][n%3];let x=x0,y=41;for(let i=0;i<l;i++){x+=Math.cos(a)*1.0;y+=Math.sin(a)*.95+i*.026;if(y>42||x<1||x>67)break;f(x|0,y|0,n%4?1:2,1,c);if(i%5===2)f((x|0)+(i%2?1:-1),(y|0)-1,2,2,['#6b6840','#575a36','#7d6a3c','#4c5033'][(n+i)%4])}}}),
+    sapling:v=>inked(58,112,f=>{for(const [x0,h,t] of v>.5?[[27,104,4],[15,70,3],[39,60,2]]:[[24,92,4],[37,78,3]]){for(let i=0;i<h;i++){const x=x0+Math.round(Math.sin(i*.05+x0)*2);f(x,110-i,i>h*.6?Math.max(1,t-2):t,1,'#5a4c3c');f(x,110-i,1,1,'#77674f')}for(let k=0;k<9;k++){const y=110-h*(.32+k*.075),s=k%2?1:-1,l=Math.round((16-k)*(.6+hh(k,x0,75)*.7));line(f,x0+1,y,clamp(x0+s*l,1,56),Math.max(1,y-l*.7),1,'#5a4c3c');if(hh(k,x0,76)<.75)for(let q=0;q<4;q++)f(clamp(x0+s*l*(.5+q*.17),1,53)|0,Math.max(1,y-l*(.35+q*.12))-1|0,3,2,['#6f6b3e','#5b5c37','#85693a'][(q+k)%3])}}}),
     poleacross:v=>inked(46,150,f=>{for(let y=4;y<136;y++){const x=17+Math.round(y*.05);f(x,y,9,1,'#5a4a3a');f(x,y,2,1,'#7e6a54');f(x+7,y,2,1,'#3b3027')}f(23,136,11,10,'#8a7456');f(26,138,5,5,'#a48d6b');for(const y of [14,34]){line(f,0,y+5,44,y,5,'#64523f','#85705a');for(const x of [3,12,31,40])f(x,y-2,4,4,'#6f8d84')}for(let k=0;k<2;k++)for(let y=36;y<120-k*30;y++)if(y%7)f(Math.round((k?40:5)+Math.sin(y*.09+k)*3),y,1,1,'#1d1b1c')}),
     cans:v=>inked(60,24,f=>{for(let n=0;n<11;n++){const x=hh(n,v*9|0,1)*52|0,y=2+hh(n,v*9|0,2)*16|0;if(n%3===0){f(x,y,7,3,'#47584c');f(x,y,5,1,'#7d9384')}else{f(x,y,5,4,RU[n%2]);f(x,y,5,1,'#8d897a')}}}),
     brass:v=>inked(60,24,f=>{for(let n=0;n<24;n++){const x=hh(n,v*9|0,1)*55|0,y=1+hh(n,v*9|0,2)*20|0;n%3===0?(f(x,y,3,3,'#8a7440'),f(x,y,2,1,'#b0985a')):n%3===1?f(x,y,4,1,'#8a7440'):f(x,y,1,3,'#6f5e38')}}),
@@ -11605,6 +11662,7 @@ function render(){zoomTick();sprBudget=performance.now()+4;buildLights();
   for(const pu of pumps)if(vis(pu.x,pu.y,80))addE(pu.ty,()=>{const [x,y]=scr(pu.x,pu.y);lc.drawImage(W2.PUMP,x-14,y-84,28,88)},pu.y);
   for(const m of mills)if(m.x>cx-80&&m.x<cx+vw+80&&m.y>cy-20&&m.y<cy+vh+240)addE(m.ty,()=>{const [x,y]=scr(m.x,m.y);const fr=W2.MILLS[Math.floor(now*3+m.ph)%4];lc.drawImage(fr,x-48,y-236,96,240)},m.y);
   nearStruct(cx-420,cy-420,cx+vw+420,cy+vh+560,st=>{const bx=(st.x+st.w/2)*TS,byy=(st.y+st.h)*TS,spr=STRUCT_SPR[st.kind],k=STRUCT_K[st.kind]||1;if(!spr||bx<cx-spr.lw*k||bx>cx+vw+spr.lw*k||byy<cy-10||byy-spr.lh*k>cy+vh+40)return;addE(st.y+st.h-1,()=>{const [x,y]=scr(bx,byy);lc.drawImage(spr,Math.round(x-spr.lw*k/2),Math.round(y-spr.lh*k+4),spr.lw*k,spr.lh*k)},byy-1)});
+  nearWild(cx-120,cy-60,cx+vw+60,cy+vh+120,s=>addE(s.y,()=>drawClutter(s),(s.y+1)*TS-6));
   nearClutter(cx-260,cy-60,cx+vw+60,cy+vh+120,s=>addE(s.y,()=>drawClutter(s),(s.y+1)*TS-(s.flat?40:6)));
   for(const s of stations)if(!s.hidden&&vis(s.x,s.y))addE(s.y/TS|0,()=>drawStation(s),s.y);
   for(const t of torches)if(vis(t.x,t.y,80))addE(t.y/TS|0,()=>drawTorch(t),t.y);
@@ -11801,6 +11859,7 @@ function castShadows(cx,cy,pB){shK=0;if(P.lvl||CHEAT.bright||!SHADE.sun)return;c
   for(const p of poles)if(p.x>cx-260&&p.x<cx+LW+260&&p.y>cy-140&&p.y<cy+LH+60){const [x,y]=scr(p.x,p.y);put(W2.POLE,x-20,y-152,40,156,x,y)}
   for(const m of mills)if(m.x>cx-420&&m.x<cx+LW+420&&m.y>cy-200&&m.y<cy+LH+80){const [x,y]=scr(m.x,m.y);put(W2.MILLS[Math.floor(now*3+m.ph)%4],x-48,y-236,96,240,x,y)}
   nearCars(cx-300,cy-300,cx+LW+300,cy+LH+200,c=>{if(!day)return;const [x,y]=scr(c.tx*TS,(c.ty+(c.h?1:3))*TS+TS),s=W2.CARS2[(c.v+c.tx)%5][c.h?0:1];shBox(x+4,x+s.lw*2-16,y-(c.h?26:90),y-2,34,SX,SY)});
+  nearWild(cx-300,cy-120,cx+LW+300,cy+LH+120,s=>{const [im,x,y]=clutterAt(s);put(im,x,y,im.width,im.height,x+im.width/2,y+im.height-3)});
   nearClutter(cx-400,cy-120,cx+LW+300,cy+LH+120,s=>{if(s.flat)return;const [im,x,y]=clutterAt(s);put(im,x,y,im.width,im.height,x+im.width/2,y+im.height-3)});
   const who=(im,X,Y,w,h,x,y)=>{if(im&&w)put(im,X,Y,w,h,x,y)};
   if(day&&!P.dead&&P._sil&&!(pB>=0)){const s=P._sil,[x,y]=scr(P.x,P.y);who(s[0],s[1]+old[0]-cx,s[2]+old[1]-cy,s[5]||46,s[6]||72,x,y)}

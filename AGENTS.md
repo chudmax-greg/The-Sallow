@@ -107,7 +107,7 @@
 - Someone dying and getting up, job sites, happenings and the night watch still make their own.
 
 ## Tall grass and paths (`world/tall-grass.js`, `render/grass-art.js`)
-- `GRASS_AREA` is where it grows: Warwick to Hollow Creek for now. Widen it to cover more of the map.
+- `GRASS_AREA` is where it grows: all of the county you can reach. It keeps back from places people live and from the roads between them, and from doors. Dead streets and dead roads get it in islands, so there is always a way through.
 - A path must be true. It comes from a real body moving (`tgWalk`), from how one of the dead got to where it stands (`cameIn`), or from the road to somebody living who is off it (`livingWay`). Never draw one for show.
 - Flat for 11 hours, low until 19, bent until 27, then standing again.
 
@@ -169,6 +169,11 @@
 - Every screen shows the same amount of world (`VIEW_AREA`). The window only sets the shape and the size it is drawn at. Never go back to whole-number scaling: that made a 1440p screen see less than a 1080p one.
 - `ZW` x `ZH` is what the player sees; `LW` x `LH` is the slightly larger picture being drawn. World to screen is `toS()`, screen to world is `mouse.wx/wy`; both use `vX`, `vY`.
 - `VIEW.min` is a rule, not taste: any further out and the player could see the dead being set down (640 px).
+
+## Overgrowth (`world/wild-roads.js`)
+- Nobody has looked after anything for over fifty years. The only clear ground is where people live (`LIVED`) and the roads merchants use between those places. A clear road means living people at the other end, so never clear one for looks.
+- The clear roads are worked out from the living places (`LIVING_ROADS`). `WILD` is how far gone each road square is, 0 to 255. The road to Northfork is half grown over: few people go there.
+- It is paint, grass, brambles (you push through) and a few young trees in Hollow Creek (solid, through `CLUT`). It must not change `map`. Keep it dry and brown: healthy green is only for a few farms.
 
 ## The road out of Warwick (`world/road-bends.js`)
 - `BENDS` lists the swings; `roadRow(x)` is the road's top row at x. The old straight line is rough ground on purpose: a shorter way you cannot see through.

@@ -262,3 +262,9 @@ Noah asked whether level design was part of the combat's problem. It was: 2% of 
 - **Furniture:** at a shut door, the Move furniture key (B) shoves something against it. It holds 4 to 13 blows.
 - **Loops:** every building in the town has at least two ways out, counting windows.
 - **Not done:** townspeople do not use windows or block doors. The clutter is only in Hollow Creek. Smashed windows cannot be boarded up.
+
+## Overgrowth (1 January 2027)
+- **Noah's rule:** nature has had fifty years, but roads merchants use between living settlements stay relatively clear. Built in `world/wild-roads.js`; tall grass now covers the whole open corner of the county.
+- **Clear:** Warwick to Vell, Kettle Stop, Millbrook's west edge and the farms. **Half grown over:** Rooke, Thornbury and on to Northfork. **Gone:** Hollow Creek past the Haskell farm, all dead streets, and the roads that end at the broken crossings.
+- **Old bug fixed on the way:** the bends in the road to Hollow Creek, the trees inside them and the trails of people hurt on that road (`traces.js`) had not worked since the county was redrawn. `HWY[3]` no longer existed, so the road was a straight line.
+- The map fingerprint is the same and old saves load. Only ground near the bends changed.
